@@ -298,3 +298,34 @@ def test_docpage_detail_faq_navigation_pane(client):
         assert f'href="/documentation/{fp.slug}/"' in str(
             response.rendered_content
         )
+
+
+@pytest.mark.django_db
+class TestDocumentationHome:
+    url = "/documentation/"
+
+    def test_404_when_no_pages(self, client):
+        response = client.get(self.url)
+
+        assert response.status_code == 404
+
+    def test_get_with_page(self, client):
+        DocPageFactory()
+
+        response = client.get(self.url)
+
+        assert response.status_code == 200
+
+    def test_get_with_faq_page_first(self, client):
+        doc_homepage = DocPageFactory(content="documentation home content")
+        faq_homepage = DocPageFactory(title="FAQ", is_faq=True)
+
+        for p in [faq_homepage, doc_homepage]:
+            p.refresh_from_db()
+
+        response = client.get(self.url)
+
+        assert faq_homepage.order == 1
+        assert doc_homepage.order == 2
+        assert response.status_code == 200
+        assert "documentation home content" in str(response.rendered_content)
