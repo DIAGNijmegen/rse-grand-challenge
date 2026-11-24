@@ -667,7 +667,9 @@ class ReaderStudy(
 
         super().save(*args, **kwargs)
 
-        self.assign_permissions()
+        if adding:
+            self.assign_permissions()
+
         reassign_workstation_permissions(
             groups=(self.readers_group, self.editors_group),
             workstation=self.workstation,
