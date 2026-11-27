@@ -164,3 +164,24 @@ def test_update_reader_studies_credits_consumed_skips_null_max_credits(
 
     # No max_credits means no budget to enforce, so it is not updated
     assert reader_study_without_max_credits.credits_consumed is None
+
+
+@pytest.mark.django_db
+def test_update_reader_study_credits_consumed_sends_alert(mocker):
+    reader_study = ReaderStudyFactory(
+        max_credits=1000,
+        credits_consumed=0,
+        percent_credits_consumed_warning_thresholds=[100],
+    )
+    session_utilization = SessionUtilizationFactory(
+        duration=timedelta(hours=2)  # 1000 credits, all for this reader study
+    )
+    session_utilization.reader_studies.set([reader_study])
+
+    mocked_send = mocker.patch(
+        "grandchallenge.reader_studies.models.send_email_percent_credits_consumed_alert"
+    )
+    update_reader_study_credits_consumed(pk=reader_study.pk)
+
+    mocked_send.assert_called_once()
+    assert mocked_send.call_args.kwargs["percent_threshold"] == 100

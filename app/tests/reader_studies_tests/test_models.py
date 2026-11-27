@@ -1,5 +1,6 @@
 from contextlib import nullcontext
 from datetime import timedelta
+from typing import NamedTuple
 
 import pytest
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -1500,3 +1501,247 @@ def test_reader_study_queryset_with_user_roles_multiple_reader_studies():
     # Both
     assert result[reader_study4.pk].user_is_reader_study_editor is True
     assert result[reader_study4.pk].user_is_reader_study_reader is True
+
+
+class CreditsConsumedAlertCase(NamedTuple):
+    percent_credits_consumed_alert_thresholds: list[int]
+    initial_max_credits: int | None
+    new_max_credits: int | None
+    initial_consumed: int | None
+    new_consumed: int | None
+    expected_threshold: int | None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "case",
+    (
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=None,
+                new_max_credits=None,
+                initial_consumed=None,
+                new_consumed=None,
+                expected_threshold=None,
+            ),
+            id="no_max_credits_unlimited",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=0,
+                new_consumed=700,
+                expected_threshold=70,
+            ),
+            id="crosses_first_threshold",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=0,
+                new_consumed=950,
+                expected_threshold=90,
+            ),
+            id="only_highest_crossed_threshold_is_sent",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=800,
+                new_consumed=1000,
+                expected_threshold=100,
+            ),
+            id="crosses_last_threshold",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=700,
+                new_consumed=800,
+                expected_threshold=None,
+            ),
+            id="already_past_70_not_yet_at_90",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=0,
+                new_consumed=600,
+                expected_threshold=None,
+            ),
+            id="below_first_threshold",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=700,
+                new_consumed=700,
+                expected_threshold=None,
+            ),
+            id="unchanged",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=None,
+                initial_consumed=800,
+                new_consumed=1000,
+                expected_threshold=None,
+            ),
+            id="max_set_to_none",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=None,
+                new_max_credits=1000,
+                initial_consumed=None,
+                new_consumed=None,
+                expected_threshold=None,
+            ),
+            id="max_set_from_none",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=800,
+                new_consumed=None,
+                expected_threshold=None,
+            ),
+            id="consumed_set_to_none",  # Unlikely: sanity coverage
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=None,
+                new_consumed=1000,
+                expected_threshold=100,
+            ),
+            id="consumed_set_from_none",  # Typical consumed update after first setting the max
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[50],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=0,
+                new_consumed=500,
+                expected_threshold=50,
+            ),
+            id="single_threshold_crossed",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[],
+                initial_max_credits=1000,
+                new_max_credits=1000,
+                initial_consumed=0,
+                new_consumed=1000,
+                expected_threshold=None,
+            ),
+            id="no_thresholds_never_alerts",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=10000,
+                new_max_credits=1000,
+                initial_consumed=800,
+                new_consumed=800,
+                expected_threshold=70,
+            ),
+            id="max_lowered",
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=10000,
+                new_max_credits=0,
+                initial_consumed=800,
+                new_consumed=800,
+                expected_threshold=100,
+            ),
+            id="max_lowered_to_zero",  # Effectively blocking the reader study
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=0,
+                new_max_credits=0,
+                initial_consumed=None,
+                new_consumed=100,
+                expected_threshold=None,
+            ),
+            id="consumed_set_from_none_with_max_zero",  # Consumed update, after blocking the reader study
+        ),
+        pytest.param(
+            CreditsConsumedAlertCase(
+                percent_credits_consumed_alert_thresholds=[70, 90, 100],
+                initial_max_credits=0,
+                new_max_credits=0,
+                initial_consumed=None,
+                new_consumed=0,
+                expected_threshold=None,
+            ),
+            id="consumed_set_from_none_to_zero_with_max_zero",  # Corner case of consumed update after blocking the reader study
+        ),
+    ),
+)
+def test_reader_study_save_sends_credits_consumed_alert(mocker, case):
+    reader_study = ReaderStudyFactory(
+        max_credits=case.initial_max_credits,
+        credits_consumed=case.initial_consumed,
+        percent_credits_consumed_warning_thresholds=case.percent_credits_consumed_alert_thresholds,
+    )
+    mocked_send = mocker.patch(
+        "grandchallenge.reader_studies.models.send_email_percent_credits_consumed_alert"
+    )
+
+    reader_study = ReaderStudy.objects.get(pk=reader_study.pk)
+    reader_study.max_credits = case.new_max_credits
+    reader_study.credits_consumed = case.new_consumed
+    reader_study.save()
+
+    if case.expected_threshold is None:
+        mocked_send.assert_not_called()
+    else:
+        mocked_send.assert_called_once_with(
+            reader_study=reader_study,
+            percent_threshold=case.expected_threshold,
+        )
+
+
+@pytest.mark.django_db
+def test_reader_study_save_sends_alert_only_once_per_change(mocker):
+    reader_study = ReaderStudyFactory(
+        max_credits=1000,
+        credits_consumed=0,
+        percent_credits_consumed_warning_thresholds=[70, 90, 100],
+    )
+    mocked_send = mocker.patch(
+        "grandchallenge.reader_studies.models.send_email_percent_credits_consumed_alert"
+    )
+
+    reader_study.credits_consumed = 700
+    reader_study.save()
+    reader_study.save()
+
+    mocked_send.assert_called_once()
