@@ -4,13 +4,6 @@ const tabLinks = [...document.querySelectorAll("#v-pills-tab a")];
 const tabHashes = new Set(tabLinks.map(tab => tab.getAttribute("href")));
 
 function showTabFromLocation() {
-    if (window.location.hash === "") {
-        // No hash: show the default tab and reflect it in the URL, without
-        // adding a history entry. Any other hash, such as an in-page anchor,
-        // is left untouched.
-        history.replaceState(null, "", DEFAULT_HASH);
-    }
-
     const hash = tabHashes.has(window.location.hash)
         ? window.location.hash
         : DEFAULT_HASH;
