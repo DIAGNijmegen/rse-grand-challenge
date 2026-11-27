@@ -4,10 +4,13 @@ const tabLinks = [...document.querySelectorAll("#v-pills-tab a")];
 const allowedHashes = new Set(tabLinks.map(tab => tab.getAttribute("href")));
 
 function showTabFromLocation() {
-    const hash = allowedHashes.has(window.location.hash)
-        ? window.location.hash
-        : DEFAULT_HASH;
-    const tab = tabLinks.find(t => t.getAttribute("href") === hash);
+    if (!allowedHashes.has(window.location.hash)) {
+        history.replaceState(null, "", DEFAULT_HASH);
+    }
+
+    const tab = tabLinks.find(
+        t => t.getAttribute("href") === window.location.hash,
+    );
 
     if (tab) {
         bootstrap.Tab.getOrCreateInstance(tab).show();
@@ -19,13 +22,8 @@ for (const tab of tabLinks) {
     tab.addEventListener("shown.bs.tab", () => {
         const hash = tab.getAttribute("href");
 
-        if (window.location.hash === hash) return;
-
-        if (allowedHashes.has(window.location.hash)) {
+        if (window.location.hash !== hash) {
             history.pushState(null, "", hash);
-        } else {
-            // Default tab shown on load, don't add a history entry for it
-            history.replaceState(null, "", hash);
         }
     });
 }
