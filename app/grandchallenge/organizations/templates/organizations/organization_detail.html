@@ -25,19 +25,19 @@
     <div class="col-12 col-md-4 col-lg-3 mb-3">
         <div class="nav nav-pills flex-column" id="v-pills-tab" role="tablist"
              aria-orientation="vertical">
-            <a class="nav-link active" id="v-pills-home-tab" data-bs-toggle="pill"
-               href="#v-pills-home" role="tab" aria-controls="v-pills-home"
+            <a class="nav-link active" id="v-pills-information-tab" data-bs-toggle="pill"
+               href="#information" role="tab" aria-controls="v-pills-information"
                aria-selected="true"><i
                     class="fas fa-info fa-fw"></i>&nbsp;Information
             </a>
 
             {% if "change_organization" in object_perms %}
                 <a class="nav-link" id="v-pills-editors-tab" data-bs-toggle="pill"
-                   href="#v-pills-editors" role="tab" aria-controls="v-pills-editors"
+                   href="#editors" role="tab" aria-controls="v-pills-editors"
                    aria-selected="false"><i class="fas fa-user fa-fw"></i>&nbsp;Editors
                 </a>
                 <a class="nav-link" id="v-pills-members-tab" data-bs-toggle="pill"
-                   href="#v-pills-members" role="tab" aria-controls="v-pills-members"
+                   href="#members" role="tab" aria-controls="v-pills-members"
                    aria-selected="false"><i class="fas fa-users fa-fw"></i>&nbsp;Members
                 </a>
                 <a class="nav-link"
@@ -53,8 +53,8 @@
     {% get_obj_perms request.user for object as "object_perms" %}
 
     <div class="tab-content" id="v-pills-tabContent">
-        <div class="tab-pane fade show active" id="v-pills-home" role="tabpanel"
-             aria-labelledby="v-pills-home-tab">
+        <div class="tab-pane fade active" id="information" role="tabpanel"
+             aria-labelledby="v-pills-information-tab">
 
             <h2>{{ object.title }}</h2>
 
@@ -116,7 +116,7 @@
         </div>
 
         {% if "change_organization" in object_perms %}
-            <div class="tab-pane fade" id="v-pills-editors" role="tabpanel"
+            <div class="tab-pane fade" id="editors" role="tabpanel"
                  aria-labelledby="v-pills-editors-tab">
 
                 <h2>Editors</h2>
@@ -135,7 +135,7 @@
                 </p>
             </div>
 
-            <div class="tab-pane fade" id="v-pills-members" role="tabpanel"
+            <div class="tab-pane fade" id="members" role="tabpanel"
                  aria-labelledby="v-pills-members-tab">
 
                 <h2>Members</h2>
@@ -154,4 +154,9 @@
         {% endif %}
 
     </div>
+{% endblock %}
+
+{% block script %}
+    {{ block.super }}
+    <script type="module" src="{% static "js/sync_tabs_and_url_hash.mjs" %}"></script>
 {% endblock %}
