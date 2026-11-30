@@ -20,6 +20,7 @@ from django.db.models import (
 from django.db.models.functions import Cast, Now, RowNumber
 from django.utils.html import format_html
 from django.utils.timezone import now
+from django_deprecate_fields import deprecate_field
 from guardian.shortcuts import assign_perm
 
 from grandchallenge.challenges.emails import (
@@ -227,18 +228,28 @@ class Invoice(models.Model, FieldChangeMixin):
         related_name="invoices",
     )
 
-    support_costs_euros = models.PositiveIntegerField(
+    support_costs_euros = deprecate_field(
+        models.PositiveIntegerField(
+            help_text="The support contribution in Euros"
+        )
+    )
+    support_reservation_euros = models.PositiveIntegerField(
         help_text="The support contribution in Euros"
     )
+    capacity_reservation_euros = models.PositiveIntegerField(
+        help_text="The capacity reservation in Euros, for compute and storage together"
+    )
     compute_costs_euros = models.PositiveIntegerField(
-        help_text="The capacity reservation in Euros"
+        help_text="The capacity reservation in Euros",
+        default=0,
     )
     compute_cost_euro_millicents = models.PositiveBigIntegerField(
         help_text="The utilized compute costs in Euro millicents (cached from utilizations)",
         default=0,
     )
     storage_costs_euros = models.PositiveIntegerField(
-        help_text="The storage costs in Euros"
+        help_text="The storage costs in Euros",
+        default=0,
     )
     storage_price_euro_millicents_per_gb_per_year = models.PositiveIntegerField(
         help_text="The price of storage in Euro millicents per GB per year. Set from the current setting when the invoice is created",
@@ -418,12 +429,11 @@ class Invoice(models.Model, FieldChangeMixin):
         raise ValidationError("Invoices cannot be deleted.")
 
     @property
-    def total_amount_euros(self):
+    def total_reservation_euros(self):
         try:
             return (
-                self.support_costs_euros
-                + self.compute_costs_euros
-                + self.storage_costs_euros
+                self.support_reservation_euros
+                + self.capacity_reservation_euros
             )
         except TypeError:
             return
@@ -438,7 +448,7 @@ class Invoice(models.Model, FieldChangeMixin):
     @property
     def capacity_gb(self):
         remaining_millicents = max(
-            (self.compute_costs_euros + self.storage_costs_euros) * 100_000
+            self.capacity_reservation_euros * 100_000
             - self.compute_cost_euro_millicents
             - self.storage_cost_euro_millicents,
             0,
@@ -451,7 +461,7 @@ class Invoice(models.Model, FieldChangeMixin):
     @property
     def _current_state(self):
         state = super()._current_state
-        state["total_amount_euros"] = self.total_amount_euros
+        state["total_reservation_euros"] = self.total_reservation_euros
         return state
 
     def get_status_badge(self):
@@ -533,54 +543,52 @@ class Invoice(models.Model, FieldChangeMixin):
         )
 
     @cached_property
-    def approved_total_cost_euro_millicents(self):
+    def authorized_capacity_reservation_euro_millicents(self):
         if self.is_budget_authorized:
-            return (
-                self.compute_costs_euros + self.storage_costs_euros
-            ) * 100_000
+            return self.capacity_reservation_euros * 100_000
         else:
             return 0
 
     @cached_property
-    def consumed_total_cost_euro_millicents(self):
+    def consumed_capacity_reservation_euro_millicents(self):
         return min(
             self.compute_cost_euro_millicents
             + self.storage_cost_euro_millicents,
-            self.approved_total_cost_euro_millicents,  # Cap
+            self.authorized_capacity_reservation_euro_millicents,  # Cap
         )
 
     @cached_property
-    def available_total_cost_euro_millicents(self):
+    def available_capacity_reservation_euro_millicents(self):
         if self.is_expired:
             return 0
         else:
             return (
-                self.approved_total_cost_euro_millicents
-                - self.consumed_total_cost_euro_millicents
+                self.authorized_capacity_reservation_euro_millicents
+                - self.consumed_capacity_reservation_euro_millicents
             )
 
     @cached_property
-    def write_off_total_cost_euro_millicents(self):
-        balance = self.approved_total_cost_euro_millicents - (
+    def written_off_capacity_reservation_euro_millicents(self):
+        balance = self.authorized_capacity_reservation_euro_millicents - (
             self.compute_cost_euro_millicents
             + self.storage_cost_euro_millicents
         )
         return abs(min(balance, 0))
 
     @cached_property
-    def percent_total_budget_consumed(self):
-        if self.approved_total_cost_euro_millicents > 0:
+    def consumed_capacity_reservation_percent(self):
+        if self.authorized_capacity_reservation_euro_millicents > 0:
             return int(
                 100
-                * self.consumed_total_cost_euro_millicents
-                / self.approved_total_cost_euro_millicents
+                * self.consumed_capacity_reservation_euro_millicents
+                / self.authorized_capacity_reservation_euro_millicents
             )
         else:
             return None
 
     @cached_property
-    def percent_total_budget_remaining(self):
-        consumed = self.percent_total_budget_consumed
+    def consumed_capacity_reservation_percent_remaining(self):
+        consumed = self.consumed_capacity_reservation_percent
         if consumed is not None:
             return 100 - consumed
         else:
@@ -713,8 +721,8 @@ class Invoice(models.Model, FieldChangeMixin):
         ):
             # Assert total amount unchanged
             if (
-                self._current_state["total_amount_euros"]
-                != self._initial_state["total_amount_euros"]
+                self._current_state["total_reservation_euros"]
+                != self._initial_state["total_reservation_euros"]
             ):
                 raise ValidationError(
                     "The total amount may not change. (You may only redistribute costs.)"

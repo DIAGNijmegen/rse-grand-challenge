@@ -338,7 +338,7 @@ def test_uncapped_compute_cost_reduces_capacity():
 
 
 @pytest.mark.django_db
-def test_compute_cost_above_approved_total_leaves_no_capacity():
+def test_compute_cost_above_authorized_capacity_reservation_leaves_no_capacity():
     challenge = ChallengeFactory(size_in_storage=10 * GIGABYTE)
     _invoice(challenge=challenge, compute_cost_euro_millicents=250_000)
     second_invoice = _invoice(challenge=challenge)
@@ -352,7 +352,7 @@ def test_compute_cost_above_approved_total_leaves_no_capacity():
 
 
 @pytest.mark.django_db
-def test_storage_costs_euros_count_towards_approved_total():
+def test_storage_costs_euros_count_towards_authorized_capacity_reservation():
     challenge = ChallengeFactory(size_in_storage=150 * GIGABYTE)
     first_invoice = _invoice(
         challenge=challenge, compute_costs_euros=0, storage_costs_euros=1

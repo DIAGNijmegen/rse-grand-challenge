@@ -85,7 +85,7 @@
                             {% endif %}
                         </td>
                         <td>{{ invoice.get_status_badge }}</td>
-                        <td>{{ invoice.total_amount_euros|euro:0 }}</td>
+                        <td>{{ invoice.total_reservation_euros|euro:0 }}</td>
                         {% if not invoice.is_expired %}
                             <td data-order="{% if invoice.percent_compute_budget_remaining is None %}-1{% else %}{{ invoice.percent_compute_budget_remaining }}{% endif %}" class="{% if invoice.percent_compute_budget_remaining <= 10 %}text-danger{% elif invoice.percent_compute_budget_remaining <= 30 %}text-warning{% elif invoice.percent_compute_budget_remaining is not None %}text-success{% endif %}">
                                 {% if invoice.percent_compute_budget_remaining is not None %} {{ invoice.percent_compute_budget_remaining }}% {% else %} - {% endif %}

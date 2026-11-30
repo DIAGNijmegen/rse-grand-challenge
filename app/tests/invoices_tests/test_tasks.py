@@ -54,7 +54,7 @@ def test_challenge_invoice_overdue_reminder_emails_sent(
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         **invoice_kwargs,
@@ -75,7 +75,7 @@ def test_challenge_invoice_overdue_reminder_emails_sent(
 
     expected_body_organizer = (
         "we have an outstanding invoice for {amount} Euro".format(
-            amount=invoice.total_amount_euros,
+            amount=invoice.total_reservation_euros,
         )
     )
 
@@ -121,7 +121,7 @@ def test_challenge_invoice_not_overdue_reminder_emails_not_send(
 
     InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         **invoice_kwargs,
@@ -193,7 +193,7 @@ def test_challenge_invoice_overdue_reminder_emails_not_sent(
 
     InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_type=payment_type,
@@ -221,7 +221,7 @@ def test_challenge_invoice_overdue_reminder_emails_contact_person(mocker):
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
@@ -246,7 +246,7 @@ def test_challenge_invoice_overdue_reminder_emails_contact_person(mocker):
 
     expected_body_organizer = (
         "we have an outstanding invoice for {amount} Euro".format(
-            amount=invoice.total_amount_euros,
+            amount=invoice.total_reservation_euros,
         )
     )
 
@@ -271,7 +271,7 @@ def test_challenge_invoice_issued_notification_emails():
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
@@ -320,7 +320,7 @@ def test_challenge_invoice_issued_notification_emails_on_save(
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
@@ -376,7 +376,7 @@ def test_challenge_invoice_issued_notification_emails_on_create(
     with django_capture_on_commit_callbacks(execute=True):
         InvoiceFactory(
             challenge=challenge,
-            support_costs_euros=0,
+            support_reservation_euros=0,
             compute_costs_euros=10,
             storage_costs_euros=0,
             payment_type=Invoice.PaymentTypeChoices.PREPAID,
@@ -425,7 +425,7 @@ def test_prepaid_invoice_paid_notification_emails_on_save(
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=5000,
+        support_reservation_euros=5000,
         compute_costs_euros=10,
         storage_costs_euros=5,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
@@ -477,7 +477,7 @@ def test_prepaid_invoice_paid_notification_emails_on_save(
 
 
 @pytest.mark.django_db
-def test_prepaid_invoice_paid_email_without_compute_budget(
+def test_prepaid_invoice_paid_email_without_capacity_reservation(
     settings,
     django_capture_on_commit_callbacks,
 ):
@@ -490,9 +490,8 @@ def test_prepaid_invoice_paid_email_without_compute_budget(
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
-        compute_costs_euros=0,
-        storage_costs_euros=5,
+        support_reservation_euros=0,
+        capacity_reservation_euros=0,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.ISSUED,
         issued_on=datetime(2025, 2, 1, 12, 0, 0, tzinfo=ZoneInfo("UTC")),
@@ -595,7 +594,7 @@ def test_send_post_paid_invoice_follow_up_emails_content():
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_type=Invoice.PaymentTypeChoices.POSTPAID,
@@ -700,7 +699,7 @@ def test_invoice_budget_alert_email(
 
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -817,7 +816,7 @@ def test_invoice_budget_alert_two_thresholds_one_email(
     settings.MANAGERS = [(staff_user.last_name, staff_user.email)]
     invoice = InvoiceFactory(
         challenge=challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,

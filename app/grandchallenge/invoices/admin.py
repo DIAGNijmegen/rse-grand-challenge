@@ -72,10 +72,10 @@ class InvoiceAdmin(admin.ModelAdmin):
         "internal_invoice_number_display",
         "payment_type",
         "payment_status",
-        "total_amount_euros",
+        "total_reservation_euros",
         "storage_cost_euro_millicents",
         "percent_compute_budget_consumed_display",
-        "percent_total_budget_consumed_display",
+        "consumed_capacity_reservation_percent_display",
         "issued_on",
         "expires_on",
         "last_checked_on",
@@ -101,7 +101,7 @@ class InvoiceAdmin(admin.ModelAdmin):
                     "payment_type",
                     "payment_status",
                     "utilization_priority",
-                    "total_amount_euros",
+                    "total_reservation_euros",
                     "internal_comments",
                     "internal_invoice_number",
                     "internal_client_number",
@@ -127,9 +127,8 @@ class InvoiceAdmin(admin.ModelAdmin):
             "Budget Costs",
             {
                 "fields": [
-                    "support_costs_euros",
-                    "compute_costs_euros",
-                    "storage_costs_euros",
+                    "support_reservation_euros",
+                    "capacity_reservation_euros",
                 ]
             },
         ),
@@ -138,15 +137,15 @@ class InvoiceAdmin(admin.ModelAdmin):
             {
                 "fields": [
                     "percent_compute_budget_consumed_display",
-                    "percent_total_budget_consumed_display",
+                    "consumed_capacity_reservation_percent_display",
                     "available_compute_cost",
                     "approved_compute_cost",
                     "consumed_compute_cost",
                     "write_off_compute_cost",
-                    "approved_total_cost",
-                    "available_total_cost",
-                    "consumed_total_cost",
-                    "write_off_total_cost",
+                    "authorized_capacity_reservation",
+                    "available_capacity_reservation",
+                    "consumed_capacity_reservation",
+                    "written_off_capacity_reservation",
                     "storage_price_euro_millicents_per_gb_per_year",
                     "storage_retention_years",
                     "storage_price_euro_millicents_per_gb_for_retention_period",
@@ -173,19 +172,19 @@ class InvoiceAdmin(admin.ModelAdmin):
         "created",
         "invoice_request_text",
         "percent_compute_budget_consumed_display",
-        "percent_total_budget_consumed_display",
+        "consumed_capacity_reservation_percent_display",
         "available_compute_cost",
         "approved_compute_cost",
         "consumed_compute_cost",
         "write_off_compute_cost",
-        "approved_total_cost",
-        "available_total_cost",
-        "consumed_total_cost",
-        "write_off_total_cost",
+        "authorized_capacity_reservation",
+        "available_capacity_reservation",
+        "consumed_capacity_reservation",
+        "written_off_capacity_reservation",
         "storage_price_euro_millicents_per_gb_for_retention_period",
         "storage_cost_euro_millicents",
         "invoice_consumed_compute_cost",
-        "total_amount_euros",
+        "total_reservation_euros",
         "is_expired",
         "challenge_compute_cost_euro_millicents",
         "challenge_total_projected_storage",
@@ -203,9 +202,9 @@ class InvoiceAdmin(admin.ModelAdmin):
     ordering = ["-created"]
 
     @admin.display(description="Total")
-    def total_amount_euros(self, obj):
-        if obj.total_amount_euros:
-            return euro(obj.total_amount_euros, decimal_places=0)
+    def total_reservation_euros(self, obj):
+        if obj.total_reservation_euros:
+            return euro(obj.total_reservation_euros, decimal_places=0)
         else:
             return ""
 
@@ -229,17 +228,25 @@ class InvoiceAdmin(admin.ModelAdmin):
     def write_off_compute_cost(self, obj):
         return millicents_to_euro(obj.write_off_compute_cost_euro_millicents)
 
-    def approved_total_cost(self, obj):
-        return millicents_to_euro(obj.approved_total_cost_euro_millicents)
+    def authorized_capacity_reservation(self, obj):
+        return millicents_to_euro(
+            obj.authorized_capacity_reservation_euro_millicents
+        )
 
-    def available_total_cost(self, obj):
-        return millicents_to_euro(obj.available_total_cost_euro_millicents)
+    def available_capacity_reservation(self, obj):
+        return millicents_to_euro(
+            obj.available_capacity_reservation_euro_millicents
+        )
 
-    def consumed_total_cost(self, obj):
-        return millicents_to_euro(obj.consumed_total_cost_euro_millicents)
+    def consumed_capacity_reservation(self, obj):
+        return millicents_to_euro(
+            obj.consumed_capacity_reservation_euro_millicents
+        )
 
-    def write_off_total_cost(self, obj):
-        return millicents_to_euro(obj.write_off_total_cost_euro_millicents)
+    def written_off_capacity_reservation(self, obj):
+        return millicents_to_euro(
+            obj.written_off_capacity_reservation_euro_millicents
+        )
 
     @admin.display(description="Consumed compute cost charged to this invoice")
     def invoice_consumed_compute_cost(self, obj):
@@ -322,8 +329,8 @@ class InvoiceAdmin(admin.ModelAdmin):
         return f"{value}%"
 
     @admin.display(description="Consumed total budget")
-    def percent_total_budget_consumed_display(self, obj):
-        value = obj.percent_total_budget_consumed
+    def consumed_capacity_reservation_percent_display(self, obj):
+        value = obj.consumed_capacity_reservation_percent
         if value is None:
             return "-"
         else:
@@ -335,7 +342,7 @@ class InvoiceAdmin(admin.ModelAdmin):
 
     def invoice_request_text(self, obj):
         required = {
-            "Amount": f"{obj.total_amount_euros} Euro",
+            "Amount": f"{obj.total_reservation_euros} Euro",
             "Billing address": obj.billing_address,
             "Contact person": obj.contact_name,
             "Contact email": obj.contact_email,
