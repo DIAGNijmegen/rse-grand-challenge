@@ -1066,11 +1066,7 @@ def submission_pdf_path(instance, filename):
 def storage_cost_euro_millicents_per_gb():
     return (
         settings.CHALLENGE_NUM_SUPPORT_YEARS
-        * settings.COMPONENTS_S3_USD_MILLICENTS_PER_YEAR_PER_TB_EXCLUDING_TAX
-        * (1 + settings.COMPONENTS_TAX_RATE)
-        * settings.COMPONENTS_USD_TO_EUR
-        / settings.TERABYTE
-        * settings.GIGABYTE
+        * settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR
     )
 
 

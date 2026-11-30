@@ -540,7 +540,7 @@ def test_postpaid_suggested_total_above_minimum_increment():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.total_unpaid_costs_euro_millicents
         )
-        == 773
+        == 792
     )
     assert (
         euro_millicents_to_euros(
@@ -552,19 +552,19 @@ def test_postpaid_suggested_total_above_minimum_increment():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.surplus_euro_millicents
         )
-        == 227
+        == 208
     )
     assert (
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.suggested_compute_cost_euro_millicents
         )
-        == 114
+        == 104
     )
     assert (
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.suggested_storage_cost_euro_millicents
         )
-        == 886
+        == 896
     )
 
 
@@ -636,7 +636,7 @@ def test_postpaid_suggested_costs_extra_storage_and_compute_incurred():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.total_unpaid_costs_euro_millicents
         )
-        == 192
+        == 194
     )
     assert (
         euro_millicents_to_euros(
@@ -648,19 +648,19 @@ def test_postpaid_suggested_costs_extra_storage_and_compute_incurred():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.surplus_euro_millicents
         )
-        == 58
+        == 56
     )
     assert (
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.suggested_compute_cost_euro_millicents
         )
-        == 41
+        == 40
     )
     assert (
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.suggested_storage_cost_euro_millicents
         )
-        == 209
+        == 210
     )
 
 
