@@ -183,8 +183,7 @@ def test_total_reservation_cannot_change(payment_status, payment_type):
         payment_type=payment_type,
         payment_status=payment_status,
         support_reservation_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        capacity_reservation_euros=3,
     )
     invoice.support_reservation_euros = 1
     with pytest.raises(ValidationError) as e:
@@ -201,8 +200,7 @@ def test_total_reservation_can_change_for_initialized_payment_status():
     invoice = InvoiceFactory(
         payment_status=PaymentStatusChoices.INITIALIZED,
         support_reservation_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        capacity_reservation_euros=3,
     )
     invoice.support_reservation_euros = 1
     with nullcontext():
@@ -214,8 +212,7 @@ def test_total_reservation_can_change_for_complimentary_invoices():
     invoice = InvoiceFactory(
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
         support_reservation_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        capacity_reservation_euros=3,
     )
     invoice.support_reservation_euros = 1
     with nullcontext():
@@ -233,8 +230,7 @@ def test_updating_total_reservation_and_status_simultaneously_is_possible(
         payment_type=payment_type,
         payment_status=PaymentStatusChoices.INITIALIZED,
         support_reservation_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        capacity_reservation_euros=3,
     )
     invoice.support_reservation_euros = 2
     invoice.payment_status = PaymentStatusChoices.REQUESTED
@@ -824,8 +820,7 @@ def test_status_aggregates(settings):
         "internal_client_number": "456",
         "internal_invoice_number": "789",
         "support_reservation_euros": 10,
-        "compute_costs_euros": 10,
-        "storage_costs_euros": 10,
+        "capacity_reservation_euros": 20,
     }
     # 2 OVERDUE
     overdue_issued_on = today - cutoff - timedelta(days=7)
@@ -912,8 +907,7 @@ def test_storage_price_for_retention_period_is_the_product() -> None:
 
 def test_capacity_gb_is_the_remaining_budget_over_the_price() -> None:
     invoice = Invoice(
-        compute_costs_euros=1,
-        storage_costs_euros=1,
+        capacity_reservation_euros=2,
         compute_cost_euro_millicents=50_000,
         storage_cost_euro_millicents=30_000,
         storage_price_euro_millicents_per_gb_per_year=20_000,
@@ -925,8 +919,7 @@ def test_capacity_gb_is_the_remaining_budget_over_the_price() -> None:
 
 def test_capacity_gb_is_zero_when_the_budget_is_overspent() -> None:
     invoice = Invoice(
-        compute_costs_euros=1,
-        storage_costs_euros=0,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=150_000,
         storage_cost_euro_millicents=0,
         storage_price_euro_millicents_per_gb_per_year=20_000,
@@ -997,8 +990,7 @@ def test_in_utilization_priority_order_matches_window_priority():
 TOTAL_BUDGET_CASES = (
     pytest.param(
         {
-            "compute_costs_euros": 2,
-            "storage_costs_euros": 1,
+            "capacity_reservation_euros": 3,
             "compute_cost_euro_millicents": 100_000,
             "storage_cost_euro_millicents": 50_000,
         },
@@ -1010,8 +1002,7 @@ TOTAL_BUDGET_CASES = (
     ),
     pytest.param(
         {
-            "compute_costs_euros": 1,
-            "storage_costs_euros": 1,
+            "capacity_reservation_euros": 2,
             "compute_cost_euro_millicents": 300_000,
             "storage_cost_euro_millicents": 50_000,
         },
@@ -1023,8 +1014,7 @@ TOTAL_BUDGET_CASES = (
     ),
     pytest.param(
         {
-            "compute_costs_euros": 2,
-            "storage_costs_euros": 1,
+            "capacity_reservation_euros": 3,
             "compute_cost_euro_millicents": 100_000,
             "storage_cost_euro_millicents": 50_000,
             "payment_status": PaymentStatusChoices.ISSUED,
@@ -1037,8 +1027,7 @@ TOTAL_BUDGET_CASES = (
     ),
     pytest.param(
         {
-            "compute_costs_euros": 2,
-            "storage_costs_euros": 1,
+            "capacity_reservation_euros": 3,
             "compute_cost_euro_millicents": 100_000,
             "storage_cost_euro_millicents": 50_000,
             "payment_status": PaymentStatusChoices.CANCELLED,
@@ -1051,8 +1040,7 @@ TOTAL_BUDGET_CASES = (
     ),
     pytest.param(
         {
-            "compute_costs_euros": 2,
-            "storage_costs_euros": 1,
+            "capacity_reservation_euros": 3,
             "compute_cost_euro_millicents": 100_000,
             "storage_cost_euro_millicents": 50_000,
             "expires_on": now().date() - timedelta(days=1),
@@ -1116,8 +1104,7 @@ def test_available_capacity_reservation_is_never_negative(
 def test_unexpired_consumed_plus_available_equals_authorized_capacity_reservation():
     invoice = refresh_invoice(
         invoice=InvoiceFactory(
-            compute_costs_euros=2,
-            storage_costs_euros=1,
+            capacity_reservation_euros=3,
             compute_cost_euro_millicents=100_000,
             storage_cost_euro_millicents=50_000,
         )
@@ -1134,8 +1121,7 @@ def test_unexpired_consumed_plus_available_equals_authorized_capacity_reservatio
 def test_expired_invoice_has_no_available_capacity_reservation():
     invoice = refresh_invoice(
         invoice=InvoiceFactory(
-            compute_costs_euros=2,
-            storage_costs_euros=1,
+            capacity_reservation_euros=3,
             compute_cost_euro_millicents=100_000,
             storage_cost_euro_millicents=50_000,
             expires_on=now().date() - timedelta(days=1),
@@ -1178,8 +1164,7 @@ def test_allocator_capacity_matches_available_capacity_reservation(
     (
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 100_000,
                 "storage_cost_euro_millicents": 50_000,
             },
@@ -1189,8 +1174,7 @@ def test_allocator_capacity_matches_available_capacity_reservation(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 1,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 2,
                 "compute_cost_euro_millicents": 300_000,
             },
             100,
@@ -1199,8 +1183,7 @@ def test_allocator_capacity_matches_available_capacity_reservation(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 0,
-                "storage_costs_euros": 0,
+                "capacity_reservation_euros": 0,
             },
             None,
             None,
@@ -1208,7 +1191,7 @@ def test_allocator_capacity_matches_available_capacity_reservation(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
+                "capacity_reservation_euros": 2,
                 "payment_status": PaymentStatusChoices.CANCELLED,
             },
             None,
@@ -1235,8 +1218,7 @@ def test_percent_capacity_reservation_properties(
     (
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 100_000,
                 "storage_cost_euro_millicents": 50_000,
             },
@@ -1245,8 +1227,7 @@ def test_percent_capacity_reservation_properties(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 200_000,
                 "storage_cost_euro_millicents": 100_000,
             },
@@ -1255,8 +1236,7 @@ def test_percent_capacity_reservation_properties(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 250_000,
                 "storage_cost_euro_millicents": 100_000,
             },
@@ -1265,8 +1245,7 @@ def test_percent_capacity_reservation_properties(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 100_000,
                 "storage_cost_euro_millicents": 230_000,
             },
@@ -1275,8 +1254,7 @@ def test_percent_capacity_reservation_properties(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 250_000,
                 "storage_cost_euro_millicents": 100_000,
                 "expires_on": now().date() - timedelta(days=1),
@@ -1286,8 +1264,7 @@ def test_percent_capacity_reservation_properties(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 100_000,
                 "storage_cost_euro_millicents": 50_000,
                 "expires_on": now().date() - timedelta(days=1),
@@ -1297,8 +1274,7 @@ def test_percent_capacity_reservation_properties(
         ),
         pytest.param(
             {
-                "compute_costs_euros": 2,
-                "storage_costs_euros": 1,
+                "capacity_reservation_euros": 3,
                 "compute_cost_euro_millicents": 100_000,
                 "storage_cost_euro_millicents": 50_000,
                 "payment_status": PaymentStatusChoices.CANCELLED,

@@ -77,8 +77,7 @@ def test_invoice_list_view_num_invoices_shown(client):
             InvoiceFactory(
                 challenge=challenge,
                 support_reservation_euros=0,
-                compute_costs_euros=10,
-                storage_costs_euros=0,
+                capacity_reservation_euros=10,
             )
 
         response = get_view_for_user(

@@ -18,18 +18,16 @@ def _invoice(
     *,
     challenge,
     expires_in_days=365,
-    compute_costs_euros=1,
-    storage_costs_euros=0,
+    capacity_reservation_euros=1,
     storage_price_euro_millicents_per_gb=1_000,
     **kwargs,
 ):
-    # By default 1 euro of compute budget and a price of 1,000 per GB give
-    # an invoice a capacity of 100 GB
+    # By default 1 euro of capacity reservation and a price of 1,000 per GB
+    # give an invoice a capacity of 100 GB
     return InvoiceFactory(
         challenge=challenge,
         expires_on=now().date() + timedelta(days=expires_in_days),
-        compute_costs_euros=compute_costs_euros,
-        storage_costs_euros=storage_costs_euros,
+        capacity_reservation_euros=capacity_reservation_euros,
         storage_price_euro_millicents_per_gb_per_year=storage_price_euro_millicents_per_gb,
         storage_retention_years=1,
         **kwargs,
@@ -349,21 +347,6 @@ def test_compute_cost_above_authorized_capacity_reservation_leaves_no_capacity()
 
     # The first invoice is unchanged, so it is not returned
     assert new_costs == {second_invoice: 10_000}
-
-
-@pytest.mark.django_db
-def test_storage_costs_euros_count_towards_authorized_capacity_reservation():
-    challenge = ChallengeFactory(size_in_storage=150 * GIGABYTE)
-    first_invoice = _invoice(
-        challenge=challenge, compute_costs_euros=0, storage_costs_euros=1
-    )
-    second_invoice = _invoice(challenge=challenge)
-
-    new_costs = allocate_storage_costs_for_challenge(
-        challenge=_prefetched(challenge=challenge)
-    )
-
-    assert new_costs == {first_invoice: 100_000, second_invoice: 50_000}
 
 
 @pytest.mark.django_db

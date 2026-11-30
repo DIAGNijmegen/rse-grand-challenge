@@ -1472,23 +1472,20 @@ def test_challenge_capacity_reservation_properties_sum_over_invoices() -> None:
     challenge = ChallengeFactory()
     InvoiceFactory(  # Active
         challenge=challenge,
-        compute_costs_euros=10,
-        storage_costs_euros=5,
+        capacity_reservation_euros=15,
         compute_cost_euro_millicents=600_000,
         storage_cost_euro_millicents=200_000,
     )
     InvoiceFactory(  # Expired and overspent
         challenge=challenge,
-        compute_costs_euros=2,
-        storage_costs_euros=0,
+        capacity_reservation_euros=2,
         compute_cost_euro_millicents=300_000,
         storage_cost_euro_millicents=50_000,
         expires_on=now() - timedelta(days=1),
     )
     InvoiceFactory(  # Not authorized
         challenge=challenge,
-        compute_costs_euros=100,
-        storage_costs_euros=100,
+        capacity_reservation_euros=200,
         payment_status=PaymentStatusChoices.CANCELLED,
     )
 
