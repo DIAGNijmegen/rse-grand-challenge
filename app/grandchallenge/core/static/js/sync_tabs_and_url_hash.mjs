@@ -1,6 +1,8 @@
 const DEFAULT_HASH = "#information";
 
-const tabLinks = [...document.querySelectorAll("#v-pills-tab a")];
+const tabLinks = [...document.querySelectorAll("#v-pills-tab a")].filter(link =>
+    link.getAttribute("href")?.startsWith("#"),
+);
 const tabHashes = new Set(tabLinks.map(tab => tab.getAttribute("href")));
 
 function showTabFromLocation() {
