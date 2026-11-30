@@ -706,29 +706,25 @@ class ReaderStudy(
 
         super().save(*args, **kwargs)
 
-        if (
-            adding
-            or self.has_changed("public")
-            or self.has_changed("leaderboard_accessible_to_readers")
-        ):
-            self.assign_permissions()
-
-        elif self.has_changed("credits_consumed") or self.has_changed(
-            "max_credits"
-        ):
-            self._send_alert_if_credits_consumed_warning_threshold_exceeded()
+        self.assign_permissions()
 
         reassign_workstation_permissions(
             groups=(self.readers_group, self.editors_group),
             workstation=self.workstation,
         )
 
-        self.reset_initial_state()
+        if not adding and (
+            self.has_changed("credits_consumed")
+            or self.has_changed("max_credits")
+        ):
+            self._send_alert_if_credits_consumed_warning_threshold_exceeded()
+
+        self.reset_initial_state()  # Ensures changes are tracked after save
 
     def _send_alert_if_credits_consumed_warning_threshold_exceeded(self):
         """Alert once for the highest threshold crossed."""
 
-        if self.max_credits is not None:  # Not unlimited credits
+        if self.max_credits is not None:  # i.e. has limited credits
 
             percent_before = _percent_credits_consumed(
                 credits_consumed=self.initial_value("credits_consumed"),
