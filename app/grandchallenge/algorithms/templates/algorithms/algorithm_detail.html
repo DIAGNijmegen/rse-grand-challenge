@@ -410,22 +410,6 @@
                 </p>
             </div>
 
-            <div class="tab-pane fade" id="requests" role="tabpanel"
-                 aria-labelledby="v-pills-requests-tab">
-
-                <h2>Permission Requests</h2>
-
-                <p>
-                    <a href="">Click
-                        here</a> to manage the permission requests for this algorithm.
-                    {% if pending_permission_requests %}
-                        <b>{{ pending_permission_requests }} pending
-                            request{{ pending_permission_requests|pluralize }}.</b>
-                    {% endif %}
-                </p>
-
-            </div>
-
             {% if perms.algorithms.add_algorithm %}
                 <div class="tab-pane fade" id="templates" role="tabpanel"
                      aria-labelledby="v-pills-templates">

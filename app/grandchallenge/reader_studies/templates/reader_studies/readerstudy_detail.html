@@ -218,36 +218,6 @@
             </div>
 
             <div class="tab-pane fade"
-                 id="cases"
-                 role="tabpanel"
-                 aria-labelledby="v-pills-cases-tab">
-
-                <h2>Cases</h2>
-
-                <p>
-                    There {{ object.display_sets.count|pluralize:'is, are' }} {{ object.display_sets.count }}
-                    case{{ object.display_sets.count|pluralize }} in this
-                    reader study.
-                </p>
-
-                <p class="mt-3">
-                    <a class="btn btn-primary"
-                       href="{% url 'reader-studies:display-sets-create' slug=object.slug %}">
-                        <i class="fas fa-plus"></i> Add Cases (batch)
-                    </a>
-                     <a class="btn btn-outline-primary"
-                       href="{% url 'reader-studies:display-set-create' slug=object.slug %}"
-                        ><i class="fas fa-plus"></i> Add Case (single)
-                    </a>
-                    <a class="btn btn-primary ms-1"
-                       href="{% url 'reader-studies:display_sets' slug=object.slug %}">
-                        <i class="fas fa-eye me-1"></i> View / Delete Cases
-                    </a>
-
-                </p>
-            </div>
-
-            <div class="tab-pane fade"
                  id="questions"
                  role="tabpanel"
                  aria-labelledby="v-pills-questions-tab">
