@@ -295,12 +295,13 @@ def get_default_percent_credits_consumed_warning_thresholds():
 def _percent_credits_consumed(*, credits_consumed, max_credits):
     # Note: a consumed value of None is equivalent to 0 consumed
     credits_consumed = credits_consumed or 0
-    max_credits = max_credits or 0
 
     try:
         return credits_consumed * 100 / max_credits
     except ZeroDivisionError:
         return 100
+    except TypeError:
+        return 0
 
 
 class ReaderStudy(
