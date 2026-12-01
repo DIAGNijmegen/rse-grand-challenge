@@ -1851,7 +1851,7 @@ wheels = [
 
 [[package]]
 name = "panimg"
-version = "0.19.1"
+version = "0.20.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1871,9 +1871,9 @@ dependencies = [
     { name = "tifffile" },
     { name = "wsidicom" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a1/17/11b3849be77e22132ccd75d880563987f70c84ebb9fa92793ba248e56373/panimg-0.19.1.tar.gz", hash = "sha256:f2b8b7ce23c37d720d50a742cb3f701289290e134bb6760578a96eb03e918f31", size = 56791, upload-time = "2026-12-01T13:25:08.41Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/78/9983e1f2cb0c68d38e1f5c01c059bcb052ac5750e52ee1375ac79f7f2dfc/panimg-0.20.0.tar.gz", hash = "sha256:b8ca57cabdf24e66a0549f6ee2dddb5bfaabe2190937893955ea098b60586959", size = 58995, upload-time = "2026-12-01T19:20:33.658Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8a/49/7784f0c3984b0a0035a5fe9258a13d82ce59e670a52a1330a24bb1ef2e33/panimg-0.19.1-py3-none-any.whl", hash = "sha256:b2e14183ad1a89b1d93ca3aae38f7827e0e8eee736b185ae21833e7772991bf9", size = 51773, upload-time = "2026-12-01T13:25:07.091Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/cd/c52b83847cce188063c200f91b5b37bfbaef8ae17af7c8d1ca61ed8a5269/panimg-0.20.0-py3-none-any.whl", hash = "sha256:6ac2d552ef26148b51e020bb3921386c0e92c09afd5e57d7193adb0a2f8cc1d6", size = 53083, upload-time = "2026-12-01T19:20:32.523Z" },
 ]
 
 [package.optional-dependencies]
