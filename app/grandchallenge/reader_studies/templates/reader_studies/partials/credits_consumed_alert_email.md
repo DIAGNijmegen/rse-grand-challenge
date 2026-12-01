@@ -7,8 +7,8 @@ The {{ reader_study.title }} reader study has now consumed all of its credits
 and **can no longer be launched**.
 {% endif %}
 
-Credits used: {{ reader_study.credits_consumed }}
-Credits remaining: {{ credits_remaining }}
+Credits used: {{ reader_study.credits_consumed|default_if_none:"-" }}
+Credits remaining: {{ credits_remaining|default_if_none:"-" }}
 Total credits: {{ reader_study.max_credits }}
 
 To get new credits for your reader study, please contact support at

@@ -58,3 +58,48 @@ def test_credits_consumed_alert_exhausted():
     )
     assert "can no longer be launched" in editor_mail.body
     assert "Credits remaining: 0" in editor_mail.body
+
+
+@pytest.mark.django_db
+def test_credits_consumed_alert_with_0_max_credits():
+    editor = UserFactory()
+
+    reader_study = ReaderStudyFactory(max_credits=0, credits_consumed=None)
+    reader_study.add_editor(editor)
+    mail.outbox.clear()
+
+    send_email_percent_credits_consumed_alert(
+        reader_study=reader_study, percent_threshold=100
+    )
+
+    editor_mail = next(m for m in mail.outbox if editor.email in m.to)
+    assert (
+        f"[{reader_study.title}] Reader study credits exhausted"
+        in editor_mail.subject
+    )
+    print(editor_mail.body)
+    assert "can no longer be launched" in editor_mail.body
+    assert "Credits remaining: 0" in editor_mail.body
+
+
+@pytest.mark.django_db
+def test_credits_consumed_alert_with_unset_credits_consumed():
+    editor = UserFactory()
+
+    reader_study = ReaderStudyFactory(max_credits=0, credits_consumed=None)
+    reader_study.add_editor(editor)
+    mail.outbox.clear()
+
+    send_email_percent_credits_consumed_alert(
+        reader_study=reader_study, percent_threshold=100
+    )
+
+    editor_mail = next(m for m in mail.outbox if editor.email in m.to)
+    assert (
+        f"[{reader_study.title}] Reader study credits exhausted"
+        in editor_mail.subject
+    )
+    print(editor_mail.body)
+    assert "can no longer be launched" in editor_mail.body
+    assert "Credits used: -" in editor_mail.body
+    assert "Credits remaining: -" in editor_mail.body
