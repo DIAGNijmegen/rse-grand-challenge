@@ -162,7 +162,7 @@ def test_is_active_until_set():
                 number_of_test_cases_for_phases=[100],
                 use_batch_mode_for_phases=[False],
             ),
-            1000.78,
+            1019.18,
             6500,
         ),
         (
@@ -180,7 +180,7 @@ def test_is_active_until_set():
                 number_of_test_cases_for_phases=[100],
                 use_batch_mode_for_phases=[False],
             ),
-            3334.37,
+            3395.47,
             8500,
         ),
         (
@@ -198,7 +198,7 @@ def test_is_active_until_set():
                 number_of_test_cases_for_phases=[100],
                 use_batch_mode_for_phases=[False],
             ),
-            5134.37,
+            5195.47,
             10500,
         ),
         (
@@ -216,7 +216,7 @@ def test_is_active_until_set():
                 number_of_test_cases_for_phases=[3, 100, 3, 100],
                 use_batch_mode_for_phases=[False, False, False, False],
             ),
-            438.11,
+            475.21,
             6000,
         ),
         (  # High output storage costs
@@ -234,8 +234,8 @@ def test_is_active_until_set():
                 number_of_test_cases_for_phases=[100],
                 use_batch_mode_for_phases=[False],
             ),
-            20341.29,
-            25500,
+            23289.99,
+            28500,
         ),
     ],
 )
@@ -305,19 +305,19 @@ def test_challenge_request_budget_calculation(settings):
             "compute_time_hours": 25000,
             "compute_costs_euros": 29250.00,
             "data_storage_size_gb": 986,
-            "data_storage_costs_euros": 660.62,
-            "compute_and_storage_costs_euros": 29910.62,
+            "data_storage_costs_euros": 759.22,
+            "compute_and_storage_costs_euros": 30009.22,
         },
         {
             # "name": "Phase 2",
             "compute_time_hours": 12500,
             "compute_costs_euros": 14625.00,
             "data_storage_size_gb": 537,
-            "data_storage_costs_euros": 359.79,
-            "compute_and_storage_costs_euros": 14984.79,
+            "data_storage_costs_euros": 413.49,
+            "compute_and_storage_costs_euros": 15038.49,
         },
     ]
-    assert challenge_request.storage_costs_euros_per_gb() == 0.67
+    assert challenge_request.storage_costs_euros_per_gb() == 0.77
     assert challenge_request.compute_costs_euros_per_hour == 1.17
     for i_phase in range(2):
         assert (
@@ -342,7 +342,7 @@ def test_challenge_request_budget_calculation(settings):
             challenge_request.total_docker_storage_costs_euros,
             abs=0.01,
         )
-        == 4020.00
+        == 4620.00
     )
     assert (
         pytest.approx(
@@ -356,7 +356,7 @@ def test_challenge_request_budget_calculation(settings):
             challenge_request.storage_costs_euros_for_tasks[0],
             abs=0.01,
         )
-        == 5040.41
+        == 5792.71
     )
     assert (
         pytest.approx(
@@ -372,7 +372,7 @@ def test_challenge_request_budget_calculation(settings):
             + challenge_request.storage_costs_euros_for_tasks[0],
             abs=0.01,
         )
-        == 48915.41
+        == 49667.71
     )
 
     for i_phase in range(2):
@@ -1166,9 +1166,9 @@ def test_total_costs_properties():
         euro_millicents_to_euros(
             euro_millicents=challenge.unpaid_storage_costs_euro_millicents
         )
-        == 22
+        == 24
     )
-    assert round(challenge.compute_cost_share, 2) == 0.06
+    assert round(challenge.compute_cost_share, 2) == 0.05
 
 
 @pytest.mark.django_db
@@ -1207,7 +1207,7 @@ def test_total_projected_storage_costs_beyond_prepaid_amount():
         euro_millicents_to_euros(
             euro_millicents=challenge.unpaid_storage_costs_euro_millicents
         )
-        == 171
+        == 173
     )
 
 
@@ -1273,7 +1273,7 @@ def test_postpaid_calculation_ignores_other_nonpaid_invoices(
 @pytest.mark.parametrize(
     "already_paid_amount, to_be_paid_amount",
     (
-        (10, 162),
+        (10, 164),
         (200, 0),
     ),
 )
