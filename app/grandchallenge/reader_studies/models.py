@@ -719,8 +719,6 @@ class ReaderStudy(
         ):
             self._send_alert_if_credits_consumed_warning_threshold_exceeded()
 
-        self.reset_initial_state()  # Ensures changes are tracked after save
-
     def _send_alert_if_credits_consumed_warning_threshold_exceeded(self):
         """Alert once for the highest threshold crossed."""
 

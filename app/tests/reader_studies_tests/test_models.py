@@ -1727,21 +1727,3 @@ def test_reader_study_save_sends_credits_consumed_alert(mocker, case):
             reader_study=reader_study,
             percent_threshold=case.expected_threshold,
         )
-
-
-@pytest.mark.django_db
-def test_reader_study_save_sends_alert_only_once_per_change(mocker):
-    reader_study = ReaderStudyFactory(
-        max_credits=1000,
-        credits_consumed=0,
-        percent_credits_consumed_warning_thresholds=[70, 90, 100],
-    )
-    mocked_send = mocker.patch(
-        "grandchallenge.reader_studies.models.send_email_percent_credits_consumed_alert"
-    )
-
-    reader_study.credits_consumed = 700
-    reader_study.save()
-    reader_study.save()
-
-    mocked_send.assert_called_once()

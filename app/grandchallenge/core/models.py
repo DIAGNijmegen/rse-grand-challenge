@@ -107,10 +107,6 @@ class RequestBase(models.Model):
 class FieldChangeMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.reset_initial_state()
-
-    def reset_initial_state(self):
-        """Mark the current field values as the initial state."""
         self._initial_state = self._current_state
 
     @property
