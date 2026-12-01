@@ -30,7 +30,7 @@
         <ul class="nav nav-pills flex-column" id="v-pills-tab" role="tablist"
             aria-orientation="vertical">
             <a class="nav-link active" id="v-pills-information-tab" data-bs-toggle="pill"
-               href="#information" role="tab" aria-controls="v-pills-information"
+               href="#information" role="tab" aria-controls="information"
                aria-selected="true"><i
                     class="fas fa-info fa-fw"></i>&nbsp;Information
             </a>
@@ -46,14 +46,14 @@
                    </a>
                     <a class="nav-link" id="v-pills-templates-tab" data-bs-toggle="pill"
                         href="#templates" role="tab"
-                        aria-controls="v-pills-templates"
+                        aria-controls="templates"
                         aria-selected="false">
                     <i class="fas fa-hard-hat fa-fw"></i>&nbsp;Templates</a>
                 {% endif %}
 
                 <a class="nav-link" id="v-pills-containers-tab" data-bs-toggle="pill"
                    href="#containers" role="tab"
-                   aria-controls="v-pills-containers"
+                   aria-controls="containers"
                    aria-selected="false">
                     {# @formatter:off #}
                     <i class="fab fa-docker fa-fw"></i>&nbsp;Containers{% if not object.active_image %}&nbsp;
@@ -62,7 +62,7 @@
                 </a>
                 <a class="nav-link" id="v-pills-models-tab" data-bs-toggle="pill"
                    href="#models" role="tab"
-                   aria-controls="v-pills-models"
+                   aria-controls="models"
                    aria-selected="false">
                     <i class="fas fa-project-diagram fa-fw"></i>&nbsp;Models
                     {% if not object.active_model %}
@@ -70,11 +70,11 @@
                     {% endif %}
                 </a>
                 <a class="nav-link" id="v-pills-editors-tab" data-bs-toggle="pill"
-                   href="#editors" role="tab" aria-controls="v-pills-editors"
+                   href="#editors" role="tab" aria-controls="editors"
                    aria-selected="false"><i class="fas fa-user fa-fw"></i>&nbsp;Editors
                 </a>
                 <a class="nav-link" id="v-pills-users-tab" data-bs-toggle="pill"
-                   href="#users" role="tab" aria-controls="v-pills-users"
+                   href="#users" role="tab" aria-controls="users"
                    aria-selected="false"><i class="fas fa-users fa-fw"></i>&nbsp;Users
                 </a>
                 <a class="nav-link"
