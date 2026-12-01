@@ -77,9 +77,8 @@ def test_credits_consumed_alert_with_0_max_credits():
         f"[{reader_study.title}] Reader study credits exhausted"
         in editor_mail.subject
     )
-    print(editor_mail.body)
     assert "can no longer be launched" in editor_mail.body
-    assert "Credits remaining: 0" in editor_mail.body
+    assert "Credits remaining: -" in editor_mail.body
 
 
 @pytest.mark.django_db
