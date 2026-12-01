@@ -94,7 +94,9 @@
     {# Block used by django-allauth #}
 {% endblock %}
 
-{% include "grandchallenge/partials/footer.html" %}
+{% block footer %}
+    {% include "grandchallenge/partials/footer.html" %}
+{% endblock %}
 
 {% block script %}
     {% include "grandchallenge/partials/script.html" %}
