@@ -20,9 +20,6 @@ RUN apt-get update \
         gcc \
         # for python-magic
         libmagic1 \
-        # openslide and vips development headers for building panimg deps
-        libopenslide-dev \
-        libvips-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Selects the sagemaker-shim release downloaded below. Must stay in sync with
@@ -89,9 +86,6 @@ RUN apt-get update \
         libpq5 \
         # for python-magic
         libmagic1 \
-        # openslide and vips runtime libraries for image imports with panimg
-        libopenslide0 \
-        libvips42t64 \
         # git for CodeBuild integration
         git \
     && rm -rf /var/lib/apt/lists/*
