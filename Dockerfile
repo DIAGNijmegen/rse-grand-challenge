@@ -18,6 +18,7 @@ RUN apt-get update \
         # postgres and gcc packages for building psycopg[c]
         libpq-dev \
         gcc \
+        libc6-dev \
         # for python-magic
         libmagic1 \
     && rm -rf /var/lib/apt/lists/*
