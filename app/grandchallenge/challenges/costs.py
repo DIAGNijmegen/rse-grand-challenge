@@ -263,11 +263,7 @@ def allocate_storage_costs_for_challenge(
     Returns {invoice: new storage_cost_euro_millicents} for the invoices whose
     storage cost should increase. This function does not update the invoices.
 
-    The storage that is not yet accounted for is the S3 storage
-    (size_in_storage, the registry is not charged) minus what all its
-    authorized invoices (expired included) already carry.
-    It is assigned to the non-expired authorized invoices in utilization
-    priority order.
+    The storage is assigned to the invoices in given order.
     Each invoice takes what its remaining budget allows, and any GB left over
     are added to the last invoice at its own price.
     """
