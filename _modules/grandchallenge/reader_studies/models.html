@@ -877,20 +877,26 @@
 
     <span class="nd">@cached_property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">total_score_per_user</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scorable_answers</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"creator_id"</span><span class="p">)</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span>
-            <span class="n">Sum</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Avg</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Count</span><span class="p">(</span><span class="s2">"score"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">scorable_answers</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"creator_id"</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">Sum</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Avg</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Count</span><span class="p">(</span><span class="s2">"score"</span><span class="p">))</span>
+            <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"creator_id"</span><span class="p">)</span>
         <span class="p">)</span>
 
     <span class="nd">@cached_property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">total_score_per_display_set</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scorable_answers</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"display_set_id"</span><span class="p">)</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span>
-            <span class="n">Sum</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Avg</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Count</span><span class="p">(</span><span class="s2">"score"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">scorable_answers</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"display_set_id"</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">Sum</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Avg</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Count</span><span class="p">(</span><span class="s2">"score"</span><span class="p">))</span>
+            <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"display_set_id"</span><span class="p">)</span>
         <span class="p">)</span>
 
     <span class="nd">@cached_property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">total_score_per_question</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scorable_answers</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"question_id"</span><span class="p">)</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span>
-            <span class="n">Sum</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Avg</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Count</span><span class="p">(</span><span class="s2">"score"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">scorable_answers</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"question_id"</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">Sum</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Avg</span><span class="p">(</span><span class="s2">"score"</span><span class="p">),</span> <span class="n">Count</span><span class="p">(</span><span class="s2">"score"</span><span class="p">))</span>
+            <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"question_id"</span><span class="p">)</span>
         <span class="p">)</span>
 
     <span class="nd">@property</span>
