@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, F, Max, Min, Q
 from django.utils.timezone import datetime, now
 from lambda_tasks.decorators import lambda_task
+from lambda_tasks.logging import task_logger
 from lambda_tasks.settings import MAX_DELAY
 
 from grandchallenge.challenges.costs import (
@@ -153,11 +154,41 @@ def update_challenge_storage_cost(*, pk: int):
         Challenge.objects.with_invoices_with_utilization_priority().get(pk=pk)
     )
 
-    new_costs = allocate_storage_costs_for_challenge(challenge=challenge)
+    if challenge.unassigned_storage_gb <= 0:
+        return {"status": "No update required"}
+
+    authorized_invoices = [
+        invoice
+        for invoice in challenge.invoices.all()
+        if invoice.is_budget_authorized
+    ]
+
+    if not authorized_invoices:
+        task_logger.error(
+            "No authorized invoices to allocate storage costs to"
+        )
+        return {
+            "status": "Challenge storage cost update failed: no authorized invoices"
+        }
+
+    invoices_to_fill = [
+        invoice for invoice in authorized_invoices if not invoice.is_expired
+    ]
+
+    if not invoices_to_fill:
+        # Fall back to last expired invoice
+        invoices_to_fill = [authorized_invoices[-1]]
+
+    new_costs = allocate_storage_costs_for_challenge(
+        unassigned_storage_gb=challenge.unassigned_storage_gb,
+        invoices_to_fill=invoices_to_fill,
+    )
 
     for invoice, new_cost in new_costs.items():
         invoice.storage_cost_euro_millicents = new_cost
         invoice.save(update_fields=("storage_cost_euro_millicents",))
+
+    return {"status": "Challenge storage cost successfully updated"}
 
 
 class OnboardingTaskInfo(NamedTuple):
