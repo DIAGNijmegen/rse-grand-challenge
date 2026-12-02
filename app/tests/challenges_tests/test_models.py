@@ -1524,3 +1524,57 @@ def test_challenge_capacity_reservation_properties_sum_over_invoices() -> None:
         invoice.written_off_capacity_reservation_euro_millicents
         for invoice in invoices
     )
+
+
+def _invoice_with_storage_cost(*, challenge, **kwargs):
+    # A price of 1,000 millicents per GB, so 1,000 millicents is 1 GB
+    return InvoiceFactory(
+        challenge=challenge,
+        storage_price_euro_millicents_per_gb_per_year=1_000,
+        storage_retention_years=1,
+        **kwargs,
+    )
+
+
+@pytest.mark.django_db
+def test_unassigned_storage_gb_counts_authorized_invoices_expired_included():
+    challenge = ChallengeFactory(size_in_storage=50 * 1024**3)
+    _invoice_with_storage_cost(
+        challenge=challenge, storage_cost_euro_millicents=10_000
+    )
+    _invoice_with_storage_cost(
+        challenge=challenge,
+        expires_on=now() - timedelta(days=10),
+        storage_cost_euro_millicents=5_000,
+    )
+    _invoice_with_storage_cost(
+        challenge=challenge,
+        payment_status=PaymentStatusChoices.CANCELLED,
+        storage_cost_euro_millicents=20_000,
+    )
+
+    # 50 GB in total, 10 GB and 5 GB on the authorized invoices, the
+    # cancelled invoice does not count
+    assert refresh_challenge(challenge=challenge).unassigned_storage_gb == 35
+
+
+@pytest.mark.django_db
+def test_unassigned_storage_gb_is_negative_when_data_has_shrunk():
+    challenge = ChallengeFactory(size_in_storage=5 * 1024**3)
+    _invoice_with_storage_cost(
+        challenge=challenge, storage_cost_euro_millicents=10_000
+    )
+
+    assert refresh_challenge(challenge=challenge).unassigned_storage_gb == -5
+
+
+@pytest.mark.django_db
+def test_unassigned_storage_gb_ignores_registry_storage():
+    challenge = ChallengeFactory(
+        size_in_storage=10 * 1024**3, size_in_registry=5 * 1024**3
+    )
+    _invoice_with_storage_cost(
+        challenge=challenge, storage_cost_euro_millicents=4_000
+    )
+
+    assert refresh_challenge(challenge=challenge).unassigned_storage_gb == 6
