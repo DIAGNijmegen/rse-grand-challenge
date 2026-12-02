@@ -435,9 +435,24 @@ class ReaderStudyLeaderBoard(
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
 
-        sorted_total_score_per_user = (
-            self.object.total_score_per_user.order_by("-score__sum")
-        )
+        sorted_total_score_per_user = []
+        previous_key = None
+        rank = 0
+
+        for position, user_score in enumerate(
+            self.object.total_score_per_user.order_by(
+                "-score__sum", "-score__avg", "creator_id"
+            ),
+            start=1,
+        ):
+            key = (user_score["score__sum"], user_score["score__avg"])
+
+            if key != previous_key:
+                # Users with identical scores share the same rank
+                rank = position
+                previous_key = key
+
+            sorted_total_score_per_user.append({**user_score, "rank": rank})
 
         users_by_pk = {
             user.pk: user
