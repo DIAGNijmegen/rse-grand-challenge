@@ -806,20 +806,26 @@ class ReaderStudy(
 
     @cached_property
     def total_score_per_user(self):
-        return self.scorable_answers.values("creator_id").annotate(
-            Sum("score"), Avg("score"), Count("score")
+        return (
+            self.scorable_answers.values("creator_id")
+            .annotate(Sum("score"), Avg("score"), Count("score"))
+            .order_by("creator_id")
         )
 
     @cached_property
     def total_score_per_display_set(self):
-        return self.scorable_answers.values("display_set_id").annotate(
-            Sum("score"), Avg("score"), Count("score")
+        return (
+            self.scorable_answers.values("display_set_id")
+            .annotate(Sum("score"), Avg("score"), Count("score"))
+            .order_by("display_set_id")
         )
 
     @cached_property
     def total_score_per_question(self):
-        return self.scorable_answers.values("question_id").annotate(
-            Sum("score"), Avg("score"), Count("score")
+        return (
+            self.scorable_answers.values("question_id")
+            .annotate(Sum("score"), Avg("score"), Count("score"))
+            .order_by("question_id")
         )
 
     @property
