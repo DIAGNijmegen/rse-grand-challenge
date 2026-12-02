@@ -29,8 +29,8 @@
     <div class="col-12 col-md-4 col-lg-3 mb-3">
         <ul class="nav nav-pills flex-column" id="v-pills-tab" role="tablist"
             aria-orientation="vertical">
-            <a class="nav-link" id="v-pills-information-tab" data-bs-toggle="pill"
-               href="#information" role="tab" aria-controls="v-pills-information"
+            <a class="nav-link active" id="v-pills-information-tab" data-bs-toggle="pill"
+               href="#information" role="tab" aria-controls="information"
                aria-selected="true"><i
                     class="fas fa-info fa-fw"></i>&nbsp;Information
             </a>
@@ -46,14 +46,14 @@
                    </a>
                     <a class="nav-link" id="v-pills-templates-tab" data-bs-toggle="pill"
                         href="#templates" role="tab"
-                        aria-controls="v-pills-templates"
+                        aria-controls="templates"
                         aria-selected="false">
                     <i class="fas fa-hard-hat fa-fw"></i>&nbsp;Templates</a>
                 {% endif %}
 
                 <a class="nav-link" id="v-pills-containers-tab" data-bs-toggle="pill"
                    href="#containers" role="tab"
-                   aria-controls="v-pills-containers"
+                   aria-controls="containers"
                    aria-selected="false">
                     {# @formatter:off #}
                     <i class="fab fa-docker fa-fw"></i>&nbsp;Containers{% if not object.active_image %}&nbsp;
@@ -62,7 +62,7 @@
                 </a>
                 <a class="nav-link" id="v-pills-models-tab" data-bs-toggle="pill"
                    href="#models" role="tab"
-                   aria-controls="v-pills-models"
+                   aria-controls="models"
                    aria-selected="false">
                     <i class="fas fa-project-diagram fa-fw"></i>&nbsp;Models
                     {% if not object.active_model %}
@@ -70,11 +70,11 @@
                     {% endif %}
                 </a>
                 <a class="nav-link" id="v-pills-editors-tab" data-bs-toggle="pill"
-                   href="#editors" role="tab" aria-controls="v-pills-editors"
+                   href="#editors" role="tab" aria-controls="editors"
                    aria-selected="false"><i class="fas fa-user fa-fw"></i>&nbsp;Editors
                 </a>
                 <a class="nav-link" id="v-pills-users-tab" data-bs-toggle="pill"
-                   href="#users" role="tab" aria-controls="v-pills-users"
+                   href="#users" role="tab" aria-controls="users"
                    aria-selected="false"><i class="fas fa-users fa-fw"></i>&nbsp;Users
                 </a>
                 <a class="nav-link"
@@ -153,8 +153,8 @@
         {% endif %}
     {% endif %}
 
-    <div class="tab-content" id="v-pills-tabContent">
-        <div class="tab-pane fade show" id="information" role="tabpanel"
+    <div class="tab-content" id="v-pills-tab-content">
+        <div class="tab-pane fade show active" id="information" role="tabpanel"
              aria-labelledby="v-pills-information-tab">
 
             <h2>{{ object.title }}</h2>
@@ -394,7 +394,7 @@
             </div>
 
             <div class="tab-pane fade" id="users" role="tabpanel"
-                 aria-labelledby="v-pills-editors-tab">
+                 aria-labelledby="v-pills-users-tab">
 
                 <h2>Users</h2>
                 <p>The following users are able to use this algorithm:</p>
@@ -410,25 +410,9 @@
                 </p>
             </div>
 
-            <div class="tab-pane fade" id="requests" role="tabpanel"
-                 aria-labelledby="v-pills-requests-tab">
-
-                <h2>Permission Requests</h2>
-
-                <p>
-                    <a href="">Click
-                        here</a> to manage the permission requests for this algorithm.
-                    {% if pending_permission_requests %}
-                        <b>{{ pending_permission_requests }} pending
-                            request{{ pending_permission_requests|pluralize }}.</b>
-                    {% endif %}
-                </p>
-
-            </div>
-
             {% if perms.algorithms.add_algorithm %}
                 <div class="tab-pane fade" id="templates" role="tabpanel"
-                     aria-labelledby="v-pills-templates">
+                     aria-labelledby="v-pills-templates-tab">
 
                     <h2>Algorithm Image Template</h2>
 
@@ -452,7 +436,7 @@
             {% endif %}
 
             <div class="tab-pane fade" id="containers" role="tabpanel"
-                 aria-labelledby="v-pills-containers">
+                 aria-labelledby="v-pills-containers-tab">
 
                 <h2>Container Images</h2>
 
@@ -529,7 +513,7 @@
             </div>
 
             <div class="tab-pane fade" id="models" role="tabpanel"
-                 aria-labelledby="v-pills-models">
+                 aria-labelledby="v-pills-models-tab">
 
                 <h2>Algorithm Models</h2>
 

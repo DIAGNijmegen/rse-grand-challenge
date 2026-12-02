@@ -33,15 +33,15 @@
     <div class="col-12 col-md-4 col-lg-3 mb-3">
         <div class="nav nav-pills flex-column" id="v-pills-tab" role="tablist"
              aria-orientation="vertical">
-            <a class="nav-link active" id="v-pills-info-tab" data-bs-toggle="pill"
-               href="#v-pills-info" role="tab" aria-controls="v-pills-info"
+            <a class="nav-link active" id="v-pills-information-tab" data-bs-toggle="pill"
+               href="#information" role="tab" aria-controls="information"
                aria-selected="true"><i
                     class="fas fa-info fa-fw"></i>&nbsp;Information
             </a>
 
             {% if "change_job" in job_perms %}
                 <a class="nav-link" id="v-pills-viewers-tab" data-bs-toggle="pill"
-                   href="#v-pills-viewers" role="tab" aria-controls="v-pulls-viewers"
+                   href="#viewers" role="tab" aria-controls="viewers"
                    aria-selected="false"><i class="fas fa-users fa-fw"></i>&nbsp;Viewers
                 </a>
             {% endif %}
@@ -63,9 +63,9 @@
 {% endblock %}
 
 {% block content %}
-    <div class="tab-content" id="v-pills-tabContent">
-        <div class="tab-pane fade show active" id="v-pills-info" role="tabpanel"
-             aria-labelledby="v-pills-info-tab">
+    <div class="tab-content" id="v-pills-tab-content">
+        <div class="tab-pane fade show active" id="information" role="tabpanel"
+             aria-labelledby="v-pills-information-tab">
             <h2>Algorithm Result</h2>
 
             <dl>
@@ -196,7 +196,7 @@
         </div>
 
         {% if "change_job" in job_perms %}
-            <div class="tab-pane fade" id="v-pills-viewers" role="tabpanel"
+            <div class="tab-pane fade" id="viewers" role="tabpanel"
                  aria-labelledby="v-pills-viewers-tab">
                 <h2>Viewers</h2>
 
@@ -269,5 +269,6 @@
     <script src="{% static 'vendored/vega-lite/vega-lite.min.js' %}"></script>
     <script src="{% static 'vendored/vega-embed/vega-embed.min.js' %}"></script>
     <script type="module" src="{% static "js/charts/render_charts.mjs" %}"></script>
+    <script type="module" src="{% static "js/sync_tabs_and_url_hash.mjs" %}"></script>
 
 {% endblock %}

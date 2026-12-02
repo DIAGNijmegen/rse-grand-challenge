@@ -1,31 +1,30 @@
-const DEFAULT_HASH = "#information";
-
-const tabLinks = [...document.querySelectorAll("#v-pills-tab a")];
-const allowedHashes = new Set(tabLinks.map(tab => tab.getAttribute("href")));
+const tabLinks = [...document.querySelectorAll("#v-pills-tab a")].filter(link =>
+    link.getAttribute("href")?.startsWith("#"),
+);
 
 function showTabFromLocation() {
-    const hash = allowedHashes.has(window.location.hash)
-        ? window.location.hash
-        : DEFAULT_HASH;
-    const tab = tabLinks.find(t => t.getAttribute("href") === hash);
+    const hash = window.location.hash;
+    let tab = tabLinks.find(t => t.getAttribute("href") === hash);
+
+    if (!tab) {
+        const noTabShown = !tabLinks.some(t => t.classList.contains("active"));
+        if (hash === "" || noTabShown) {
+            tab = tabLinks[0];
+        }
+    }
 
     if (tab) {
         bootstrap.Tab.getOrCreateInstance(tab).show();
     }
 }
 
-// Bootstrap handles the click itself, we only keep the URL in sync
+// Bootstrap shows the tab on click, we only keep the URL in sync.
 for (const tab of tabLinks) {
-    tab.addEventListener("shown.bs.tab", () => {
+    tab.addEventListener("click", () => {
         const hash = tab.getAttribute("href");
 
-        if (window.location.hash === hash) return;
-
-        if (allowedHashes.has(window.location.hash)) {
+        if (window.location.hash !== hash) {
             history.pushState(null, "", hash);
-        } else {
-            // Default tab shown on load, don't add a history entry for it
-            history.replaceState(null, "", hash);
         }
     });
 }
