@@ -1458,7 +1458,6 @@ def test_challenge_capacity_reservation_properties_without_invoices() -> None:
     assert (
         challenge.active_authorized_capacity_reservation_euro_millicents == 0
     )
-    assert challenge.active_available_capacity_reservation_euro_millicents == 0
     assert challenge.active_consumed_capacity_reservation_euro_millicents == 0
     assert challenge.active_consumed_capacity_reservation_percent is None
     assert (
@@ -1507,10 +1506,6 @@ def test_challenge_capacity_reservation_properties_sum_over_invoices() -> None:
     assert (
         challenge.active_consumed_capacity_reservation_euro_millicents
         == 800_000
-    )
-    assert (
-        challenge.active_available_capacity_reservation_euro_millicents
-        == 700_000
     )
     assert challenge.active_consumed_capacity_reservation_percent == 53
     assert (

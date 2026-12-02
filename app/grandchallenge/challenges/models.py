@@ -870,13 +870,6 @@ class Challenge(ChallengeBase, FieldChangeMixin):
         )
 
     @cached_property
-    def active_available_capacity_reservation_euro_millicents(self):
-        return sum(
-            invoice.available_capacity_reservation_euro_millicents
-            for invoice in self.active_invoices
-        )
-
-    @cached_property
     def consumed_capacity_reservation_euro_millicents(self):
         return sum(
             invoice.consumed_capacity_reservation_euro_millicents

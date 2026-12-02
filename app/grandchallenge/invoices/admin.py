@@ -142,10 +142,10 @@ class InvoiceAdmin(admin.ModelAdmin):
                     "approved_compute_cost",
                     "consumed_compute_cost",
                     "write_off_compute_cost",
-                    "authorized_capacity_reservation",
-                    "available_capacity_reservation",
-                    "consumed_capacity_reservation",
-                    "written_off_capacity_reservation",
+                    "authorized_capacity_reservation_euros",
+                    "available_capacity_reservation_euros",
+                    "consumed_capacity_reservation_euros",
+                    "written_off_capacity_reservation_euros",
                     "storage_price_euro_millicents_per_gb_per_year",
                     "storage_retention_years",
                     "storage_price_euro_millicents_per_gb_for_retention_period",
@@ -177,10 +177,10 @@ class InvoiceAdmin(admin.ModelAdmin):
         "approved_compute_cost",
         "consumed_compute_cost",
         "write_off_compute_cost",
-        "authorized_capacity_reservation",
-        "available_capacity_reservation",
-        "consumed_capacity_reservation",
-        "written_off_capacity_reservation",
+        "authorized_capacity_reservation_euros",
+        "available_capacity_reservation_euros",
+        "consumed_capacity_reservation_euros",
+        "written_off_capacity_reservation_euros",
         "storage_price_euro_millicents_per_gb_for_retention_period",
         "storage_cost_euro_millicents",
         "invoice_consumed_compute_cost",
@@ -228,22 +228,22 @@ class InvoiceAdmin(admin.ModelAdmin):
     def write_off_compute_cost(self, obj):
         return millicents_to_euro(obj.write_off_compute_cost_euro_millicents)
 
-    def authorized_capacity_reservation(self, obj):
+    def authorized_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
             obj.authorized_capacity_reservation_euro_millicents
         )
 
-    def available_capacity_reservation(self, obj):
+    def available_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
             obj.available_capacity_reservation_euro_millicents
         )
 
-    def consumed_capacity_reservation(self, obj):
+    def consumed_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
             obj.consumed_capacity_reservation_euro_millicents
         )
 
-    def written_off_capacity_reservation(self, obj):
+    def written_off_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
             obj.written_off_capacity_reservation_euro_millicents
         )

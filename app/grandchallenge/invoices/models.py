@@ -569,11 +569,11 @@ class Invoice(models.Model, FieldChangeMixin):
 
     @cached_property
     def written_off_capacity_reservation_euro_millicents(self):
-        balance = self.authorized_capacity_reservation_euro_millicents - (
+        balance = (
             self.compute_cost_euro_millicents
             + self.storage_cost_euro_millicents
-        )
-        return abs(min(balance, 0))
+        ) - self.authorized_capacity_reservation_euro_millicents
+        return max(balance, 0)
 
     @cached_property
     def consumed_capacity_reservation_percent(self):
