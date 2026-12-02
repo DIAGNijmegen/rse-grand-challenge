@@ -9,6 +9,7 @@ from lambda_tasks.decorators import lambda_task
 from lambda_tasks.settings import MAX_DELAY
 
 from grandchallenge.challenges.costs import (
+    allocate_storage_costs_for_challenge,
     annotate_invoice_compute_costs,
     annotate_job_duration_and_compute_costs,
     annotate_storage_size,
@@ -137,6 +138,26 @@ def update_challenge_storage_size(*, pk: int):
             "size_in_registry",
         )
     )
+    update_challenge_storage_cost.execute_on_commit(pk=challenge.pk)
+
+
+@lambda_task(retry_on=(LockNotAcquiredException,))
+def update_challenge_storage_cost(*, pk: int):
+    with check_lock_acquired():
+        list(
+            Invoice.objects.select_for_update(
+                nowait=True, of=("self",)
+            ).filter(challenge_id=pk)
+        )
+    challenge = (
+        Challenge.objects.with_invoices_with_utilization_priority().get(pk=pk)
+    )
+
+    new_costs = allocate_storage_costs_for_challenge(challenge=challenge)
+
+    for invoice, new_cost in new_costs.items():
+        invoice.storage_cost_euro_millicents = new_cost
+        invoice.save(update_fields=("storage_cost_euro_millicents",))
 
 
 class OnboardingTaskInfo(NamedTuple):
