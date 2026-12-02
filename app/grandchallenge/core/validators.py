@@ -26,12 +26,9 @@ class MimeTypeValidator:
     def __call__(self, value):
         if isinstance(value, list):
             for v in value:
-                self._validate_mimetype(v)
+                self.validate_mimetype(mimetype=get_file_mimetype(v))
         else:
-            self._validate_mimetype(value)
-
-    def _validate_mimetype(self, value):
-        self.validate_mimetype(mimetype=get_file_mimetype(value))
+            self.validate_mimetype(mimetype=get_file_mimetype(value))
 
     def validate_mimetype(self, *, mimetype: str) -> None:
         if mimetype.lower() not in self.allowed_types:

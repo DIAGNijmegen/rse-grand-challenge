@@ -680,7 +680,7 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
             )
 
         if (
-            self.pk is not None
+            not self._state.adding
             and self.has_changed("overlay_segments")
             and not self._overlay_segments_preserved
             and (
@@ -744,7 +744,7 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
         ]
 
         if (
-            self.pk is not None
+            not self._state.adding
             and changed_fields
             and ComponentInterfaceValue.objects.filter(interface=self).exists()
         ):
@@ -799,7 +799,7 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
                     "Relative path should not start with images/"
                 )
 
-        if self.pk is not None and self.has_changed("relative_path"):
+        if not self._state.adding and self.has_changed("relative_path"):
             raise ValidationError("The relative path cannot be changed")
 
     def _clean_store_in_database(self):
