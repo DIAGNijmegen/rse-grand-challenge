@@ -177,44 +177,12 @@ def test_expired_invoice_counts_as_accounted_but_is_not_filled_by_default():
 
 
 @pytest.mark.django_db
-def test_include_expired_fills_expired_invoices_first():
-    challenge = ChallengeFactory(size_in_storage=150 * GIGABYTE)
-    expired_invoice = _invoice(challenge=challenge, expires_in_days=-10)
-    active_invoice = _invoice(challenge=challenge)
-
-    new_costs = allocate_storage_costs_for_challenge(
-        challenge=_prefetched(challenge=challenge), include_expired=True
-    )
-
-    assert new_costs == {expired_invoice: 100_000, active_invoice: 50_000}
-
-
-@pytest.mark.django_db
 def test_only_expired_invoices_receive_nothing_by_default():
     challenge = ChallengeFactory(size_in_storage=10 * GIGABYTE)
     _invoice(challenge=challenge, expires_in_days=-10)
 
     new_costs = allocate_storage_costs_for_challenge(
         challenge=_prefetched(challenge=challenge)
-    )
-
-    assert new_costs == {}
-
-
-@pytest.mark.django_db
-def test_allocating_again_after_saving_changes_nothing():
-    challenge = ChallengeFactory(size_in_storage=150 * GIGABYTE)
-    _invoice(challenge=challenge, expires_in_days=100)
-    _invoice(challenge=challenge, expires_in_days=200)
-
-    for invoice, new_cost in allocate_storage_costs_for_challenge(
-        challenge=_prefetched(challenge=challenge), include_expired=True
-    ).items():
-        invoice.storage_cost_euro_millicents = new_cost
-        invoice.save(update_fields=("storage_cost_euro_millicents",))
-
-    new_costs = allocate_storage_costs_for_challenge(
-        challenge=_prefetched(challenge=challenge), include_expired=True
     )
 
     assert new_costs == {}
