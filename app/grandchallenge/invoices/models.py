@@ -106,7 +106,7 @@ class InvoiceQuerySet(models.QuerySet):
         has_paid_prepaid_invoice = Exists(
             Invoice.objects.filter(
                 challenge_id=OuterRef("challenge_id"),
-                compute_costs_euros__gt=0,
+                capacity_reservation_euros__gt=0,
                 payment_type=PaymentTypeChoices.PREPAID,
                 payment_status=PaymentStatusChoices.PAID,
             )

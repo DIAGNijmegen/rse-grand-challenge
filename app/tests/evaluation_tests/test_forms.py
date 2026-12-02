@@ -471,7 +471,7 @@ class TestSubmissionForm:
 
         InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -529,7 +529,7 @@ class TestSubmissionForm:
 
         InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -592,7 +592,7 @@ class TestSubmissionForm:
         )
         InvoiceFactory(
             challenge=phase.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -642,7 +642,7 @@ class TestSubmissionForm:
         for p in [p_alg, p_pred]:
             InvoiceFactory(
                 challenge=p.challenge,
-                compute_costs_euros=10,
+                capacity_reservation_euros=10,
                 payment_type=PaymentTypeChoices.COMPLIMENTARY,
             )
 
@@ -737,7 +737,7 @@ class TestSubmissionForm:
 
         InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -832,7 +832,7 @@ class TestSubmissionForm:
 
         InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -892,7 +892,7 @@ class TestSubmissionForm:
         )
         InvoiceFactory(
             challenge=phase.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
         phase = Phase.objects.get(pk=phase.pk)
@@ -929,7 +929,7 @@ class TestSubmissionForm:
 
         invoice = InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -1008,7 +1008,7 @@ class TestSubmissionForm:
 
         InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -1070,7 +1070,7 @@ class TestSubmissionForm:
 
         InvoiceFactory(
             challenge=p.challenge,
-            compute_costs_euros=10,
+            capacity_reservation_euros=10,
             payment_type=PaymentTypeChoices.COMPLIMENTARY,
         )
 
@@ -1832,8 +1832,7 @@ def test_reschedule_evaluation_requires_matching_algorithm_interfaces(
     InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
     method = MethodFactory(
@@ -1974,8 +1973,7 @@ def test_reschedule_evaluation_not_possible_for_external_evaluations():
     InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
     method = MethodFactory(

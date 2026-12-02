@@ -26,6 +26,7 @@ from grandchallenge.invoices.models import (
 )
 from grandchallenge.notifications.models import Notification
 from tests.discussion_forums_tests.factories import ForumTopicFactory
+from tests.evaluation_tests.factories import PhaseFactory
 from tests.factories import (
     ChallengeFactory,
     ChallengeRequestFactory,
@@ -979,8 +980,9 @@ def test_utilization_invoice():
     challenge = ChallengeFactory()
     invoice = InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
-        compute_cost_euro_millicents=0,
+        capacity_reservation_euros=2,
+        compute_cost_euro_millicents=50_000,
+        storage_cost_euro_millicents=50_000,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
     )
@@ -1005,12 +1007,23 @@ def test_utilization_invoice_no_invoice():
 
 
 @pytest.mark.django_db
-def test_utilization_invoice_raises_on_negative_balance():
+@pytest.mark.parametrize(
+    "compute_cost_euro_millicents,storage_cost_euro_millicents",
+    (
+        pytest.param(100_000, 0, id="compute_only"),
+        pytest.param(0, 100_000, id="storage_only"),
+        pytest.param(50_000, 50_000, id="compute_and_storage"),
+    ),
+)
+def test_utilization_invoice_raises_on_zero_balance(
+    *, compute_cost_euro_millicents, storage_cost_euro_millicents
+):
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
-        compute_cost_euro_millicents=2 * 1000 * 100,
+        capacity_reservation_euros=1,
+        compute_cost_euro_millicents=compute_cost_euro_millicents,
+        storage_cost_euro_millicents=storage_cost_euro_millicents,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
     )
@@ -1024,12 +1037,23 @@ def test_utilization_invoice_raises_on_negative_balance():
 
 
 @pytest.mark.django_db
-def test_utilization_invoice_raises_on_zero_balance():
+@pytest.mark.parametrize(
+    "compute_cost_euro_millicents,storage_cost_euro_millicents",
+    (
+        pytest.param(200_000, 0, id="compute_only"),
+        pytest.param(0, 200_000, id="storage_only"),
+        pytest.param(100_000, 150_000, id="compute_and_storage"),
+    ),
+)
+def test_utilization_invoice_raises_on_negative_balance(
+    *, compute_cost_euro_millicents, storage_cost_euro_millicents
+):
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
-        compute_cost_euro_millicents=1 * 1000 * 100,
+        capacity_reservation_euros=1,
+        compute_cost_euro_millicents=compute_cost_euro_millicents,
+        storage_cost_euro_millicents=storage_cost_euro_millicents,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
     )
@@ -1043,20 +1067,31 @@ def test_utilization_invoice_raises_on_zero_balance():
 
 
 @pytest.mark.django_db
-def test_utilization_invoice_ignores_invoices_with_negative_balance():
+@pytest.mark.parametrize(
+    "compute_cost_euro_millicents,storage_cost_euro_millicents",
+    (
+        pytest.param(200_000, 0, id="compute_only"),
+        pytest.param(0, 200_000, id="storage_only"),
+        pytest.param(100_000, 150_000, id="compute_and_storage"),
+    ),
+)
+def test_utilization_invoice_ignores_invoices_with_negative_balance(
+    *, compute_cost_euro_millicents, storage_cost_euro_millicents
+):
     challenge = ChallengeFactory()
-
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
+        capacity_reservation_euros=1,
+        compute_cost_euro_millicents=compute_cost_euro_millicents,
+        storage_cost_euro_millicents=storage_cost_euro_millicents,
+        payment_type=PaymentTypeChoices.PREPAID,
+        payment_status=Invoice.PaymentStatusChoices.PAID,
+    )
+    invoice_with_balance = InvoiceFactory(
+        challenge=challenge,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
-        payment_type=PaymentTypeChoices.PREPAID,
-        payment_status=Invoice.PaymentStatusChoices.PAID,
-    )
-    InvoiceFactory(
-        challenge=challenge,
-        compute_costs_euros=1,
-        compute_cost_euro_millicents=1000 * 1000 * 100,
+        storage_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
     )
@@ -1066,7 +1101,38 @@ def test_utilization_invoice_ignores_invoices_with_negative_balance():
             pk=challenge.pk
         )
     )
-    challenge.utilization_invoice
+    assert challenge.utilization_invoice == invoice_with_balance
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "storage_cost_euro_millicents,should_be_open_but_is_over_budget",
+    [
+        (150_000, True),
+        (100_000, False),
+    ],
+)
+def test_should_be_open_but_is_over_budget_uses_total_budget(
+    *,
+    storage_cost_euro_millicents: int,
+    should_be_open_but_is_over_budget: bool,
+) -> None:
+    phase = PhaseFactory(submissions_limit_per_user_per_period=10)
+    InvoiceFactory(
+        challenge=phase.challenge,
+        capacity_reservation_euros=2,
+        compute_costs_euros=100,
+        compute_cost_euro_millicents=50_000,
+        storage_cost_euro_millicents=storage_cost_euro_millicents,
+        payment_type=PaymentTypeChoices.PREPAID,
+        payment_status=Invoice.PaymentStatusChoices.PAID,
+    )
+    challenge = refresh_challenge(challenge=phase.challenge)
+
+    assert (
+        challenge.should_be_open_but_is_over_budget
+        is should_be_open_but_is_over_budget
+    )
 
 
 @pytest.mark.django_db

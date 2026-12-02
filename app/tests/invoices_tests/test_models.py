@@ -565,6 +565,37 @@ def test_postpaid_suggested_total_above_minimum_increment():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "capacity_reservation_euros, expected_authorized",
+    (
+        pytest.param(5, True, id="with_capacity_reservation"),
+        pytest.param(0, False, id="without_capacity_reservation"),
+    ),
+)
+def test_paid_prepaid_capacity_reservation_authorizes_postpaid_invoice(
+    *, capacity_reservation_euros, expected_authorized
+):
+    challenge = ChallengeFactory()
+    InvoiceFactory(
+        challenge=challenge,
+        payment_type=PaymentTypeChoices.PREPAID,
+        payment_status=PaymentStatusChoices.PAID,
+        compute_costs_euros=0,
+        capacity_reservation_euros=capacity_reservation_euros,
+    )
+    postpaid_invoice = refresh_invoice(
+        invoice=InvoiceFactory(
+            challenge=challenge,
+            payment_type=PaymentTypeChoices.POSTPAID,
+            payment_status=PaymentStatusChoices.INITIALIZED,
+            capacity_reservation_euros=3,
+        )
+    )
+
+    assert postpaid_invoice.is_budget_authorized is expected_authorized
+
+
+@pytest.mark.django_db
 def test_postpaid_surplus_compute_on_prepaid_ignored():
     challenge = ChallengeFactory(
         size_in_storage=0,  # 0 GB, no storage incurred

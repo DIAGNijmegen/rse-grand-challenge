@@ -764,10 +764,13 @@ class Challenge(ChallengeBase, FieldChangeMixin):
 
     @cached_property
     def should_be_open_but_is_over_budget(self):
-        return self.available_compute_cost_euro_millicents <= 0 and any(
-            phase.submission_period_is_open_now
-            and phase.submissions_limit_per_user_per_period > 0
-            for phase in self.phase_set.all()
+        return (
+            self.available_capacity_reservation_euro_millicents <= 0
+            and any(
+                phase.submission_period_is_open_now
+                and phase.submissions_limit_per_user_per_period > 0
+                for phase in self.phase_set.all()
+            )
         )
 
     @cached_property
@@ -910,7 +913,7 @@ class Challenge(ChallengeBase, FieldChangeMixin):
         )
 
         for invoice in prioritized_invoices:
-            if invoice.available_compute_cost_euro_millicents > 0:
+            if invoice.available_capacity_reservation_euro_millicents > 0:
                 return invoice
 
         raise InsufficientBudgetError

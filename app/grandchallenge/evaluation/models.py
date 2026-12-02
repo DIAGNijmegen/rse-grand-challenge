@@ -1203,7 +1203,8 @@ class Phase(FieldChangeMixin, HangingProtocolMixin, UUIDModel):
             self.public
             and self.submission_period_is_open_now
             and self.submissions_limit_per_user_per_period > 0
-            and self.challenge.available_compute_cost_euro_millicents > 0
+            and self.challenge.available_capacity_reservation_euro_millicents
+            > 0
         )
 
     @property

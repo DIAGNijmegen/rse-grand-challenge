@@ -2445,8 +2445,7 @@ def test_algorithm_create_redirect(client):
     InvoiceFactory(
         challenge=open_phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
 

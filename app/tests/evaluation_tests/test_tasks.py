@@ -295,7 +295,7 @@ def test_submission_evaluation(
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -970,7 +970,7 @@ def test_non_zip_submission_failure(
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -1046,7 +1046,7 @@ def test_evaluation_notifications(
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -1258,7 +1258,7 @@ def test_evaluation_time_limit_set(
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 

@@ -282,7 +282,7 @@ def test_challenge_card_status(
 
     InvoiceFactory(
         challenge=ch,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 

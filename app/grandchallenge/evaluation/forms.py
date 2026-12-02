@@ -654,8 +654,9 @@ class SubmissionForm(
 
             raise ValidationError(error_message)
 
-        has_available_compute = (
-            self._phase.challenge.available_compute_cost_euro_millicents > 0
+        has_available_budget = (
+            self._phase.challenge.available_capacity_reservation_euro_millicents
+            > 0
         )
         is_challenge_admin = self._phase.challenge.is_admin(user=creator)
         has_remaining_submissions = (
@@ -669,14 +670,14 @@ class SubmissionForm(
         )
 
         can_submit = (
-            has_available_compute
+            has_available_budget
             and not has_active_evaluations
             and (has_remaining_submissions or is_challenge_admin)
         )
 
         if not can_submit:
             self.raise_submission_limit_error()
-        elif has_available_compute and not is_challenge_admin:
+        elif has_available_budget and not is_challenge_admin:
             self.check_submission_limit_avoidance(creator=creator)
 
         return creator
