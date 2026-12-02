@@ -34,7 +34,7 @@ jobs:
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version-file: package.json
-            - name: Migrate the biome configuration
+            - name: Migrate the biome configuration and fix all files
               run: |
                   BIOME_VERSION=$(
                     grep -A1 'github.com/biomejs/pre-commit' .pre-commit-config.yaml \
@@ -44,12 +44,17 @@ jobs:
                     echo "Could not determine the biome version" >&2
                     exit 1
                   fi
-                  npx --yes "@biomejs/biome@${BIOME_VERSION}" migrate --write
-            - name: Commit the migrated configuration
+                  BIOME="@biomejs/biome@${BIOME_VERSION}"
+                  npx --yes "$BIOME" migrate --write
+                  # Same arguments as the biome-check pre-commit hook, but on all
+                  # files, as the new version may reformat or fix existing code.
+                  # Issues that cannot be fixed automatically are left for review.
+                  npx --yes "$BIOME" check --write --no-errors-on-unmatched --files-ignore-unmatched=true || true
+            - name: Commit the changes
               run: |
                   if ! git diff --quiet; then
                     git config user.name "github-actions[bot]"
                     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                    git commit -am "Migrate biome configuration"
+                    git commit -am "Apply biome migration and fixes"
                     git push
                   fi
