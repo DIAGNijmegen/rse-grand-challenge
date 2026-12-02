@@ -751,7 +751,9 @@ class Invoice(models.Model, FieldChangeMixin):
                 pk=self.pk
             )
 
-        if self.has_changed("compute_cost_euro_millicents"):
+        if self.has_changed(
+            "compute_cost_euro_millicents"
+        ) or self.has_changed("storage_cost_euro_millicents"):
             self.send_alert_if_budget_consumed_warning_threshold_exceeded()
 
     def assign_permissions(self):
@@ -762,17 +764,23 @@ class Invoice(models.Model, FieldChangeMixin):
         )
 
     def send_alert_if_budget_consumed_warning_threshold_exceeded(self):
+        previous_cost = self.initial_value(
+            "compute_cost_euro_millicents"
+        ) + self.initial_value("storage_cost_euro_millicents")
+        current_cost = (
+            self.compute_cost_euro_millicents
+            + self.storage_cost_euro_millicents
+        )
+
         for percent_threshold in sorted(
             self.challenge.percent_budget_consumed_warning_thresholds,
             reverse=True,
         ):
-            previous_cost = self.initial_value("compute_cost_euro_millicents")
             threshold = (
-                self.approved_compute_cost_euro_millicents
+                self.authorized_capacity_reservation_euro_millicents
                 * percent_threshold
                 / 100
             )
-            current_cost = self.compute_cost_euro_millicents
             if previous_cost <= threshold < current_cost:
                 send_email_percent_budget_consumed_alert(
                     invoice=self,

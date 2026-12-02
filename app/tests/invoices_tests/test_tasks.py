@@ -698,6 +698,7 @@ def test_invoice_budget_alert_email(
         support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
         internal_invoice_number="154040051",
     )
@@ -742,15 +743,15 @@ def test_invoice_budget_alert_email(
     ]
     assert (
         challenge_admin_email[0].subject
-        == "[testserver] [test] Invoice 154040051 over 70% compute budget consumed"
+        == "[testserver] [test] Invoice 154040051 over 70% budget consumed"
     )
     assert challenge_admin_email[0].body.endswith(
         "We would like to inform you that more than 70%\n"
-        "of the compute budget for Prepaid invoice 154040051\n"
+        "of the budget for Prepaid invoice 154040051\n"
         "of the test challenge has been used.\n\n"
-        "Your challenge still has 20%\nof its total compute budget available and "
+        "Your challenge still has 20%\nof its total budget available and "
         "participants can still make submissions.\n\n"
-        "Your challenge's remaining compute budget is \u20ac&nbsp;2.00.\n\n\n"
+        "Your challenge's remaining total budget is \u20ac&nbsp;2.00.\n\n\n"
         "For more information please see the "
         "[challenge's invoice page](https://test.testserver/invoices/all/) "
         "or reply to this email.\n\n\n"
@@ -788,7 +789,7 @@ def test_invoice_budget_alert_email(
     assert len(mail.outbox) != 0
     assert (
         mail.outbox[0].subject
-        == "[testserver] [test] Invoice 154040051 over 90% compute budget consumed"
+        == "[testserver] [test] Invoice 154040051 over 90% budget consumed"
     )
 
 
@@ -815,6 +816,7 @@ def test_invoice_budget_alert_two_thresholds_one_email(
         support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
         internal_invoice_number="292522545",
     )
@@ -840,7 +842,7 @@ def test_invoice_budget_alert_two_thresholds_one_email(
     }
     assert (
         mail.outbox[0].subject
-        == "[testserver] [test] Invoice 292522545 over 90% compute budget consumed"
+        == "[testserver] [test] Invoice 292522545 over 90% budget consumed"
     )
 
 
@@ -852,7 +854,11 @@ def test_invoice_budget_alert_no_budget(
 
     challenge = ChallengeFactory()
     phase = PhaseFactory(challenge=challenge)
-    invoice = InvoiceFactory(challenge=challenge, compute_costs_euros=0)
+    invoice = InvoiceFactory(
+        challenge=challenge,
+        compute_costs_euros=0,
+        capacity_reservation_euros=0,
+    )
     evaluation = EvaluationFactory(
         submission__phase=phase,
         time_limit=60,
@@ -868,14 +874,60 @@ def test_invoice_budget_alert_no_budget(
 
     assert len(mail.outbox) != 0
     assert (
-        "Challenge compute budget exhausted - closed for new submissions"
+        "Challenge budget exhausted - closed for new submissions"
         in mail.outbox[0].subject
     )
     assert mail.outbox[0].body.endswith(
-        "Your challenge has now consumed its entire compute budget and "
+        "Your challenge has now consumed its entire budget and "
         "**participants can no longer make submissions**.\n\n\n"
         "For more information please see the "
         f"[challenge's invoice page](https://{challenge.short_name}.testserver/invoices/all/) "
         "or reply to this email.\n\n\n"
         "Regards,\nThe Testserver Team\n\n\nThis is an automated service email from testserver.\n\n"
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "storage_cost_euro_millicents_per_save,expected_percent_thresholds",
+    (
+        # A save without any cost change sends nothing
+        ((None,), []),
+        # Total 7.5 of 10 euros crosses only the 70% threshold
+        ((250_000,), [70]),
+        # Total 9.5 of 10 euros crosses 70% and 90%, only 90% is sent
+        ((450_000,), [90]),
+        # Repeated and non-crossing saves do not send the alert again
+        ((250_000, 250_000, None, 260_000), [70]),
+    ),
+)
+def test_invoice_budget_alert_storage_cost_changes(
+    storage_cost_euro_millicents_per_save, expected_percent_thresholds
+):
+    challenge = ChallengeFactory(short_name="test")
+    invoice = InvoiceFactory(
+        challenge=challenge,
+        support_reservation_euros=0,
+        compute_costs_euros=10,
+        storage_costs_euros=0,
+        capacity_reservation_euros=10,
+        payment_status=PaymentStatusChoices.PAID,
+        internal_invoice_number="154040051",
+        compute_cost_euro_millicents=500_000,
+    )
+    mail.outbox.clear()
+
+    for storage_cost_euro_millicents in storage_cost_euro_millicents_per_save:
+        invoice = Invoice.objects.with_budget_authorization().get(
+            pk=invoice.pk
+        )
+        if storage_cost_euro_millicents is not None:
+            invoice.storage_cost_euro_millicents = storage_cost_euro_millicents
+        invoice.save()
+
+    assert [
+        m.subject for m in mail.outbox if challenge.creator.email in m.to
+    ] == [
+        f"[testserver] [test] Invoice 154040051 over {percent_threshold}% budget consumed"
+        for percent_threshold in expected_percent_thresholds
+    ]
