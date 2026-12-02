@@ -275,17 +275,13 @@ def allocate_storage_costs_for_challenge(*, challenge):
     invoices are prefetched in priority order with their budget
     authorization, and it must have its size fields loaded.
     """
-    invoices = [
+    invoices_to_fill = [
         invoice
         for invoice in challenge.invoices.all()
-        if invoice.is_budget_authorized
+        if invoice.is_budget_authorized and not invoice.is_expired
     ]
 
     remaining_gb = challenge.unassigned_storage_gb
-
-    invoices_to_fill = [
-        invoice for invoice in invoices if not invoice.is_expired
-    ]
 
     if remaining_gb <= 0 or not invoices_to_fill:
         return {}
