@@ -6,14 +6,25 @@ Components
 .. automodule:: grandchallenge.components.models
     :members:
 
-File content validation
------------------------
+File validation
+---------------
 
-Files for interfaces of kind NEWICK, BIOM and Parquet have their content
+Files for file interfaces must have an allowed extension and file type
+(detected from their content with libmagic).
+This is checked for the outputs of algorithm and evaluation jobs and for user
+uploads, before the upload is copied to the value.
+The allowed types are defined in ``CIV_FILE_EXTENSION_VALIDATOR`` and
+``CIV_FILE_MIMETYPE_VALIDATOR`` in ``grandchallenge.components.models``.
+
+Files for interfaces of kind NEWICK, BIOM and Parquet also have their content
 validated (see ``ComponentInterface.validate_file_content``).
 This happens both for user uploads and for the outputs of algorithm and
 evaluation jobs (including batch jobs).
 An invalid output fails the job with a message describing the problem.
+
+Once values exist for an interface its ``kind``, ``schema``,
+``store_in_database`` and ``parquet_schema`` cannot be changed, as this could
+invalidate the existing values. Create a new interface instead.
 
 Parquet interfaces
 ------------------

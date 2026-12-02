@@ -649,6 +649,7 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
         super().clean()
         self._clean_overlay_segments()
         self._clean_parquet_schema()
+        self._clean_fields_immutable_with_values()
         self._clean_store_in_database()
         self._clean_relative_path()
         self._clean_example_value()
@@ -729,14 +730,33 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
                 "parquet schema"
             )
 
+    def _clean_fields_immutable_with_values(self):
+        """Prevent changes that could invalidate existing values"""
+        changed_fields = [
+            field
+            for field in (
+                "kind",
+                "schema",
+                "store_in_database",
+                "parquet_schema",
+            )
+            if self.has_changed(field)
+        ]
+
         if (
             self.pk is not None
-            and self.has_changed("parquet_schema")
+            and changed_fields
             and ComponentInterfaceValue.objects.filter(interface=self).exists()
         ):
             raise ValidationError(
-                "The parquet schema cannot be changed, as values for this "
-                "ComponentInterface exist."
+                {
+                    field: (
+                        f"The {self._meta.get_field(field).verbose_name} "
+                        "cannot be changed, as values for this "
+                        "ComponentInterface exist."
+                    )
+                    for field in changed_fields
+                }
             )
 
     @property
@@ -1436,6 +1456,49 @@ def component_interface_value_path(instance, filename):
     )
 
 
+# The file types allowed for ComponentInterfaceValue.file. These are checked
+# against the files themselves for outputs and against the user upload
+# before it is copied to the file field.
+CIV_FILE_EXTENSION_VALIDATOR = ExtensionValidator(
+    allowed_extensions=(
+        ".json",
+        ".zip",
+        ".csv",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".pdf",
+        ".sqreg",
+        ".obj",
+        ".mp4",
+        ".newick",
+        ".nwk",
+        ".tree",
+        ".biom",
+        ".parquet",
+    )
+)
+CIV_FILE_MIMETYPE_VALIDATOR = MimeTypeValidator(
+    allowed_types=(
+        "application/json",
+        "application/zip",
+        "text/plain",
+        "application/csv",
+        "text/csv",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "application/octet-stream",
+        "application/x-sqlite3",
+        "application/vnd.sqlite3",
+        "video/mp4",
+        "application/x-hdf5",
+        "application/vnd.apache.parquet",
+        "application/x-parquet",
+    )
+)
+
+
 class ComponentInterfaceValueManager(models.Manager):
 
     def get_first_or_create(self, **kwargs):
@@ -1459,41 +1522,8 @@ class ComponentInterfaceValue(models.Model, FieldChangeMixin):
         upload_to=component_interface_value_path,
         storage=protected_s3_storage,
         validators=[
-            ExtensionValidator(
-                allowed_extensions=(
-                    ".json",
-                    ".zip",
-                    ".csv",
-                    ".png",
-                    ".jpg",
-                    ".jpeg",
-                    ".pdf",
-                    ".sqreg",
-                    ".obj",
-                    ".mp4",
-                    ".newick",
-                    ".biom",
-                    ".parquet",
-                )
-            ),
-            MimeTypeValidator(
-                allowed_types=(
-                    "application/json",
-                    "application/zip",
-                    "text/plain",
-                    "application/csv",
-                    "text/csv",
-                    "application/pdf",
-                    "image/png",
-                    "image/jpeg",
-                    "application/octet-stream",
-                    "application/x-sqlite3",
-                    "application/vnd.sqlite3",
-                    "video/mp4",
-                    "application/vnd.apache.parquet",
-                    "application/x-parquet",
-                )
-            ),
+            CIV_FILE_EXTENSION_VALIDATOR,
+            CIV_FILE_MIMETYPE_VALIDATOR,
         ],
         max_length=255,
     )
@@ -1669,6 +1699,15 @@ class ComponentInterfaceValue(models.Model, FieldChangeMixin):
     def validate_user_upload(self, user_upload):
         if not user_upload.is_completed:
             raise ValidationError("User upload is not completed.")
+        if self.interface.super_kind == InterfaceSuperKindChoices.FILE:
+            # The upload is copied to self.file without running the field
+            # validators, so check the upload against them here
+            CIV_FILE_EXTENSION_VALIDATOR.validate_filename(
+                filename=user_upload.filename
+            )
+            CIV_FILE_MIMETYPE_VALIDATOR.validate_mimetype(
+                mimetype=user_upload.mimetype
+            )
         try:
             if self.interface.is_json_kind:
                 try:

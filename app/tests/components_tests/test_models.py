@@ -55,6 +55,7 @@ from tests.cases_tests.factories import (
     DICOMImageSetFactory,
     ImageFactoryWithImageFileTiff,
 )
+from tests.components_tests import RESOURCE_DIR
 from tests.components_tests.factories import (
     ComponentInterfaceExampleValueFactory,
     ComponentInterfaceFactory,
@@ -72,7 +73,10 @@ from tests.reader_studies_tests.factories import (
     QuestionFactory,
     ReaderStudyFactory,
 )
-from tests.uploads_tests.factories import UserUploadFactory
+from tests.uploads_tests.factories import (
+    UserUploadFactory,
+    create_upload_from_file,
+)
 from tests.utils import create_raw_upload_image_session
 
 
@@ -370,6 +374,49 @@ def test_parquet_schema_only_allowed_for_parquet_kind():
     assert error.value.messages == [
         "A parquet schema should only be set for Parquet interfaces"
     ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("with_values", (True, False))
+@pytest.mark.parametrize(
+    "field, new_value",
+    (
+        (
+            "schema",
+            {
+                "$schema": "http://json-schema.org/draft-07/schema",
+                "type": "array",
+            },
+        ),
+        ("kind", InterfaceKindChoices.INTEGER),
+        ("store_in_database", False),
+    ),
+)
+def test_fields_cannot_change_with_values(field, new_value, with_values):
+    interface = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.ANY,
+        relative_path="foo.json",
+        store_in_database=True,
+    )
+    if with_values:
+        ComponentInterfaceValueFactory(interface=interface, value={"a": 1})
+    interface = ComponentInterface.objects.get(pk=interface.pk)
+
+    setattr(interface, field, new_value)
+
+    if with_values:
+        with pytest.raises(ValidationError) as error:
+            interface.full_clean()
+
+        assert error.value.message_dict == {
+            field: [
+                f"The {interface._meta.get_field(field).verbose_name} "
+                "cannot be changed, as values for this ComponentInterface "
+                "exist."
+            ]
+        }
+    else:
+        interface.full_clean()
 
 
 @pytest.mark.django_db
@@ -2401,3 +2448,95 @@ def test_validate_file_content_too_large(error, mocker, tmp_path):
         "The file was too large to process, "
         "please try again with a smaller file"
     ]
+
+
+def _parquet_upload_bytes() -> bytes:
+    buffer = io.BytesIO()
+    parquet.write_table(table=pyarrow.table({"id": [1, 2]}), where=buffer)
+    return buffer.getvalue()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "kind, filename, content",
+    (
+        (InterfaceKindChoices.CSV, "file.csv", b"a,b\n1,2\n"),
+        (InterfaceKindChoices.NEWICK, "tree.newick", b"((A,B),C);"),
+        # Extensions offered by the upload widget must also be accepted
+        (InterfaceKindChoices.NEWICK, "tree.nwk", b"((A,B),C);"),
+        (InterfaceKindChoices.NEWICK, "tree.tree", b"((A,B),C);"),
+        (
+            InterfaceKindChoices.BIOM,
+            "valid.biom",
+            (RESOURCE_DIR / "biom" / "valid.biom").read_bytes(),
+        ),
+        (
+            InterfaceKindChoices.PARQUET,
+            "file.parquet",
+            _parquet_upload_bytes(),
+        ),
+        (InterfaceKindChoices.ANY, "file.json", b'{"foo": "bar"}'),
+    ),
+)
+def test_validate_user_upload_accepts_allowed_file_types(
+    kind, filename, content, tmp_path
+):
+    file_path = tmp_path / filename
+    file_path.write_bytes(content)
+    user_upload = create_upload_from_file(
+        file_path=file_path, creator=UserFactory()
+    )
+    civ = ComponentInterfaceValue(
+        interface=ComponentInterfaceFactory(kind=kind, store_in_database=False)
+    )
+
+    civ.validate_user_upload(user_upload)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "filename, content, expected_error",
+    (
+        ("file.exe", b"a,b\n1,2\n", "File of type .exe is not supported."),
+        (
+            "file.csv",
+            b"GIF89a\x01\x00\x01\x00\x00\x00\x00;",
+            "File of type image/gif is not supported.",
+        ),
+    ),
+)
+def test_validate_user_upload_rejects_disallowed_file_types(
+    filename, content, expected_error, tmp_path
+):
+    file_path = tmp_path / filename
+    file_path.write_bytes(content)
+    user_upload = create_upload_from_file(
+        file_path=file_path, creator=UserFactory()
+    )
+    civ = ComponentInterfaceValue(
+        interface=ComponentInterfaceFactory(
+            kind=InterfaceKindChoices.CSV, store_in_database=False
+        )
+    )
+
+    with pytest.raises(ValidationError) as error:
+        civ.validate_user_upload(user_upload)
+
+    assert expected_error in str(error.value)
+
+
+@pytest.mark.django_db
+def test_validate_user_upload_skips_file_type_for_values(tmp_path):
+    # Values stored in the database are never saved as a file
+    file_path = tmp_path / "value.exe"
+    file_path.write_bytes(b"42")
+    user_upload = create_upload_from_file(
+        file_path=file_path, creator=UserFactory()
+    )
+    civ = ComponentInterfaceValue(
+        interface=ComponentInterfaceFactory(
+            kind=InterfaceKindChoices.INTEGER, store_in_database=True
+        )
+    )
+
+    civ.validate_user_upload(user_upload)

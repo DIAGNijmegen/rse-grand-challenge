@@ -1472,13 +1472,6 @@ def _io_copy_executor(*, job_pk: UUID) -> IOCopyExecutor:
             "output.biom",
             (RESOURCE_DIR / "biom" / "valid.biom").read_bytes(),
             None,
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason=(
-                    "Pre-existing: libmagic detects BIOM as application/x-hdf5 "
-                    "which ComponentInterfaceValue.file does not allow"
-                ),
-            ),
         ),
         (
             InterfaceKindChoices.BIOM,
