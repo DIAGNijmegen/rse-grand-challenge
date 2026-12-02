@@ -91,7 +91,7 @@ def test_invoice_list_view_num_invoices_shown(client):
 
 
 @pytest.mark.django_db
-def test_invoice_detail_hide_compute_when_expired(client):
+def test_invoice_detail_hide_budget_when_expired(client):
     challenge = ChallengeFactory()
 
     user = UserFactory()
@@ -108,7 +108,7 @@ def test_invoice_detail_hide_compute_when_expired(client):
     )
     assert response.status_code == 200
 
-    assert "Invoice Compute Budget" in response.rendered_content
+    assert "Invoice Budget" in response.rendered_content
 
     invoice.expires_on = now().date() - timedelta(days=1)
     invoice.save()
@@ -122,4 +122,4 @@ def test_invoice_detail_hide_compute_when_expired(client):
     )
     assert response.status_code == 200
 
-    assert "Invoice Compute Budget" not in response.rendered_content
+    assert "Invoice Budget" not in response.rendered_content

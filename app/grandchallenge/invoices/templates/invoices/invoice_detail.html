@@ -82,11 +82,8 @@
                 <dt>Base contribution</dt>
                 <dd>€&nbsp;{{ object.support_reservation_euros }}</dd>
 
-                <dt>Compute capacity reservation</dt>
-                <dd>€&nbsp;{{ object.compute_costs_euros }}</dd>
-
-                <dt>Storage capacity reservation</dt>
-                <dd class="mb-0">€&nbsp;{{ object.storage_costs_euros }}</dd>
+                <dt>Capacity reservation</dt>
+                <dd class="mb-0">€&nbsp;{{ object.capacity_reservation_euros }}</dd>
 
                 <hr class="mt-3 ms-0" style="width: 44%">
 
@@ -99,33 +96,39 @@
     {% if not object.is_expired and object.payment_status != object.PaymentStatusChoices.CANCELLED %}
         <hr>
 
-        <h3>Invoice Compute Budget</h3>
+        <h3>Invoice Budget</h3>
 
-        {% if not object.approved_compute_cost_euro_millicents %}
+        {% if not object.authorized_capacity_reservation_euro_millicents %}
             <span class="text-muted">
-                Any invoice compute-budget consumption will be shown here.
+                Any invoice budget consumption will be shown here.
             </span>
         {% else %}
 
         <dl>
             <dt>Available proportion</dt>
             <dd>
-                <span class="pe-4 {% if object.percent_compute_budget_remaining <= 10 %}text-danger{% elif object.percent_compute_budget_remaining <= 30 %}text-warning{% else %}text-success{% endif %} ps-1">
-                    {{ object.percent_compute_budget_remaining }}%
+                <span class="pe-4 {% if object.consumed_capacity_reservation_percent_remaining <= 10 %}text-danger{% elif object.consumed_capacity_reservation_percent_remaining <= 30 %}text-warning{% else %}text-success{% endif %} ps-1">
+                    {{ object.consumed_capacity_reservation_percent_remaining }}%
                 </span>
             </dd>
 
             <dt>Available amount</dt>
             <dd>
-                <span class="{% if object.percent_compute_budget_remaining == 0 %}text-danger{% endif %}">
-                    {{ object.available_compute_cost_euro_millicents|millicents_to_euro }}
+                <span class="{% if object.consumed_capacity_reservation_percent_remaining == 0 %}text-danger{% endif %}">
+                    {{ object.available_capacity_reservation_euro_millicents|millicents_to_euro }}
                 </span>
             </dd>
 
             <dt>Total reserved amount</dt>
             <dd>
-                {{ object.approved_compute_cost_euro_millicents|millicents_to_euro }}
+                {{ object.authorized_capacity_reservation_euro_millicents|millicents_to_euro }}
             </dd>
+
+            <dt>Of which consumed by compute</dt>
+            <dd>{{ object.compute_cost_euro_millicents|millicents_to_euro }}</dd>
+
+            <dt>Of which consumed by storaged</dt>
+            <dd>{{ object.storage_cost_euro_millicents|millicents_to_euro }}</dd>
         </dl>
 
         {% endif %}

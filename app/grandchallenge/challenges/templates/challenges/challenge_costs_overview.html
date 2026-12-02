@@ -36,41 +36,41 @@
                     <th>Should be Open</th>
                     <th>Most Recent Submission</th>
                     <th>
-                        % Active Compute Budget Consumed
+                        % Active Budget Consumed
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Consumed costs as a percentage of the approved costs of the currently active (i.e., non-expired) invoices."
+                              title="Consumed compute and storage costs as a percentage of the total budget of the currently active (i.e., non-expired) invoices."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
                     </th>
                     <th>
-                        Available Compute Costs
+                        Available Budget
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Total approved budget - total consumed costs of currently active invoices."
+                              title="Total budget - consumed compute and storage costs of currently active invoices."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
                     </th>
                     <th>
-                        Total Approved Compute Costs
+                        Authorized Budget
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Sum of approved compute budget of all invoices."
+                              title="Sum of the capacity reservations of all authorized invoices."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
                     </th>
                     <th>
-                        Total Consumed Compute Costs
+                        Consumed Budget
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Total compute costs billed against all the invoices, capped at total approved."
+                              title="Compute and storage costs billed against all the invoices, capped at the total authorized budget."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
                     </th>
                     <th>
-                        Total Write-Off Compute Costs
+                        Write-Off
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Costs written off and not charged to any budget."
+                              title="Compute and storage costs written off and not charged to any invoice."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
@@ -102,11 +102,11 @@
                         </td>
                         <td data-order="{{ challenge.should_be_open_but_is_over_budget }}">{% if challenge.should_be_open_but_is_over_budget %}<i class="fa fa-exclamation-triangle text-danger"></i>{% endif %}</td>
                         <td data-order="{% if challenge.cached_latest_result %}{{ challenge.cached_latest_result|date:"c" }}{% else %}-1{% endif %}">{% if challenge.cached_latest_result %}{{ challenge.cached_latest_result|date }}{% endif %}</td>
-                        <td data-order="{% if challenge.percent_active_compute_budget_consumed is None %}-1{% else %}{{ challenge.percent_active_compute_budget_consumed }}{% endif %}" class="{% if challenge.percent_active_compute_budget_consumed >= 100 %}text-danger{% elif challenge.percent_active_compute_budget_consumed >= 70 %}text-warning{% else %}text-success{% endif %}">{% if challenge.percent_active_compute_budget_consumed is not None %}{{ challenge.percent_active_compute_budget_consumed }}&nbsp;%{% endif %}</td>
-                        <td data-order="{{ challenge.available_compute_cost_euro_millicents}}" class="{% if challenge.available_compute_cost_euro_millicents <= 0 %}text-danger{% endif %}">{{ challenge.available_compute_cost_euro_millicents|millicents_to_euro }}</td>
-                        <td data-order="{{ challenge.approved_compute_cost_euro_millicents }}">{{ challenge.approved_compute_cost_euro_millicents|millicents_to_euro }}</td>
-                        <td data-order="{{ challenge.consumed_compute_cost_euro_millicents }}">{{ challenge.consumed_compute_cost_euro_millicents|millicents_to_euro }}</td>
-                        <td data-order="{{ challenge.write_off_compute_cost_euro_millicents }}" class="{% if challenge.write_off_compute_cost_euro_millicents > 0 %}text-danger{% endif %}">{{ challenge.write_off_compute_cost_euro_millicents|millicents_to_euro }}</td>
+                        <td data-order="{% if challenge.active_consumed_capacity_reservation_percent is None %}-1{% else %}{{ challenge.active_consumed_capacity_reservation_percent }}{% endif %}" class="{% if challenge.active_consumed_capacity_reservation_percent >= 100 %}text-danger{% elif challenge.active_consumed_capacity_reservation_percent >= 70 %}text-warning{% else %}text-success{% endif %}">{% if challenge.active_consumed_capacity_reservation_percent is not None %}{{ challenge.active_consumed_capacity_reservation_percent }}&nbsp;%{% endif %}</td>
+                        <td data-order="{{ challenge.available_capacity_reservation_euro_millicents }}" class="{% if challenge.available_capacity_reservation_euro_millicents <= 0 %}text-danger{% endif %}">{{ challenge.available_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
+                        <td data-order="{{ challenge.authorized_capacity_reservation_euro_millicents }}">{{ challenge.authorized_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
+                        <td data-order="{{ challenge.consumed_capacity_reservation_euro_millicents }}">{{ challenge.consumed_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
+                        <td data-order="{{ challenge.written_off_capacity_reservation_euro_millicents }}" class="{% if challenge.written_off_capacity_reservation_euro_millicents > 0 %}text-danger{% endif %}">{{ challenge.written_off_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
                         <td data-order="{{ challenge.size_in_storage }}">{{ challenge.size_in_storage|storage_bytes_to_euro_per_year }}</td>
                         <td data-order="{{ challenge.size_in_registry }}">{{ challenge.size_in_registry|registry_bytes_to_euro_per_year }}</td>
                     </tr>
