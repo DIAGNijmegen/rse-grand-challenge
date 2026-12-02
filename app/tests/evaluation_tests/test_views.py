@@ -147,7 +147,7 @@ def algorithm_phase_with_multiple_inputs():
 
     InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -3004,7 +3004,7 @@ def test_reschedule_evaluation_with_additional_inputs(
     phase.challenge.add_admin(user)
     invoice = InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -3206,7 +3206,7 @@ def test_create_evaluation_requires_matching_algorithm_interfaces(
     phase.challenge.add_admin(user)
     InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -3278,7 +3278,7 @@ def test_create_evaluation_blocked_if_failed_jobs_exist(
     phase.challenge.add_admin(user)
     InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -3357,7 +3357,7 @@ def test_reschedule_evaluation_blocked_if_failed_jobs_with_complete_inputs_exist
     phase.challenge.add_admin(user)
     InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -3810,7 +3810,7 @@ class TestSubmissionStatusUpdateViews:
         )
         InvoiceFactory(
             challenge=phase.challenge,
-            support_costs_euros=0,
+            support_reservation_euros=0,
             compute_costs_euros=10,
             storage_costs_euros=0,
             payment_status=PaymentStatusChoices.PAID,
@@ -3883,7 +3883,7 @@ class TestSubmissionStatusUpdateViews:
         )
         InvoiceFactory(
             challenge=phase.challenge,
-            support_costs_euros=0,
+            support_reservation_euros=0,
             compute_costs_euros=10,
             storage_costs_euros=0,
             payment_status=PaymentStatusChoices.PAID,

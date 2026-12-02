@@ -11,9 +11,10 @@ class InvoiceFactory(factory.django.DjangoModelFactory):
     challenge = factory.SubFactory(ChallengeFactory)
     payment_type = Invoice.PaymentTypeChoices.PREPAID
     payment_status = Invoice.PaymentStatusChoices.PAID
-    support_costs_euros = 100
+    support_reservation_euros = 100
     compute_costs_euros = 100
     storage_costs_euros = 100
+    capacity_reservation_euros = 200
     issued_on = factory.Faker("past_date")
     paid_on = factory.Faker("past_date")
     internal_invoice_number = factory.Faker("numerify", text="#########")

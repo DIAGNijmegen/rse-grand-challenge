@@ -178,46 +178,43 @@ def test_payment_type_non_complimentary_requires_details(
     "payment_type", (PaymentTypeChoices.PREPAID, PaymentTypeChoices.POSTPAID)
 )
 @pytest.mark.django_db
-def test_total_amount_cannot_change(payment_status, payment_type):
+def test_total_reservation_cannot_change(payment_status, payment_type):
     invoice = InvoiceFactory(
         payment_type=payment_type,
         payment_status=payment_status,
-        support_costs_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        support_reservation_euros=0,
+        capacity_reservation_euros=3,
     )
-    invoice.support_costs_euros = 1
+    invoice.support_reservation_euros = 1
     with pytest.raises(ValidationError) as e:
         invoice.clean()
     assert "The total amount may not change" in e.value.message
 
-    invoice.storage_costs_euros = 1
+    invoice.capacity_reservation_euros = 2
     with nullcontext():
         invoice.clean()
 
 
 @pytest.mark.django_db
-def test_total_amount_can_change_for_initialized_payment_status():
+def test_total_reservation_can_change_for_initialized_payment_status():
     invoice = InvoiceFactory(
         payment_status=PaymentStatusChoices.INITIALIZED,
-        support_costs_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        support_reservation_euros=0,
+        capacity_reservation_euros=3,
     )
-    invoice.support_costs_euros = 1
+    invoice.support_reservation_euros = 1
     with nullcontext():
         invoice.clean()
 
 
 @pytest.mark.django_db
-def test_total_amount_can_change_for_complimentary_invoices():
+def test_total_reservation_can_change_for_complimentary_invoices():
     invoice = InvoiceFactory(
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
-        support_costs_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        support_reservation_euros=0,
+        capacity_reservation_euros=3,
     )
-    invoice.support_costs_euros = 1
+    invoice.support_reservation_euros = 1
     with nullcontext():
         invoice.clean()
 
@@ -226,17 +223,16 @@ def test_total_amount_can_change_for_complimentary_invoices():
     "payment_type", (PaymentTypeChoices.PREPAID, PaymentTypeChoices.POSTPAID)
 )
 @pytest.mark.django_db
-def test_updating_total_amount_and_status_simultaneously_is_possible(
+def test_updating_total_reservation_and_status_simultaneously_is_possible(
     payment_type,
 ):
     invoice = InvoiceFactory(
         payment_type=payment_type,
         payment_status=PaymentStatusChoices.INITIALIZED,
-        support_costs_euros=0,
-        compute_costs_euros=1,
-        storage_costs_euros=2,
+        support_reservation_euros=0,
+        capacity_reservation_euros=3,
     )
-    invoice.support_costs_euros = 2
+    invoice.support_reservation_euros = 2
     invoice.payment_status = PaymentStatusChoices.REQUESTED
     with nullcontext():
         invoice.clean()
@@ -823,9 +819,8 @@ def test_status_aggregates(settings):
         "vat_number": "123",
         "internal_client_number": "456",
         "internal_invoice_number": "789",
-        "support_costs_euros": 10,
-        "compute_costs_euros": 10,
-        "storage_costs_euros": 10,
+        "support_reservation_euros": 10,
+        "capacity_reservation_euros": 20,
     }
     # 2 OVERDUE
     overdue_issued_on = today - cutoff - timedelta(days=7)
@@ -912,8 +907,7 @@ def test_storage_price_for_retention_period_is_the_product() -> None:
 
 def test_capacity_gb_is_the_remaining_budget_over_the_price() -> None:
     invoice = Invoice(
-        compute_costs_euros=1,
-        storage_costs_euros=1,
+        capacity_reservation_euros=2,
         compute_cost_euro_millicents=50_000,
         storage_cost_euro_millicents=30_000,
         storage_price_euro_millicents_per_gb_per_year=20_000,
@@ -925,8 +919,7 @@ def test_capacity_gb_is_the_remaining_budget_over_the_price() -> None:
 
 def test_capacity_gb_is_zero_when_the_budget_is_overspent() -> None:
     invoice = Invoice(
-        compute_costs_euros=1,
-        storage_costs_euros=0,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=150_000,
         storage_cost_euro_millicents=0,
         storage_price_euro_millicents_per_gb_per_year=20_000,
@@ -992,3 +985,319 @@ def test_in_utilization_priority_order_matches_window_priority():
     )
 
     assert actual == expected
+
+
+TOTAL_BUDGET_CASES = (
+    pytest.param(
+        {
+            "capacity_reservation_euros": 3,
+            "compute_cost_euro_millicents": 100_000,
+            "storage_cost_euro_millicents": 50_000,
+        },
+        False,
+        300_000,
+        150_000,
+        150_000,
+        id="authorized",
+    ),
+    pytest.param(
+        {
+            "capacity_reservation_euros": 2,
+            "compute_cost_euro_millicents": 300_000,
+            "storage_cost_euro_millicents": 50_000,
+        },
+        False,
+        200_000,
+        200_000,
+        0,
+        id="over_consumed",
+    ),
+    pytest.param(
+        {
+            "capacity_reservation_euros": 3,
+            "compute_cost_euro_millicents": 100_000,
+            "storage_cost_euro_millicents": 50_000,
+            "payment_status": PaymentStatusChoices.ISSUED,
+        },
+        False,
+        0,
+        0,
+        0,
+        id="unauthorized",
+    ),
+    pytest.param(
+        {
+            "capacity_reservation_euros": 3,
+            "compute_cost_euro_millicents": 100_000,
+            "storage_cost_euro_millicents": 50_000,
+            "payment_status": PaymentStatusChoices.CANCELLED,
+        },
+        False,
+        0,
+        0,
+        0,
+        id="cancelled",
+    ),
+    pytest.param(
+        {
+            "capacity_reservation_euros": 3,
+            "compute_cost_euro_millicents": 100_000,
+            "storage_cost_euro_millicents": 50_000,
+            "expires_on": now().date() - timedelta(days=1),
+        },
+        True,
+        300_000,
+        150_000,
+        0,
+        id="expired",
+    ),
+)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invoice_kwargs, is_expired, approved, consumed, available",
+    TOTAL_BUDGET_CASES,
+)
+def test_capacity_reservation_properties(
+    *, invoice_kwargs, is_expired, approved, consumed, available
+):
+    invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
+
+    assert invoice.is_expired is is_expired
+    assert invoice.authorized_capacity_reservation_euro_millicents == approved
+    assert invoice.consumed_capacity_reservation_euro_millicents == consumed
+    assert invoice.available_capacity_reservation_euro_millicents == available
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invoice_kwargs, is_expired, approved, consumed, available",
+    TOTAL_BUDGET_CASES,
+)
+def test_consumed_capacity_reservation_is_within_authorized_capacity_reservation(
+    *, invoice_kwargs, is_expired, approved, consumed, available
+):
+    invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
+
+    assert (
+        0
+        <= invoice.consumed_capacity_reservation_euro_millicents
+        <= invoice.authorized_capacity_reservation_euro_millicents
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invoice_kwargs, is_expired, approved, consumed, available",
+    TOTAL_BUDGET_CASES,
+)
+def test_available_capacity_reservation_is_never_negative(
+    *, invoice_kwargs, is_expired, approved, consumed, available
+):
+    invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
+
+    assert invoice.available_capacity_reservation_euro_millicents >= 0
+
+
+@pytest.mark.django_db
+def test_unexpired_consumed_plus_available_equals_authorized_capacity_reservation():
+    invoice = refresh_invoice(
+        invoice=InvoiceFactory(
+            capacity_reservation_euros=3,
+            compute_cost_euro_millicents=100_000,
+            storage_cost_euro_millicents=50_000,
+        )
+    )
+
+    assert (
+        invoice.consumed_capacity_reservation_euro_millicents
+        + invoice.available_capacity_reservation_euro_millicents
+        == invoice.authorized_capacity_reservation_euro_millicents
+    )
+
+
+@pytest.mark.django_db
+def test_expired_invoice_has_no_available_capacity_reservation():
+    invoice = refresh_invoice(
+        invoice=InvoiceFactory(
+            capacity_reservation_euros=3,
+            compute_cost_euro_millicents=100_000,
+            storage_cost_euro_millicents=50_000,
+            expires_on=now().date() - timedelta(days=1),
+        )
+    )
+
+    assert invoice.available_capacity_reservation_euro_millicents == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invoice_kwargs, is_expired, approved, consumed, available",
+    [
+        case
+        for case in TOTAL_BUDGET_CASES
+        if case.id in ("authorized", "over_consumed")
+    ],
+)
+def test_allocator_capacity_matches_available_capacity_reservation(
+    *, invoice_kwargs, is_expired, approved, consumed, available
+):
+    invoice = refresh_invoice(
+        invoice=InvoiceFactory(
+            storage_price_euro_millicents_per_gb_per_year=1_000,
+            storage_retention_years=1,
+            **invoice_kwargs,
+        )
+    )
+
+    assert (
+        invoice.capacity_gb
+        * invoice.storage_price_euro_millicents_per_gb_for_retention_period
+        == invoice.available_capacity_reservation_euro_millicents
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invoice_kwargs, expected_consumed, expected_remaining",
+    (
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 100_000,
+                "storage_cost_euro_millicents": 50_000,
+            },
+            50,
+            50,
+            id="positive_authorized_capacity_reservation",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 2,
+                "compute_cost_euro_millicents": 300_000,
+            },
+            100,
+            0,
+            id="over_consumed",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 0,
+            },
+            None,
+            None,
+            id="zero_authorized_capacity_reservation",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 2,
+                "payment_status": PaymentStatusChoices.CANCELLED,
+            },
+            None,
+            None,
+            id="unauthorized",
+        ),
+    ),
+)
+def test_percent_capacity_reservation_properties(
+    *, invoice_kwargs, expected_consumed, expected_remaining
+):
+    invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
+
+    assert invoice.consumed_capacity_reservation_percent == expected_consumed
+    assert (
+        invoice.consumed_capacity_reservation_percent_remaining
+        == expected_remaining
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "invoice_kwargs, expected_write_off",
+    (
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 100_000,
+                "storage_cost_euro_millicents": 50_000,
+            },
+            0,
+            id="within_budget",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 200_000,
+                "storage_cost_euro_millicents": 100_000,
+            },
+            0,
+            id="exactly_at_budget",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 250_000,
+                "storage_cost_euro_millicents": 100_000,
+            },
+            50_000,
+            id="over_budget_by_compute_and_storage_combined",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 100_000,
+                "storage_cost_euro_millicents": 230_000,
+            },
+            30_000,
+            id="storage_alone_pushes_over",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 250_000,
+                "storage_cost_euro_millicents": 100_000,
+                "expires_on": now().date() - timedelta(days=1),
+            },
+            50_000,
+            id="expired_over_budget",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 100_000,
+                "storage_cost_euro_millicents": 50_000,
+                "expires_on": now().date() - timedelta(days=1),
+            },
+            0,
+            id="expired_within_budget",
+        ),
+        pytest.param(
+            {
+                "capacity_reservation_euros": 3,
+                "compute_cost_euro_millicents": 100_000,
+                "storage_cost_euro_millicents": 50_000,
+                "payment_status": PaymentStatusChoices.CANCELLED,
+            },
+            150_000,
+            id="unauthorized_writes_off_all_cost",
+        ),
+    ),
+)
+def test_written_off_capacity_reservation(
+    *, invoice_kwargs, expected_write_off
+):
+    invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
+
+    assert (
+        invoice.written_off_capacity_reservation_euro_millicents
+        == expected_write_off
+    )
+
+
+def test_total_reservation_is_support_plus_capacity_reservation() -> None:
+    invoice = Invoice(
+        support_reservation_euros=2, capacity_reservation_euros=5
+    )
+
+    assert invoice.total_reservation_euros == 7

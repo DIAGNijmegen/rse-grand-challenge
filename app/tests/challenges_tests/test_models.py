@@ -1446,3 +1446,81 @@ def test_challenge_request_algorithm_selectable_gpu_type_choices_validation(
             challenge_request.clean()
     else:
         challenge_request.clean()
+
+
+@pytest.mark.django_db
+def test_challenge_capacity_reservation_properties_without_invoices() -> None:
+    challenge = refresh_challenge(challenge=ChallengeFactory())
+
+    assert challenge.authorized_capacity_reservation_euro_millicents == 0
+    assert challenge.available_capacity_reservation_euro_millicents == 0
+    assert challenge.consumed_capacity_reservation_euro_millicents == 0
+    assert (
+        challenge.active_authorized_capacity_reservation_euro_millicents == 0
+    )
+    assert challenge.active_consumed_capacity_reservation_euro_millicents == 0
+    assert challenge.active_consumed_capacity_reservation_percent is None
+    assert (
+        challenge.active_consumed_capacity_reservation_percent_remaining
+        is None
+    )
+
+
+@pytest.mark.django_db
+def test_challenge_capacity_reservation_properties_sum_over_invoices() -> None:
+    challenge = ChallengeFactory()
+    InvoiceFactory(  # Active
+        challenge=challenge,
+        capacity_reservation_euros=15,
+        compute_cost_euro_millicents=600_000,
+        storage_cost_euro_millicents=200_000,
+    )
+    InvoiceFactory(  # Expired and overspent
+        challenge=challenge,
+        capacity_reservation_euros=2,
+        compute_cost_euro_millicents=300_000,
+        storage_cost_euro_millicents=50_000,
+        expires_on=now() - timedelta(days=1),
+    )
+    InvoiceFactory(  # Not authorized
+        challenge=challenge,
+        capacity_reservation_euros=200,
+        payment_status=PaymentStatusChoices.CANCELLED,
+    )
+
+    challenge = refresh_challenge(challenge=challenge)
+    invoices = list(challenge.invoices.all())
+
+    assert (
+        challenge.authorized_capacity_reservation_euro_millicents == 1_700_000
+    )
+    assert challenge.consumed_capacity_reservation_euro_millicents == 1_000_000
+    assert challenge.available_capacity_reservation_euro_millicents == 700_000
+    assert (
+        challenge.written_off_capacity_reservation_euro_millicents == 150_000
+    )
+    assert (
+        challenge.active_authorized_capacity_reservation_euro_millicents
+        == 1_500_000
+    )
+    assert (
+        challenge.active_consumed_capacity_reservation_euro_millicents
+        == 800_000
+    )
+    assert challenge.active_consumed_capacity_reservation_percent == 53
+    assert (
+        challenge.active_consumed_capacity_reservation_percent_remaining == 47
+    )
+
+    assert challenge.authorized_capacity_reservation_euro_millicents == sum(
+        invoice.authorized_capacity_reservation_euro_millicents
+        for invoice in invoices
+    )
+    assert challenge.available_capacity_reservation_euro_millicents == sum(
+        invoice.available_capacity_reservation_euro_millicents
+        for invoice in invoices
+    )
+    assert challenge.written_off_capacity_reservation_euro_millicents == sum(
+        invoice.written_off_capacity_reservation_euro_millicents
+        for invoice in invoices
+    )

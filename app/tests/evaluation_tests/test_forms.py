@@ -1831,7 +1831,7 @@ def test_reschedule_evaluation_requires_matching_algorithm_interfaces(
     phase.challenge.add_admin(user)
     InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
@@ -1973,7 +1973,7 @@ def test_reschedule_evaluation_not_possible_for_external_evaluations():
     phase.challenge.add_admin(user)
     InvoiceFactory(
         challenge=phase.challenge,
-        support_costs_euros=0,
+        support_reservation_euros=0,
         compute_costs_euros=10,
         storage_costs_euros=0,
         payment_status=PaymentStatusChoices.PAID,
