@@ -265,8 +265,8 @@ def allocate_storage_costs_for_challenge(*, challenge):
     The storage that is not yet accounted for is the S3 storage
     (size_in_storage, the registry is not charged) minus what all its
     authorized invoices (expired included) already carry.
-    It is assigned to the active (i.e. non-expired) authorized invoices in
-    utilization priority order.
+    It is assigned to the non-expired authorized invoices in utilization
+    priority order.
     Each invoice takes what its remaining budget allows, and any GB left over
     are added to the last invoice at its own price.
 
@@ -275,13 +275,17 @@ def allocate_storage_costs_for_challenge(*, challenge):
     invoices are prefetched in priority order with their budget
     authorization, and it must have its size fields loaded.
     """
-    invoices_to_fill = [
+    invoices = [
         invoice
-        for invoice in challenge.active_invoices
+        for invoice in challenge.invoices.all()
         if invoice.is_budget_authorized
     ]
 
     remaining_gb = challenge.unassigned_storage_gb
+
+    invoices_to_fill = [
+        invoice for invoice in invoices if not invoice.is_expired
+    ]
 
     if remaining_gb <= 0 or not invoices_to_fill:
         return {}
