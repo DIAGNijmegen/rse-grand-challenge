@@ -1,3 +1,4 @@
+import logging
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -456,11 +457,16 @@ def test_update_challenge_storage_cost_ignores_other_challenges():
 
 
 @pytest.mark.django_db
-def test_update_challenge_storage_cost_without_invoices():
+def test_update_challenge_storage_cost_without_invoices(caplog):
     challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
 
-    update_challenge_storage_cost(pk=challenge.pk)
+    with caplog.at_level(logging.ERROR, logger="lambda_tasks.task"):
+        result = update_challenge_storage_cost(pk=challenge.pk)
 
+    assert result == {
+        "status": "Challenge storage cost update failed: no authorized invoices"
+    }
+    assert "No authorized invoices to allocate storage costs to" in caplog.text
     assert not challenge.invoices.exists()
 
 
@@ -533,17 +539,63 @@ def test_update_challenge_storage_cost_fills_authorized_invoices_in_priority_ord
 
 
 @pytest.mark.django_db
-def test_update_challenge_storage_cost_without_authorized_invoices():
+def test_update_challenge_storage_cost_without_authorized_invoices(caplog):
     challenge = ChallengeFactory(size_in_storage=10 * GIGABYTE)
     invoice = _storage_invoice(
         challenge=challenge,
         payment_status=Invoice.PaymentStatusChoices.CANCELLED,
     )
 
-    update_challenge_storage_cost(pk=challenge.pk)
+    with caplog.at_level(logging.ERROR, logger="lambda_tasks.task"):
+        result = update_challenge_storage_cost(pk=challenge.pk)
 
     invoice.refresh_from_db()
+    assert result == {
+        "status": "Challenge storage cost update failed: no authorized invoices"
+    }
+    assert "No authorized invoices to allocate storage costs to" in caplog.text
     assert invoice.storage_cost_euro_millicents == 0
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_falls_back_to_last_expired_invoice(
+    caplog,
+):
+    challenge = ChallengeFactory(size_in_storage=30 * GIGABYTE)
+    earlier_expired_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=-20
+    )
+    last_expired_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=-10
+    )
+
+    with caplog.at_level(logging.ERROR, logger="lambda_tasks.task"):
+        result = update_challenge_storage_cost(pk=challenge.pk)
+
+    earlier_expired_invoice.refresh_from_db()
+    last_expired_invoice.refresh_from_db()
+    assert result == {"status": "Challenge storage cost successfully updated"}
+    assert earlier_expired_invoice.storage_cost_euro_millicents == 0
+    assert last_expired_invoice.storage_cost_euro_millicents == 30_000
+    assert not [
+        record for record in caplog.records if record.levelno >= logging.ERROR
+    ]
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_prefers_active_over_expired_invoices():
+    challenge = ChallengeFactory(size_in_storage=30 * GIGABYTE)
+    expired_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=-10
+    )
+    active_invoice = _storage_invoice(challenge=challenge)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    expired_invoice.refresh_from_db()
+    active_invoice.refresh_from_db()
+    assert expired_invoice.storage_cost_euro_millicents == 0
+    assert active_invoice.storage_cost_euro_millicents == 30_000
 
 
 @pytest.mark.django_db
