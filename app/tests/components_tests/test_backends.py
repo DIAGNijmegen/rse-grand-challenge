@@ -5,16 +5,18 @@ import io
 import json
 from datetime import timedelta
 from unittest.mock import Mock
-from uuid import uuid4
+from uuid import UUID, uuid4
 from zipfile import ZipInfo
 
 import aioboto3
 import botocore
+import pyarrow
 import pytest
 from botocore.auth import SigV4Auth
 from django.core.exceptions import SuspiciousFileOperation
 from django.template.defaultfilters import title
 from django.utils.timezone import now
+from pyarrow import parquet
 
 from grandchallenge.components.backends.base import (
     ASYNC_BOTO_CONFIG,
@@ -33,12 +35,15 @@ from grandchallenge.components.backends.utils import (
 )
 from grandchallenge.components.models import (
     APIMethodChoices,
+    ComponentInterface,
+    ComponentInterfaceValue,
     InterfaceKindChoices,
 )
 from grandchallenge.components.schemas import GPUTypeChoices
 from grandchallenge.components.tasks import handle_event
 from grandchallenge.evaluation.models import BatchJob
 from tests.cases_tests.factories import DICOMImageSetFactory
+from tests.components_tests import RESOURCE_DIR
 from tests.components_tests.factories import (
     ComponentInterfaceFactory,
     ComponentInterfaceValueFactory,
@@ -1408,3 +1413,134 @@ def test_create_value_for_output_with_task_output_prefix(settings):
     )
 
     assert civ.value == 1337
+
+
+def _parquet_bytes(*, table: pyarrow.Table) -> bytes:
+    buffer = io.BytesIO()
+    parquet.write_table(table=table, where=buffer)
+    return buffer.getvalue()
+
+
+def _io_copy_executor(*, job_pk: UUID) -> IOCopyExecutor:
+    return IOCopyExecutor(
+        job_id=f"test-test-{job_pk}",
+        exec_image_repo_tag="test",
+        memory_limit=4,
+        requires_gpu_type=GPUTypeChoices.NO_GPU,
+        use_warm_pool=False,
+        signing_key=b"",
+        api_method=APIMethodChoices.EXEC,
+        task_definitions=[
+            InferenceTaskDefinition(
+                input_civs=[], time_limit=timedelta(seconds=100)
+            )
+        ],
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "kind, relative_path, content, expected_error",
+    (
+        (
+            InterfaceKindChoices.PARQUET,
+            "output.parquet",
+            _parquet_bytes(table=pyarrow.table({"id": [1, 2]})),
+            None,
+        ),
+        (
+            InterfaceKindChoices.PARQUET,
+            "output.parquet",
+            _parquet_bytes(table=pyarrow.table({"other": [1, 2]})),
+            "Column 'id' is missing.",
+        ),
+        (
+            InterfaceKindChoices.PARQUET,
+            "output.parquet",
+            b"not a parquet file",
+            "The file is not a valid Parquet file.",
+        ),
+        (InterfaceKindChoices.NEWICK, "output.newick", b"((A,B),C);", None),
+        (
+            InterfaceKindChoices.NEWICK,
+            "output.newick",
+            b"((A,B),C;",
+            "",
+        ),
+        pytest.param(
+            InterfaceKindChoices.BIOM,
+            "output.biom",
+            (RESOURCE_DIR / "biom" / "valid.biom").read_bytes(),
+            None,
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason=(
+                    "Pre-existing: libmagic detects BIOM as application/x-hdf5 "
+                    "which ComponentInterfaceValue.file does not allow"
+                ),
+            ),
+        ),
+        (
+            InterfaceKindChoices.BIOM,
+            "output.biom",
+            (RESOURCE_DIR / "biom" / "broken.biom").read_bytes(),
+            "Only BIOM in valid HDF5 binary file format are supported",
+        ),
+    ),
+)
+def test_create_value_for_output_validates_file_content(
+    settings, kind, relative_path, content, expected_error
+):
+    job_pk = uuid4()
+    interface = ComponentInterfaceFactory(
+        kind=kind, relative_path=relative_path, store_in_database=False
+    )
+    executor = _io_copy_executor(job_pk=job_pk)
+    executor._s3_client.upload_fileobj(
+        Fileobj=io.BytesIO(content),
+        Bucket=settings.COMPONENTS_OUTPUT_BUCKET_NAME,
+        Key=f"io/test/test/{job_pk}/{relative_path}",
+    )
+
+    if expected_error is None:
+        civ = executor.create_value_for_output(interface=interface)
+
+        with civ.file.open("rb") as f:
+            assert f.read() == content
+    else:
+        with pytest.raises(ComponentException) as error:
+            executor.create_value_for_output(interface=interface)
+
+        assert str(error.value).startswith(
+            f"The output file {relative_path!r} is not valid. "
+        )
+        assert expected_error in str(error.value)
+        assert not ComponentInterfaceValue.objects.filter(
+            interface=interface
+        ).exists()
+
+
+@pytest.mark.django_db
+def test_create_value_for_output_skips_kinds_without_content_validator(
+    settings, mocker
+):
+    job_pk = uuid4()
+    interface = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.CSV,
+        relative_path="output.csv",
+        store_in_database=False,
+    )
+    executor = _io_copy_executor(job_pk=job_pk)
+    executor._s3_client.upload_fileobj(
+        Fileobj=io.BytesIO(b"a,b\n1,2\n"),
+        Bucket=settings.COMPONENTS_OUTPUT_BUCKET_NAME,
+        Key=f"io/test/test/{job_pk}/output.csv",
+    )
+    validate_file_content = mocker.spy(
+        ComponentInterface, "validate_file_content"
+    )
+
+    civ = executor.create_value_for_output(interface=interface)
+
+    validate_file_content.assert_not_called()
+    assert civ.interface == interface

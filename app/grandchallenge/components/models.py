@@ -2,6 +2,7 @@ import json
 import logging
 import re
 import secrets
+import shutil
 from enum import Enum, StrEnum
 from json import JSONDecodeError
 from pathlib import Path
@@ -47,6 +48,7 @@ from grandchallenge.components.backends.exceptions import (
     CIVNotEditableException,
 )
 from grandchallenge.components.schemas import (
+    PARQUET_SCHEMA_SCHEMA,
     GPUTypeChoices,
     generate_component_json_schema,
 )
@@ -58,9 +60,11 @@ from grandchallenge.components.tasks import (
     validate_container_image,
 )
 from grandchallenge.components.validators import (
+    PARQUET_COLUMN_TYPES,
     validate_biom_format,
     validate_newick_tree_format,
     validate_no_slash_at_ends,
+    validate_parquet_file,
     validate_relative_path_not_reserved,
     validate_safe_path,
 )
@@ -170,6 +174,7 @@ class InterfaceKindChoices(models.TextChoices):
     MP4 = "MP4", _("MP4 file")
     NEWICK = "NEWCK", _("Newick tree-format file")
     BIOM = "BIOM", _("BIOM format")
+    PARQUET = "PARQUET", _("Parquet file")
 
     # Legacy support
     CSV = "CSV", _("CSV file")
@@ -186,7 +191,7 @@ class InterfaceKinds(set, Enum):
     r"""Interface kind sets.
 
     .. exec_code::
-        :hide_code:
+        :hide:
 
         import json
         import os
@@ -272,6 +277,7 @@ class InterfaceKinds(set, Enum):
         InterfaceKindChoices.MP4,
         InterfaceKindChoices.NEWICK,
         InterfaceKindChoices.BIOM,
+        InterfaceKindChoices.PARQUET,
     }
 
     # Interfaces that can only be displayed in isolation.
@@ -290,6 +296,7 @@ class InterfaceKinds(set, Enum):
         InterfaceKindChoices.OBJ,
         InterfaceKindChoices.NEWICK,
         InterfaceKindChoices.BIOM,
+        InterfaceKindChoices.PARQUET,
     }
 
     panimg = {
@@ -410,9 +417,23 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
         ),
         validators=[JSONSchemaValidator()],
     )
+    parquet_schema = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "The schema that Parquet files for this interface must satisfy. "
+            "Required for Parquet interfaces. Only the file metadata is "
+            'checked. Example: {"columns": [{"name": "id", "type": "int64", '
+            '"nullable": false}], "strict": true, "min_rows": 1, '
+            '"max_rows": 1000}. '
+            '"strict" disallows columns other than those listed. '
+            f"Supported column types: {', '.join(PARQUET_COLUMN_TYPES)}."
+        ),
+        validators=[JSONValidator(schema=PARQUET_SCHEMA_SCHEMA)],
+    )
     kind = models.CharField(
         blank=False,
-        max_length=5,
+        max_length=16,
         choices=Kind.choices,
         help_text=(
             "What is the type of this interface? Used to validate interface "
@@ -560,6 +581,11 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
             raise RuntimeError(f"Unknown kind {self.kind}") from e
 
     def create_instance(self, *, image=None, value=None, fileobj=None):
+        if fileobj and self.has_file_content_validator:
+            # Validate before creating the CIV so that invalid files
+            # do not leave an orphaned CIV behind
+            self._validate_fileobj_content(fileobj=fileobj)
+
         civ = ComponentInterfaceValue.objects.create(interface=self)
 
         if image:
@@ -580,9 +606,49 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
 
         return civ
 
+    @property
+    def has_file_content_validator(self) -> bool:
+        return self.kind in {
+            InterfaceKindChoices.NEWICK,
+            InterfaceKindChoices.BIOM,
+            InterfaceKindChoices.PARQUET,
+        }
+
+    def validate_file_content(self, *, file: Path) -> None:
+        """Validates the content of a file for this interface"""
+        try:
+            if self.kind == InterfaceKindChoices.NEWICK:
+                validate_newick_tree_format(file=file)
+            elif self.kind == InterfaceKindChoices.BIOM:
+                validate_biom_format(file=file)
+            elif self.kind == InterfaceKindChoices.PARQUET:
+                validate_parquet_file(
+                    file=file, parquet_schema=self.parquet_schema
+                )
+            else:
+                raise RuntimeError(
+                    f"No file content validator for kind {self.kind}"
+                )
+        except (MemoryError, SoftTimeLimitExceeded) as error:
+            raise ValidationError(
+                "The file was too large to process, "
+                "please try again with a smaller file"
+            ) from error
+
+    def _validate_fileobj_content(self, *, fileobj) -> None:
+        fileobj.seek(0)
+
+        with NamedTemporaryFile() as temp_file:
+            shutil.copyfileobj(fileobj, temp_file)
+            temp_file.flush()
+            self.validate_file_content(file=Path(temp_file.name))
+
+        fileobj.seek(0)
+
     def clean(self):
         super().clean()
         self._clean_overlay_segments()
+        self._clean_parquet_schema()
         self._clean_store_in_database()
         self._clean_relative_path()
         self._clean_example_value()
@@ -624,6 +690,53 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
             raise ValidationError(
                 "Overlay segments cannot be changed, as values or questions "
                 "for this ComponentInterface exist."
+            )
+
+    def _clean_parquet_schema(self):
+        if self.kind == InterfaceKindChoices.PARQUET:
+            self._clean_parquet_schema_for_parquet_kind()
+        elif self.parquet_schema:
+            raise ValidationError(
+                "A parquet schema should only be set for Parquet interfaces"
+            )
+
+    def _clean_parquet_schema_for_parquet_kind(self):
+        if not self.parquet_schema:
+            raise ValidationError(
+                "A parquet schema must be set for Parquet interfaces"
+            )
+
+        # clean() runs even if the field validators failed, so ensure that
+        # the structure is valid before running the cross-field checks
+        JSONValidator(schema=PARQUET_SCHEMA_SCHEMA)(value=self.parquet_schema)
+
+        column_names = [
+            column["name"] for column in self.parquet_schema["columns"]
+        ]
+        if len(column_names) != len(set(column_names)):
+            raise ValidationError(
+                "The column names in the parquet schema must be unique"
+            )
+
+        if (
+            "min_rows" in self.parquet_schema
+            and "max_rows" in self.parquet_schema
+            and self.parquet_schema["min_rows"]
+            > self.parquet_schema["max_rows"]
+        ):
+            raise ValidationError(
+                "min_rows must not be greater than max_rows in the "
+                "parquet schema"
+            )
+
+        if (
+            self.pk is not None
+            and self.has_changed("parquet_schema")
+            and ComponentInterfaceValue.objects.filter(interface=self).exists()
+        ):
+            raise ValidationError(
+                "The parquet schema cannot be changed, as values for this "
+                "ComponentInterface exist."
             )
 
     @property
@@ -753,6 +866,12 @@ class ComponentInterface(FieldChangeMixin, OverlaySegmentsMixin):
 
     class Meta:
         ordering = ("pk",)
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind__in=InterfaceKindChoices.values),
+                name="componentinterface_kind_valid",
+            ),
+        ]
 
 
 class ComponentInterfaceExampleValue(UUIDModel):
@@ -1267,6 +1386,14 @@ INTERFACE_KIND_TO_ALLOWED_FILE_TYPES = {
         # File extension
         ".biom",
     ),
+    InterfaceKindChoices.PARQUET: (
+        # MIME types
+        "application/vnd.apache.parquet",
+        "application/x-parquet",
+        "application/octet-stream",
+        # File extension
+        ".parquet",
+    ),
     InterfaceKindChoices.OBJ: (
         "text/plain",
         "application/octet-stream",
@@ -1292,6 +1419,7 @@ INTERFACE_KIND_TO_FILE_EXTENSION = {
     InterfaceKindChoices.MP4: ".mp4",
     InterfaceKindChoices.NEWICK: ".newick",
     InterfaceKindChoices.BIOM: ".biom",
+    InterfaceKindChoices.PARQUET: ".parquet",
     **{kind: ".json" for kind in InterfaceKinds.json},
 }
 
@@ -1345,6 +1473,7 @@ class ComponentInterfaceValue(models.Model, FieldChangeMixin):
                     ".mp4",
                     ".newick",
                     ".biom",
+                    ".parquet",
                 )
             ),
             MimeTypeValidator(
@@ -1361,6 +1490,8 @@ class ComponentInterfaceValue(models.Model, FieldChangeMixin):
                     "application/x-sqlite3",
                     "application/vnd.sqlite3",
                     "video/mp4",
+                    "application/vnd.apache.parquet",
+                    "application/x-parquet",
                 )
             ),
         ],
@@ -1547,14 +1678,13 @@ class ComponentInterfaceValue(models.Model, FieldChangeMixin):
                         f"The file is not valid JSON. {error}"
                     ) from error
                 self.interface.validate_against_schema(value=value)
-            elif self.interface.kind == InterfaceKindChoices.NEWICK:
+            elif self.interface.has_file_content_validator:
                 with NamedTemporaryFile() as temp_file:
                     user_upload.download_fileobj(temp_file)
-                    validate_newick_tree_format(file=temp_file.name)
-            elif self.interface.kind == InterfaceKindChoices.BIOM:
-                with NamedTemporaryFile() as temp_file:
-                    user_upload.download_fileobj(temp_file)
-                    validate_biom_format(file=temp_file.name)
+                    temp_file.flush()
+                    self.interface.validate_file_content(
+                        file=Path(temp_file.name)
+                    )
         except UnicodeDecodeError:
             raise ValidationError("The file could not be decoded")
         except (

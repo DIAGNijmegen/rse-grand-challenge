@@ -12,6 +12,7 @@ import pytest
 from dateutil.relativedelta import relativedelta
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.base import ContentFile
+from django.utils._os import safe_join
 from django.utils.timezone import now
 from lambda_tasks.decorators import lambda_task
 from lambda_tasks.models import TaskRecord
@@ -100,6 +101,7 @@ from tests.components_tests.factories import (
     ComponentInterfaceFactory,
     ComponentInterfaceValueFactory,
 )
+from tests.components_tests.resources.backends import IOCopyExecutor
 from tests.evaluation_tests.factories import (
     BatchJobFactory,
     EvaluationFactory,
@@ -1134,6 +1136,10 @@ def test_add_file_to_object_updates_job_on_validation_fail(
         (
             InterfaceKindChoices.BIOM,
             "grandchallenge.components.models.validate_biom_format",
+        ),
+        (
+            InterfaceKindChoices.PARQUET,
+            "grandchallenge.components.models.validate_parquet_file",
         ),
     ),
 )
@@ -2205,6 +2211,66 @@ def test_parse_job_output(
     assert job.error_message == ""
     assert job.status == Job.SUCCESS
     assert job.outputs.count() == 3
+
+
+@pytest.mark.django_db
+def test_parse_job_output_invalid_file_content_fails_job(
+    settings, django_capture_on_commit_callbacks, mocker
+):
+    settings.LAMBDA_TASKS_EAGER = True
+
+    output_socket = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.PARQUET,
+        relative_path="output.parquet",
+        store_in_database=False,
+        parquet_schema={"columns": [{"name": "id", "type": "int64"}]},
+    )
+    interface = AlgorithmInterfaceFactory(
+        inputs=[ComponentInterfaceFactory(kind=InterfaceKindChoices.INTEGER)],
+        outputs=[output_socket],
+    )
+    job = AlgorithmJobFactory(
+        algorithm_interface=interface, status=Job.PARSING, time_limit=60
+    )
+
+    executor = IOCopyExecutor(
+        job_id=job.executor_job_id,
+        exec_image_repo_tag="test",
+        memory_limit=4,
+        requires_gpu_type=job.requires_gpu_type,
+        use_warm_pool=False,
+        signing_key=job.signing_key,
+        api_method=APIMethodChoices.EXEC,
+        task_definitions=[],
+    )
+    executor._s3_client.upload_fileobj(
+        Fileobj=io.BytesIO(b"not a parquet file"),
+        Bucket=settings.COMPONENTS_OUTPUT_BUCKET_NAME,
+        Key=safe_join(
+            executor._get_output_prefix(task_pk=None),
+            output_socket.relative_path,
+        ),
+    )
+    mocker.patch(
+        "grandchallenge.algorithms.models.Job.get_executor",
+        return_value=executor,
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        parse_job_output.execute_on_commit(
+            **job.task_kwargs, interface_slug=output_socket.slug
+        )
+
+    job.refresh_from_db()
+    assert job.status == Job.FAILURE
+    assert job.error_message == (
+        "The output file 'output.parquet' is not valid. "
+        "The file is not a valid Parquet file."
+    )
+    assert job.outputs.count() == 0
+    assert not ComponentInterfaceValue.objects.filter(
+        interface=output_socket
+    ).exists()
 
 
 @pytest.mark.django_db

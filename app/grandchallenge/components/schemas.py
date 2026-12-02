@@ -1,6 +1,36 @@
 from django.db.models import TextChoices
 from django.utils.translation import gettext_lazy as _
 
+from grandchallenge.components.validators import PARQUET_COLUMN_TYPES
+
+# The schema for ComponentInterface.parquet_schema. Each property
+# corresponds to a check in grandchallenge.components.validators.PARQUET_CHECKS
+PARQUET_SCHEMA_SCHEMA = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "columns": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "minLength": 1},
+                    "type": {"enum": [*PARQUET_COLUMN_TYPES]},
+                    "nullable": {"type": "boolean"},
+                },
+                "required": ["name", "type"],
+                "additionalProperties": False,
+            },
+        },
+        "strict": {"type": "boolean"},
+        "min_rows": {"type": "integer", "minimum": 0},
+        "max_rows": {"type": "integer", "minimum": 0},
+    },
+    "required": ["columns"],
+    "additionalProperties": False,
+}
+
 ANSWER_TYPE_SCHEMA = {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "definitions": {

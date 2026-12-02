@@ -16,6 +16,13 @@ class ComponentInterfaceFactory(factory.django.DjangoModelFactory):
     kind = FuzzyChoice(ComponentInterface.Kind.values)
     default_value = None
     relative_path = factory.Sequence(lambda n: f"interface-{n}")
+    parquet_schema = factory.LazyAttribute(
+        lambda o: (
+            {"columns": [{"name": "id", "type": "int64"}]}
+            if o.kind == ComponentInterface.Kind.PARQUET
+            else {}
+        )
+    )
 
 
 class ComponentInterfaceExampleValueFactory(factory.django.DjangoModelFactory):
