@@ -2,9 +2,7 @@ import itertools
 
 import pytest
 
-from grandchallenge.challenges.costs import (
-    allocate_storage_costs_for_challenge,
-)
+from grandchallenge.challenges.costs import allocate_storage_costs
 from grandchallenge.invoices.models import Invoice
 
 _pks = itertools.count(1)
@@ -53,7 +51,7 @@ def test_fills_invoices_in_order():
     first_invoice = _invoice_with_10_gb_capacity()
     second_invoice = _invoice_with_100_gb_capacity()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=40,
         invoices_to_fill=[first_invoice, second_invoice],
     )
@@ -67,7 +65,7 @@ def test_overflow_lands_on_last_invoice():
     first_invoice = _invoice_with_10_gb_capacity()
     second_invoice = _invoice_with_100_gb_capacity()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=150,
         invoices_to_fill=[first_invoice, second_invoice],
     )
@@ -81,7 +79,7 @@ def test_only_changed_invoices_are_returned():
     invoice_without_capacity = _invoice(compute_cost_euro_millicents=100_000)
     other_invoice = _invoice()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=10,
         invoices_to_fill=[invoice_without_capacity, other_invoice],
     )
@@ -93,7 +91,7 @@ def test_existing_storage_cost_reduces_capacity():
     first_invoice = _invoice(storage_cost_euro_millicents=80_000)
     second_invoice = _invoice()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=50,
         invoices_to_fill=[first_invoice, second_invoice],
     )
@@ -107,7 +105,7 @@ def test_uncapped_compute_cost_reduces_capacity():
     first_invoice = _invoice(compute_cost_euro_millicents=60_000)
     second_invoice = _invoice()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=50,
         invoices_to_fill=[first_invoice, second_invoice],
     )
@@ -121,7 +119,7 @@ def test_compute_cost_above_capacity_reservation_leaves_no_capacity():
     first_invoice = _invoice(compute_cost_euro_millicents=250_000)
     second_invoice = _invoice()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=10,
         invoices_to_fill=[first_invoice, second_invoice],
     )
@@ -134,7 +132,7 @@ def test_mixed_prices_overflow_priced_at_last_invoices_own_price():
     first_invoice = _invoice(storage_price_euro_millicents_per_gb=4_000)
     second_invoice = _invoice(compute_cost_euro_millicents=90_000)
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=50,
         invoices_to_fill=[first_invoice, second_invoice],
     )
@@ -190,7 +188,7 @@ UNASSIGNED_GB_VALUES = (-5, 0, 0.5, 35, 80, 1_000.25)
 def test_storage_costs_never_decrease(make_invoices, unassigned_gb):
     invoices = make_invoices()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=unassigned_gb, invoices_to_fill=invoices
     )
 
@@ -216,7 +214,7 @@ def test_no_unassigned_gb_remain_after_allocation(
 ):
     invoices = make_invoices()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=unassigned_gb, invoices_to_fill=invoices
     )
 
@@ -244,7 +242,7 @@ def test_invoice_receives_gb_only_after_earlier_invoices_are_full(
     # The invoices are given in priority order
     invoices = make_invoices()
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=unassigned_gb, invoices_to_fill=invoices
     )
 

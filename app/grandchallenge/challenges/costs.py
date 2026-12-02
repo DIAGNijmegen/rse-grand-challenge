@@ -256,9 +256,7 @@ def update_size_in_storage_and_registry(
     )
 
 
-def allocate_storage_costs_for_challenge(
-    *, unassigned_storage_gb, invoices_to_fill
-):
+def allocate_storage_costs(*, unassigned_storage_gb, invoices_to_fill):
     """
     Returns {invoice: new storage_cost_euro_millicents} for the invoices whose
     storage cost should increase. This function does not update the invoices.

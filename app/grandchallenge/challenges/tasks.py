@@ -10,7 +10,7 @@ from lambda_tasks.logging import task_logger
 from lambda_tasks.settings import MAX_DELAY
 
 from grandchallenge.challenges.costs import (
-    allocate_storage_costs_for_challenge,
+    allocate_storage_costs,
     annotate_invoice_compute_costs,
     annotate_job_duration_and_compute_costs,
     annotate_storage_size,
@@ -179,7 +179,7 @@ def update_challenge_storage_cost(*, pk: int):
         # Fall back to last expired invoice
         invoices_to_fill = [authorized_invoices[-1]]
 
-    new_costs = allocate_storage_costs_for_challenge(
+    new_costs = allocate_storage_costs(
         unassigned_storage_gb=challenge.unassigned_storage_gb,
         invoices_to_fill=invoices_to_fill,
     )
