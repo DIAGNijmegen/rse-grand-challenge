@@ -265,6 +265,9 @@ def allocate_storage_costs(*, unassigned_storage_gb, invoices_to_fill):
     Each invoice takes what its remaining budget allows, and any GB left over
     are added to the last invoice at its own price.
     """
+    if unassigned_storage_gb <= 0:
+        return {}
+
     remaining_gb = unassigned_storage_gb
 
     new_costs = {
