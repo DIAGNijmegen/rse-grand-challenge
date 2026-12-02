@@ -1,0 +1,55 @@
+name: Biome Migrate
+
+# Dependabot bumps the biome pre-commit hook, which leaves the $schema version
+# in biome.json out of date. Run `biome migrate` and push the result.
+# pull_request_target is used so that the app token secrets are available.
+
+on:
+    pull_request_target:
+        paths:
+            - .pre-commit-config.yaml
+
+concurrency:
+    group: biome-migrate-${{ github.head_ref }}
+    cancel-in-progress: true
+
+jobs:
+    biome-migrate:
+        name: Biome Migrate
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        runs-on: ubuntu-26.04-arm
+        steps:
+            - name: Generate a token
+              id: app-token
+              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              with:
+                  client-id: ${{ secrets.DEPENDENCY_UPDATE_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.DEPENDENCY_UPDATE_APP_PRIVATE_KEY }}
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  token: ${{ steps.app-token.outputs.token }}
+                  ref: ${{ github.event.pull_request.head.ref }}
+            - name: Setup Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version-file: package.json
+            - name: Migrate the biome configuration
+              run: |
+                  BIOME_VERSION=$(
+                    grep -A1 'github.com/biomejs/pre-commit' .pre-commit-config.yaml \
+                    | sed -n 's/.*rev: v\([0-9][0-9.]*\)$/\1/p'
+                  )
+                  if [[ ! "$BIOME_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                    echo "Could not determine the biome version" >&2
+                    exit 1
+                  fi
+                  npx --yes "@biomejs/biome@${BIOME_VERSION}" migrate --write
+            - name: Commit the migrated configuration
+              run: |
+                  if ! git diff --quiet; then
+                    git config user.name "github-actions[bot]"
+                    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                    git commit -am "Migrate biome configuration"
+                    git push
+                  fi
