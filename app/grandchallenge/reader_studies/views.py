@@ -28,8 +28,9 @@ from django.db.models import (
     Subquery,
     Sum,
     Value,
+    Window,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Rank
 from django.forms import Form
 from django.forms.utils import ErrorList
 from django.http import (
@@ -435,8 +436,14 @@ class ReaderStudyLeaderBoard(
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
 
-        sorted_total_score_per_user = (
-            self.object.total_score_per_user.order_by("-score__sum")
+        sorted_total_score_per_user = self.object.total_score_per_user.annotate(
+            # Users with identical scores share the same rank
+            rank=Window(
+                expression=Rank(),
+                order_by=(F("score__sum").desc(), F("score__avg").desc()),
+            )
+        ).order_by(
+            "rank", "creator_id"
         )
 
         users_by_pk = {
