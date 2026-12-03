@@ -484,3 +484,31 @@ def test_parquet_duplicate_column_names_not_in_schema_not_strict(tmp_path):
         )
 
     assert error.value.messages == ["Duplicate columns: 'extra'."]
+
+
+def test_parquet_column_names_are_reported_sorted(tmp_path):
+    path = _write_parquet_with_columns(
+        path=tmp_path / "file.parquet",
+        columns=[
+            ("id", pyarrow.array([1, 2])),
+            ("zeta", pyarrow.array([1, 2])),
+            ("zeta", pyarrow.array([1, 2])),
+            ("beta", pyarrow.array([1, 2])),
+            ("alpha", pyarrow.array([1, 2])),
+            ("alpha", pyarrow.array([1, 2])),
+        ],
+    )
+
+    with pytest.raises(ValidationError) as error:
+        validate_parquet_file(
+            file=path,
+            parquet_schema={
+                "columns": [{"name": "id", "type": "int64"}],
+                "strict": True,
+            },
+        )
+
+    assert error.value.messages == [
+        "Duplicate columns: 'alpha', 'zeta'.",
+        "Unexpected columns: 'alpha', 'beta', 'zeta'.",
+    ]

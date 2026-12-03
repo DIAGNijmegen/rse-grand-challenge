@@ -179,13 +179,17 @@ def _check_parquet_column_nullability(
 
 def _duplicate_parquet_column_names(
     *, arrow_schema: pyarrow.Schema
-) -> list[str]:
-    """The column names that occur more than once, in order of appearance"""
-    return [
+) -> set[str]:
+    """The column names that occur more than once"""
+    return {
         name
         for name, count in Counter(arrow_schema.names).items()
         if count > 1
-    ]
+    }
+
+
+def _format_parquet_column_names(*, names: set[str]) -> str:
+    return ", ".join(repr(name) for name in sorted(names))
 
 
 def check_parquet_unique_column_names(
@@ -196,7 +200,7 @@ def check_parquet_unique_column_names(
     )
 
     if duplicate_names:
-        formatted_names = ", ".join(repr(name) for name in duplicate_names)
+        formatted_names = _format_parquet_column_names(names=duplicate_names)
         return [f"Duplicate columns: {formatted_names}."]
     else:
         return []
@@ -236,8 +240,8 @@ def check_parquet_columns(
     arrow_schema = parquet_file.schema_arrow
     # Duplicated columns are ambiguous and reported by
     # check_parquet_unique_column_names, so are not checked here
-    duplicate_names = set(
-        _duplicate_parquet_column_names(arrow_schema=arrow_schema)
+    duplicate_names = _duplicate_parquet_column_names(
+        arrow_schema=arrow_schema
     )
     fields = {
         field.name: field
@@ -258,17 +262,13 @@ def check_parquet_columns(
         expected_names = {
             column["name"] for column in parquet_schema["columns"]
         }
-        unexpected_names = [
-            *dict.fromkeys(
-                name
-                for name in arrow_schema.names
-                if name not in expected_names
-            )
-        ]
+        unexpected_names = {
+            name for name in arrow_schema.names if name not in expected_names
+        }
 
         if unexpected_names:
-            formatted_names = ", ".join(
-                repr(name) for name in unexpected_names
+            formatted_names = _format_parquet_column_names(
+                names=unexpected_names
             )
             errors.append(f"Unexpected columns: {formatted_names}.")
 
