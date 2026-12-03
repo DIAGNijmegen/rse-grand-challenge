@@ -76,7 +76,7 @@ Supported column types:
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
     django.setup()
 
-    from grandchallenge.components.validators import PARQUET_COLUMN_TYPES
+    from grandchallenge.components.parquet import PARQUET_COLUMN_TYPES
 
     for type_name in PARQUET_COLUMN_TYPES:
         print("  -", type_name)
@@ -86,10 +86,12 @@ Adding a check
 
 Checks only use the footer metadata of the file. To add one:
 
-1. Add a function with the signature
-   ``check(*, parquet_file, parquet_schema) -> list[str]`` to
-   ``grandchallenge.components.validators`` and append it to
-   ``PARQUET_CHECKS``. Return a list of user facing error messages.
+1. Add a private function with the signature
+   ``_check_...(*, parquet_file, expected_schema) -> list[str]`` to
+   ``grandchallenge.components.parquet`` and add it to the ``checks`` in
+   ``validate_parquet_file``. ``expected_schema`` is the interface's
+   ``parquet_schema``, compare it to the footer metadata of ``parquet_file``.
+   Return a list of user facing error messages.
 2. If the check is configurable, add the corresponding property to
    ``PARQUET_SCHEMA_SCHEMA`` in ``grandchallenge.components.schemas``.
 3. Add any cross-field checks to

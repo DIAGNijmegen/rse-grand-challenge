@@ -47,6 +47,10 @@ from grandchallenge.cases.models import (
 from grandchallenge.components.backends.exceptions import (
     CIVNotEditableException,
 )
+from grandchallenge.components.parquet import (
+    PARQUET_COLUMN_TYPES,
+    validate_parquet_file,
+)
 from grandchallenge.components.schemas import (
     PARQUET_SCHEMA_SCHEMA,
     GPUTypeChoices,
@@ -60,11 +64,9 @@ from grandchallenge.components.tasks import (
     validate_container_image,
 )
 from grandchallenge.components.validators import (
-    PARQUET_COLUMN_TYPES,
     validate_biom_format,
     validate_newick_tree_format,
     validate_no_slash_at_ends,
-    validate_parquet_file,
     validate_relative_path_not_reserved,
     validate_safe_path,
 )
