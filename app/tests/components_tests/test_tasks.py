@@ -12,6 +12,7 @@ import pytest
 from dateutil.relativedelta import relativedelta
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.base import ContentFile
+from django.utils._os import safe_join
 from django.utils.timezone import now
 from lambda_tasks.decorators import lambda_task
 from lambda_tasks.models import TaskRecord
@@ -100,6 +101,7 @@ from tests.components_tests.factories import (
     ComponentInterfaceFactory,
     ComponentInterfaceValueFactory,
 )
+from tests.components_tests.resources.backends import IOCopyExecutor
 from tests.evaluation_tests.factories import (
     BatchJobFactory,
     EvaluationFactory,
@@ -1123,6 +1125,60 @@ def test_add_file_to_object_updates_job_on_validation_fail(
     assert "some_async_task" not in str(callbacks)
 
 
+@pytest.mark.parametrize(
+    "filename, upload_data, expected_error_message",
+    [
+        (
+            "file.exe",
+            b"a,b\n1,2\n",
+            "File of type .exe is not supported.",
+        ),
+        (
+            "file.csv",
+            b"GIF89a\x01\x00\x01\x00\x00\x00\x00;",
+            "File of type image/gif is not supported.",
+        ),
+    ],
+)
+@pytest.mark.django_db
+def test_add_file_to_object_rejects_disallowed_file_types(
+    settings,
+    django_capture_on_commit_callbacks,
+    filename,
+    upload_data,
+    expected_error_message,
+):
+    settings.LAMBDA_TASKS_EAGER = True
+
+    creator = UserFactory()
+    obj = AlgorithmJobFactory(time_limit=10)
+
+    us = UserUploadFactory(filename=filename, creator=creator)
+    presigned_urls = us.generate_presigned_urls(part_numbers=[1])
+    response = put(presigned_urls["1"], data=upload_data)
+    us.complete_multipart_upload(
+        parts=[{"ETag": response.headers["ETag"], "PartNumber": 1}]
+    )
+    us.save()
+    ci = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.CSV, store_in_database=False
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        add_file_to_object(
+            app_label=obj._meta.app_label,
+            model_name=obj._meta.model_name,
+            object_pk=obj.pk,
+            user_upload_pk=us.pk,
+            interface_pk=ci.pk,
+        )
+
+    assert ComponentInterfaceValue.objects.filter(interface=ci).count() == 0
+    obj.refresh_from_db()
+    assert obj.status == obj.CANCELLED
+    assert expected_error_message in str(obj.detailed_error_message)
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "kind,mock_validator_path",
@@ -1134,6 +1190,10 @@ def test_add_file_to_object_updates_job_on_validation_fail(
         (
             InterfaceKindChoices.BIOM,
             "grandchallenge.components.models.validate_biom_format",
+        ),
+        (
+            InterfaceKindChoices.PARQUET,
+            "grandchallenge.components.models.validate_parquet_file",
         ),
     ),
 )
@@ -2205,6 +2265,66 @@ def test_parse_job_output(
     assert job.error_message == ""
     assert job.status == Job.SUCCESS
     assert job.outputs.count() == 3
+
+
+@pytest.mark.django_db
+def test_parse_job_output_invalid_file_content_fails_job(
+    settings, django_capture_on_commit_callbacks, mocker
+):
+    settings.LAMBDA_TASKS_EAGER = True
+
+    output_socket = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.PARQUET,
+        relative_path="output.parquet",
+        store_in_database=False,
+        parquet_schema={"columns": [{"name": "id", "type": "int64"}]},
+    )
+    interface = AlgorithmInterfaceFactory(
+        inputs=[ComponentInterfaceFactory(kind=InterfaceKindChoices.INTEGER)],
+        outputs=[output_socket],
+    )
+    job = AlgorithmJobFactory(
+        algorithm_interface=interface, status=Job.PARSING, time_limit=60
+    )
+
+    executor = IOCopyExecutor(
+        job_id=job.executor_job_id,
+        exec_image_repo_tag="test",
+        memory_limit=4,
+        requires_gpu_type=job.requires_gpu_type,
+        use_warm_pool=False,
+        signing_key=job.signing_key,
+        api_method=APIMethodChoices.EXEC,
+        task_definitions=[],
+    )
+    executor._s3_client.upload_fileobj(
+        Fileobj=io.BytesIO(b"not a parquet file"),
+        Bucket=settings.COMPONENTS_OUTPUT_BUCKET_NAME,
+        Key=safe_join(
+            executor._get_output_prefix(task_pk=None),
+            output_socket.relative_path,
+        ),
+    )
+    mocker.patch(
+        "grandchallenge.algorithms.models.Job.get_executor",
+        return_value=executor,
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        parse_job_output.execute_on_commit(
+            **job.task_kwargs, interface_slug=output_socket.slug
+        )
+
+    job.refresh_from_db()
+    assert job.status == Job.FAILURE
+    assert job.error_message == (
+        "The output file 'output.parquet' is not valid. "
+        "The file is not a valid Parquet file."
+    )
+    assert job.outputs.count() == 0
+    assert not ComponentInterfaceValue.objects.filter(
+        interface=output_socket
+    ).exists()
 
 
 @pytest.mark.django_db

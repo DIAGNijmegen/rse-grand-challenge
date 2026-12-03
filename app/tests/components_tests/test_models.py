@@ -1,13 +1,17 @@
+import io
 import json
 import uuid
 from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import MagicMock, call
 
+import pyarrow
 import pytest
 from django.core.exceptions import MultipleObjectsReturned, ValidationError
 from django.core.files.base import ContentFile
+from django.db import IntegrityError
 from lambda_tasks.timeouts import SoftTimeLimitExceeded
+from pyarrow import parquet
 
 from grandchallenge.algorithms.models import AlgorithmImage, Job
 from grandchallenge.cases.models import Image
@@ -51,6 +55,7 @@ from tests.cases_tests.factories import (
     DICOMImageSetFactory,
     ImageFactoryWithImageFileTiff,
 )
+from tests.components_tests import RESOURCE_DIR
 from tests.components_tests.factories import (
     ComponentInterfaceExampleValueFactory,
     ComponentInterfaceFactory,
@@ -68,7 +73,10 @@ from tests.reader_studies_tests.factories import (
     QuestionFactory,
     ReaderStudyFactory,
 )
-from tests.uploads_tests.factories import UserUploadFactory
+from tests.uploads_tests.factories import (
+    UserUploadFactory,
+    create_upload_from_file,
+)
 from tests.utils import create_raw_upload_image_session
 
 
@@ -242,6 +250,7 @@ def test_no_uuid_validation():
         (InterfaceKindChoices.MP4, "mp4"),
         (InterfaceKindChoices.NEWICK, "newick"),
         (InterfaceKindChoices.BIOM, "biom"),
+        (InterfaceKindChoices.PARQUET, "parquet"),
         *((k, "json") for k in InterfaceKinds.json),
     ),
 )
@@ -256,6 +265,183 @@ def test_relative_path_file_ending(kind, good_suffix):
     i.relative_path = "foo/bar"
     with pytest.raises(ValidationError):
         i.full_clean()
+
+
+@pytest.mark.django_db
+def test_kind_check_constraint():
+    with pytest.raises(IntegrityError):
+        ComponentInterfaceFactory(kind="NOTAKIND")
+
+
+@pytest.mark.django_db
+def test_parquet_file_passes_civ_file_validators():
+    interface = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.PARQUET,
+        relative_path="foo/bar.parquet",
+        store_in_database=False,
+    )
+    buffer = io.BytesIO()
+    parquet.write_table(table=pyarrow.table({"a": [1, 2]}), where=buffer)
+    civ = ComponentInterfaceValueFactory(
+        interface=interface,
+        file=ContentFile(buffer.getvalue(), name="bar.parquet"),
+    )
+
+    civ.full_clean()
+
+
+VALID_PARQUET_SCHEMA = {
+    "columns": [
+        {"name": "id", "type": "int64", "nullable": False},
+        {"name": "label", "type": "string"},
+    ],
+    "strict": True,
+    "min_rows": 1,
+    "max_rows": 1000,
+}
+
+
+def _parquet_interface(*, parquet_schema):
+    return ComponentInterfaceFactory.build(
+        kind=InterfaceKindChoices.PARQUET,
+        relative_path="foo/bar.parquet",
+        store_in_database=False,
+        parquet_schema=parquet_schema,
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "parquet_schema",
+    (
+        VALID_PARQUET_SCHEMA,
+        {"columns": [{"name": "id", "type": "int64"}]},
+        {"columns": [{"name": "id", "type": "timestamp[us]"}], "min_rows": 0},
+    ),
+)
+def test_parquet_schema_valid(parquet_schema):
+    _parquet_interface(parquet_schema=parquet_schema).full_clean()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "parquet_schema",
+    (
+        {},
+        {"min_rows": 1},
+        {"columns": []},
+        {"columns": [{"name": "id"}]},
+        {"columns": [{"type": "int64"}]},
+        {"columns": [{"name": "", "type": "int64"}]},
+        {"columns": [{"name": "id", "type": "not-a-type"}]},
+        {"columns": [{"name": "id", "type": "int64", "unknown": True}]},
+        {"columns": [{"name": "id", "type": "int64", "nullable": "no"}]},
+        {"columns": [{"name": "id", "type": "int64"}], "unknown": True},
+        {"columns": [{"name": "id", "type": "int64"}], "strict": "yes"},
+        {"columns": [{"name": "id", "type": "int64"}], "min_rows": -1},
+        {"columns": [{"name": "id", "type": "int64"}], "max_rows": -1},
+        {"columns": [{"name": "id", "type": "int64"}], "min_rows": 1.5},
+        {
+            "columns": [
+                {"name": "id", "type": "int64"},
+                {"name": "id", "type": "string"},
+            ]
+        },
+        {
+            "columns": [{"name": "id", "type": "int64"}],
+            "min_rows": 10,
+            "max_rows": 1,
+        },
+    ),
+)
+def test_parquet_schema_invalid(parquet_schema):
+    with pytest.raises(ValidationError):
+        _parquet_interface(parquet_schema=parquet_schema).full_clean()
+
+
+@pytest.mark.django_db
+def test_parquet_schema_only_allowed_for_parquet_kind():
+    interface = ComponentInterfaceFactory.build(
+        kind=InterfaceKindChoices.CSV,
+        relative_path="foo/bar.csv",
+        store_in_database=False,
+        parquet_schema=VALID_PARQUET_SCHEMA,
+    )
+
+    with pytest.raises(ValidationError) as error:
+        interface.full_clean()
+
+    assert error.value.messages == [
+        "A parquet schema should only be set for Parquet interfaces"
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("with_values", (True, False))
+@pytest.mark.parametrize(
+    "field, new_value",
+    (
+        (
+            "schema",
+            {
+                "$schema": "http://json-schema.org/draft-07/schema",
+                "type": "array",
+            },
+        ),
+        ("kind", InterfaceKindChoices.INTEGER),
+        ("store_in_database", False),
+    ),
+)
+def test_fields_cannot_change_with_values(field, new_value, with_values):
+    interface = ComponentInterfaceFactory(
+        kind=InterfaceKindChoices.ANY,
+        relative_path="foo.json",
+        store_in_database=True,
+    )
+    if with_values:
+        ComponentInterfaceValueFactory(interface=interface, value={"a": 1})
+    interface = ComponentInterface.objects.get(pk=interface.pk)
+
+    setattr(interface, field, new_value)
+
+    if with_values:
+        with pytest.raises(ValidationError) as error:
+            interface.full_clean()
+
+        assert error.value.message_dict == {
+            field: [
+                f"The {interface._meta.get_field(field).verbose_name} "
+                "cannot be changed, as values for this ComponentInterface "
+                "exist."
+            ]
+        }
+    else:
+        interface.full_clean()
+
+
+@pytest.mark.django_db
+def test_parquet_schema_cannot_change_with_values():
+    interface = _parquet_interface(parquet_schema=VALID_PARQUET_SCHEMA)
+    interface.save()
+
+    interface.parquet_schema = {
+        "columns": [{"name": "other", "type": "int64"}]
+    }
+    interface.full_clean()
+
+    interface.save()
+    ComponentInterfaceValueFactory(interface=interface)
+    interface = ComponentInterface.objects.get(pk=interface.pk)
+
+    interface.parquet_schema = VALID_PARQUET_SCHEMA
+
+    with pytest.raises(ValidationError) as error:
+        interface.full_clean()
+
+    assert error.value.messages == [
+        "The parquet schema cannot be changed, as values for this "
+        "ComponentInterface exist."
+    ]
 
 
 @pytest.mark.django_db
@@ -2201,3 +2387,156 @@ def test_reserved_socket_slugs():
             interface_slug=target_socket_slug,
             value={},
         )
+
+
+FILE_CONTENT_VALIDATORS = {
+    InterfaceKindChoices.NEWICK: "validate_newick_tree_format",
+    InterfaceKindChoices.BIOM: "validate_biom_format",
+    InterfaceKindChoices.PARQUET: "validate_parquet_file",
+}
+
+
+@pytest.mark.parametrize("kind", sorted(InterfaceKinds.file))
+def test_has_file_content_validator(kind):
+    interface = ComponentInterfaceFactory.build(kind=kind)
+
+    assert interface.has_file_content_validator == (
+        kind in FILE_CONTENT_VALIDATORS
+    )
+
+
+@pytest.mark.parametrize("kind, validator", FILE_CONTENT_VALIDATORS.items())
+def test_validate_file_content_dispatches(kind, validator, mocker, tmp_path):
+    interface = ComponentInterfaceFactory.build(kind=kind)
+    mock_validator = mocker.patch(
+        f"grandchallenge.components.models.{validator}"
+    )
+    file = tmp_path / "file"
+
+    interface.validate_file_content(file=file)
+
+    mock_validator.assert_called_once()
+    assert mock_validator.call_args.kwargs["file"] == file
+    if kind == InterfaceKindChoices.PARQUET:
+        assert (
+            mock_validator.call_args.kwargs["parquet_schema"]
+            == interface.parquet_schema
+        )
+
+
+def test_validate_file_content_without_validator(tmp_path):
+    interface = ComponentInterfaceFactory.build(kind=InterfaceKindChoices.CSV)
+
+    with pytest.raises(RuntimeError):
+        interface.validate_file_content(file=tmp_path / "file")
+
+
+@pytest.mark.parametrize("error", (MemoryError, SoftTimeLimitExceeded))
+def test_validate_file_content_too_large(error, mocker, tmp_path):
+    interface = ComponentInterfaceFactory.build(
+        kind=InterfaceKindChoices.PARQUET
+    )
+    mocker.patch(
+        "grandchallenge.components.models.validate_parquet_file",
+        side_effect=error,
+    )
+
+    with pytest.raises(ValidationError) as validation_error:
+        interface.validate_file_content(file=tmp_path / "file")
+
+    assert validation_error.value.messages == [
+        "The file was too large to process, "
+        "please try again with a smaller file"
+    ]
+
+
+def _parquet_upload_bytes() -> bytes:
+    buffer = io.BytesIO()
+    parquet.write_table(table=pyarrow.table({"id": [1, 2]}), where=buffer)
+    return buffer.getvalue()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "kind, filename, content",
+    (
+        (InterfaceKindChoices.CSV, "file.csv", b"a,b\n1,2\n"),
+        (InterfaceKindChoices.NEWICK, "tree.newick", b"((A,B),C);"),
+        # Extensions offered by the upload widget must also be accepted
+        (InterfaceKindChoices.NEWICK, "tree.nwk", b"((A,B),C);"),
+        (InterfaceKindChoices.NEWICK, "tree.tree", b"((A,B),C);"),
+        (
+            InterfaceKindChoices.BIOM,
+            "valid.biom",
+            (RESOURCE_DIR / "biom" / "valid.biom").read_bytes(),
+        ),
+        (
+            InterfaceKindChoices.PARQUET,
+            "file.parquet",
+            _parquet_upload_bytes(),
+        ),
+        (InterfaceKindChoices.ANY, "file.json", b'{"foo": "bar"}'),
+    ),
+)
+def test_validate_user_upload_accepts_allowed_file_types(
+    kind, filename, content, tmp_path
+):
+    file_path = tmp_path / filename
+    file_path.write_bytes(content)
+    user_upload = create_upload_from_file(
+        file_path=file_path, creator=UserFactory()
+    )
+    civ = ComponentInterfaceValue(
+        interface=ComponentInterfaceFactory(kind=kind, store_in_database=False)
+    )
+
+    civ.validate_user_upload(user_upload)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "filename, content, expected_error",
+    (
+        ("file.exe", b"a,b\n1,2\n", "File of type .exe is not supported."),
+        (
+            "file.csv",
+            b"GIF89a\x01\x00\x01\x00\x00\x00\x00;",
+            "File of type image/gif is not supported.",
+        ),
+    ),
+)
+def test_validate_user_upload_rejects_disallowed_file_types(
+    filename, content, expected_error, tmp_path
+):
+    file_path = tmp_path / filename
+    file_path.write_bytes(content)
+    user_upload = create_upload_from_file(
+        file_path=file_path, creator=UserFactory()
+    )
+    civ = ComponentInterfaceValue(
+        interface=ComponentInterfaceFactory(
+            kind=InterfaceKindChoices.CSV, store_in_database=False
+        )
+    )
+
+    with pytest.raises(ValidationError) as error:
+        civ.validate_user_upload(user_upload)
+
+    assert expected_error in str(error.value)
+
+
+@pytest.mark.django_db
+def test_validate_user_upload_skips_file_type_for_values(tmp_path):
+    # Values stored in the database are never saved as a file
+    file_path = tmp_path / "value.exe"
+    file_path.write_bytes(b"42")
+    user_upload = create_upload_from_file(
+        file_path=file_path, creator=UserFactory()
+    )
+    civ = ComponentInterfaceValue(
+        interface=ComponentInterfaceFactory(
+            kind=InterfaceKindChoices.INTEGER, store_in_database=True
+        )
+    )
+
+    civ.validate_user_upload(user_upload)
