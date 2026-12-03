@@ -52,7 +52,7 @@ from grandchallenge.core.guardian import (
     GroupObjectPermissionBase,
     UserObjectPermissionBase,
 )
-from grandchallenge.core.models import RequestBase, UUIDModel
+from grandchallenge.core.models import FieldChangeMixin, RequestBase, UUIDModel
 from grandchallenge.core.storage import (
     get_logo_path,
     get_social_image_path,
@@ -72,6 +72,9 @@ from grandchallenge.hanging_protocols.models import (
 from grandchallenge.modalities.models import ImagingModality
 from grandchallenge.organizations.models import Organization
 from grandchallenge.publications.models import Publication
+from grandchallenge.reader_studies.emails import (
+    send_email_percent_credits_consumed_alert,
+)
 from grandchallenge.reader_studies.interactive_algorithms import (
     InteractiveAlgorithmLambdaChoices,
 )
@@ -285,7 +288,24 @@ class ReaderStudyQuerySet(models.QuerySet):
         )
 
 
+def get_default_percent_credits_consumed_warning_thresholds():
+    return [70, 90, 100]
+
+
+def _percent_credits_consumed(*, credits_consumed, max_credits):
+    # Note: a consumed value of None is equivalent to 0 consumed
+    credits_consumed = credits_consumed or 0
+
+    try:
+        return credits_consumed * 100 / max_credits
+    except ZeroDivisionError:
+        return 100
+    except TypeError:
+        return 0
+
+
 class ReaderStudy(
+    FieldChangeMixin,
     UUIDModel,
     TitleSlugDescriptionModel,
     HangingProtocolMixin,
@@ -487,6 +507,25 @@ class ReaderStudy(
         editable=False,
         help_text="The number of credits consumed by this reader study, updated periodically by a background task. Unknown (null) when no maximum number of credits is set.",
     )
+    percent_credits_consumed_warning_thresholds = models.JSONField(
+        default=get_default_percent_credits_consumed_warning_thresholds,
+        blank=True,
+        help_text="The percentages of max credits consumed at which the editors of this reader study are warned by email.",
+        validators=[
+            JSONValidator(
+                schema={
+                    "$schema": "http://json-schema.org/draft-07/schema",
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 100,
+                    },
+                    "uniqueItems": True,
+                }
+            )
+        ],
+    )
 
     objects = ReaderStudyQuerySet.as_manager()
 
@@ -535,6 +574,7 @@ class ReaderStudy(
         "structures",
         "organizations",
         "end_of_study_text_markdown",
+        "percent_credits_consumed_warning_thresholds",
     }
 
     optional_copy_fields = [
@@ -668,10 +708,43 @@ class ReaderStudy(
         super().save(*args, **kwargs)
 
         self.assign_permissions()
+
         reassign_workstation_permissions(
             groups=(self.readers_group, self.editors_group),
             workstation=self.workstation,
         )
+
+        if not adding and (
+            self.has_changed("credits_consumed")
+            or self.has_changed("max_credits")
+        ):
+            self._send_alert_if_credits_consumed_warning_threshold_exceeded()
+
+    def _send_alert_if_credits_consumed_warning_threshold_exceeded(self):
+        """Alert once for the highest threshold crossed."""
+
+        if self.max_credits is not None:  # i.e. has limited credits
+
+            percent_before = _percent_credits_consumed(
+                credits_consumed=self.initial_value("credits_consumed"),
+                max_credits=self.initial_value("max_credits"),
+            )
+            percent_after = _percent_credits_consumed(
+                credits_consumed=self.credits_consumed,
+                max_credits=self.max_credits,
+            )
+
+            crossed_thresholds = [
+                threshold
+                for threshold in self.percent_credits_consumed_warning_thresholds
+                if percent_before < threshold and percent_after >= threshold
+            ]
+
+            if crossed_thresholds:
+                send_email_percent_credits_consumed_alert(
+                    reader_study=self,
+                    percent_threshold=max(crossed_thresholds),
+                )
 
     def is_editor(self, user):
         """Checks if ``user`` is an editor for this ``ReaderStudy``."""
@@ -889,6 +962,13 @@ class ReaderStudy(
     @cached_property
     def questions_with_interactive_algorithm(self):
         return self.questions.exclude(interactive_algorithm="")
+
+    @property
+    def credits_remaining(self):
+        if self.max_credits is not None and self.credits_consumed is not None:
+            return self.max_credits - self.credits_consumed
+        else:
+            return None
 
 
 class ReaderStudyUserObjectPermission(UserObjectPermissionBase):

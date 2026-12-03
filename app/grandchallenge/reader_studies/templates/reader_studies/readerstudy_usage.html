@@ -29,14 +29,24 @@
                 <td>
                 {% if object.max_credits is None %}
                     -
+                {% elif object.credits_consumed is None %}
+                    Updating
                 {% else %}
-                    {{ object.credits_consumed|default_if_none:"Updating" }}
+                    {{ object.credits_consumed }}
                 {% endif %}
                 </td>
             </tr>
             <tr>
                 <th>Remaining</th>
-                <td>{{ credits_remaining|default_if_none:"Unlimited" }}</td>
+                <td>
+                {% if object.max_credits is None %}
+                    Unlimited
+                {% elif object.credits_consumed is None %}
+                    Updating
+                {% else %}
+                    {{ object.credits_remaining }}
+                {% endif %}
+                </td>
             </tr>
             <tr>
                 <th>Total</th>
