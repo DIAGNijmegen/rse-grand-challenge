@@ -1,4 +1,5 @@
 import subprocess
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -176,42 +177,93 @@ def _check_parquet_column_nullability(
         return []
 
 
+def _duplicate_parquet_column_names(
+    *, arrow_schema: pyarrow.Schema
+) -> list[str]:
+    """The column names that occur more than once, in order of appearance"""
+    return [
+        name
+        for name, count in Counter(arrow_schema.names).items()
+        if count > 1
+    ]
+
+
+def check_parquet_unique_column_names(
+    *, parquet_file: parquet.ParquetFile, parquet_schema: dict
+) -> list[str]:
+    duplicate_names = _duplicate_parquet_column_names(
+        arrow_schema=parquet_file.schema_arrow
+    )
+
+    if duplicate_names:
+        formatted_names = ", ".join(repr(name) for name in duplicate_names)
+        return [f"Duplicate columns: {formatted_names}."]
+    else:
+        return []
+
+
+def _check_parquet_column(
+    *,
+    parquet_file: parquet.ParquetFile,
+    column: dict,
+    fields: dict[str, pyarrow.Field],
+) -> list[str]:
+    name = column["name"]
+
+    if name in fields:
+        field = fields[name]
+
+        if field.type == PARQUET_COLUMN_TYPES[column["type"]]:
+            if column.get("nullable", True):
+                return []
+            else:
+                return _check_parquet_column_nullability(
+                    parquet_file=parquet_file, field=field
+                )
+        else:
+            return [
+                f"Column {name!r} has type "
+                f"{_parquet_type_name(arrow_type=field.type)!r}, "
+                f"expected {column['type']!r}."
+            ]
+    else:
+        return [f"Column {name!r} is missing."]
+
+
 def check_parquet_columns(
     *, parquet_file: parquet.ParquetFile, parquet_schema: dict
 ) -> list[str]:
     arrow_schema = parquet_file.schema_arrow
-    fields = {field.name: field for field in arrow_schema}
+    # Duplicated columns are ambiguous and reported by
+    # check_parquet_unique_column_names, so are not checked here
+    duplicate_names = set(
+        _duplicate_parquet_column_names(arrow_schema=arrow_schema)
+    )
+    fields = {
+        field.name: field
+        for field in arrow_schema
+        if field.name not in duplicate_names
+    }
     errors = []
 
     for column in parquet_schema["columns"]:
-        name = column["name"]
-        expected_type = PARQUET_COLUMN_TYPES[column["type"]]
-
-        if name in fields:
-            field = fields[name]
-
-            if field.type == expected_type:
-                if not column.get("nullable", True):
-                    errors.extend(
-                        _check_parquet_column_nullability(
-                            parquet_file=parquet_file, field=field
-                        )
-                    )
-            else:
-                errors.append(
-                    f"Column {name!r} has type "
-                    f"{_parquet_type_name(arrow_type=field.type)!r}, "
-                    f"expected {column['type']!r}."
+        if column["name"] not in duplicate_names:
+            errors.extend(
+                _check_parquet_column(
+                    parquet_file=parquet_file, column=column, fields=fields
                 )
-        else:
-            errors.append(f"Column {name!r} is missing.")
+            )
 
     if parquet_schema.get("strict", False):
         expected_names = {
             column["name"] for column in parquet_schema["columns"]
         }
         unexpected_names = [
-            name for name in arrow_schema.names if name not in expected_names
+            *dict.fromkeys(
+                name
+                for name in arrow_schema.names
+                if name not in expected_names
+            )
         ]
 
         if unexpected_names:
@@ -245,9 +297,10 @@ def check_parquet_row_count(
 
 
 # Each check only uses the footer metadata of the parquet file, and must never
-# read the data. To add a check, add a function here and the corresponding
-# property to PARQUET_SCHEMA_SCHEMA.
+# read the data. To add a check, add a function here, and if it is
+# configurable add the corresponding property to PARQUET_SCHEMA_SCHEMA.
 PARQUET_CHECKS: tuple[Callable[..., list[str]], ...] = (
+    check_parquet_unique_column_names,
     check_parquet_columns,
     check_parquet_row_count,
 )

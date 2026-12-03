@@ -60,6 +60,9 @@ For example:
 - ``min_rows`` / ``max_rows`` (optional): bounds on the total number of rows.
 
 All problems found in a file are reported together.
+Column names in the file must be unique, whatever the schema, as duplicated
+columns cannot be selected by name. Duplicated columns are reported but their
+type and nullability are not checked.
 
 Supported column types:
 
@@ -87,8 +90,8 @@ Checks only use the footer metadata of the file. To add one:
    ``check(*, parquet_file, parquet_schema) -> list[str]`` to
    ``grandchallenge.components.validators`` and append it to
    ``PARQUET_CHECKS``. Return a list of user facing error messages.
-2. Add the corresponding property to ``PARQUET_SCHEMA_SCHEMA`` in
-   ``grandchallenge.components.schemas``.
+2. If the check is configurable, add the corresponding property to
+   ``PARQUET_SCHEMA_SCHEMA`` in ``grandchallenge.components.schemas``.
 3. Add any cross-field checks to
    ``ComponentInterface._clean_parquet_schema_for_parquet_kind``.
 

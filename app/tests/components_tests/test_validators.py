@@ -391,3 +391,96 @@ def test_parquet_data_is_not_read(parquet_path, mocker):
             "max_rows": 10,
         },
     )
+
+
+def _write_parquet_with_columns(
+    *, path: Path, columns: list[tuple[str, pyarrow.Array]]
+) -> Path:
+    return _write_parquet(
+        path=path,
+        table=pyarrow.Table.from_arrays(
+            arrays=[array for _, array in columns],
+            names=[name for name, _ in columns],
+        ),
+    )
+
+
+@pytest.mark.parametrize("strict", (True, False))
+@pytest.mark.parametrize(
+    "columns",
+    (
+        [
+            ("id", pyarrow.array([1, 2])),
+            ("id", pyarrow.array(["a", "b"])),
+        ],
+        [
+            ("id", pyarrow.array(["a", "b"])),
+            ("id", pyarrow.array([1, 2])),
+        ],
+    ),
+)
+@pytest.mark.parametrize("expected_type", ("int64", "string"))
+def test_parquet_duplicate_column_names(
+    tmp_path, columns, strict, expected_type
+):
+    path = _write_parquet_with_columns(
+        path=tmp_path / "file.parquet", columns=columns
+    )
+
+    with pytest.raises(ValidationError) as error:
+        validate_parquet_file(
+            file=path,
+            parquet_schema={
+                "columns": [{"name": "id", "type": expected_type}],
+                "strict": strict,
+            },
+        )
+
+    # The type of an ambiguous column is not checked
+    assert error.value.messages == ["Duplicate columns: 'id'."]
+
+
+def test_parquet_duplicate_column_names_not_in_schema(tmp_path):
+    path = _write_parquet_with_columns(
+        path=tmp_path / "file.parquet",
+        columns=[
+            ("id", pyarrow.array([1, 2])),
+            ("extra", pyarrow.array([1, 2])),
+            ("extra", pyarrow.array([1, 2])),
+            ("other", pyarrow.array([1, 2])),
+            ("other", pyarrow.array([1, 2])),
+        ],
+    )
+
+    with pytest.raises(ValidationError) as error:
+        validate_parquet_file(
+            file=path,
+            parquet_schema={
+                "columns": [{"name": "id", "type": "int64"}],
+                "strict": True,
+            },
+        )
+
+    assert error.value.messages == [
+        "Duplicate columns: 'extra', 'other'.",
+        "Unexpected columns: 'extra', 'other'.",
+    ]
+
+
+def test_parquet_duplicate_column_names_not_in_schema_not_strict(tmp_path):
+    path = _write_parquet_with_columns(
+        path=tmp_path / "file.parquet",
+        columns=[
+            ("id", pyarrow.array([1, 2])),
+            ("extra", pyarrow.array([1, 2])),
+            ("extra", pyarrow.array([1, 2])),
+        ],
+    )
+
+    with pytest.raises(ValidationError) as error:
+        validate_parquet_file(
+            file=path,
+            parquet_schema={"columns": [{"name": "id", "type": "int64"}]},
+        )
+
+    assert error.value.messages == ["Duplicate columns: 'extra'."]
