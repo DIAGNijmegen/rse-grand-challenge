@@ -957,6 +957,13 @@ class ReaderStudy(
     def questions_with_interactive_algorithm(self):
         return self.questions.exclude(interactive_algorithm="")
 
+    @property
+    def credits_remaining(self):
+        if self.max_credits is not None and self.credits_consumed is not None:
+            return self.max_credits - self.credits_consumed
+        else:
+            return None
+
 
 class ReaderStudyUserObjectPermission(UserObjectPermissionBase):
     allowed_permissions = frozenset()

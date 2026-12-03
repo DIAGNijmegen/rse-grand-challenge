@@ -23,19 +23,11 @@ def send_email_percent_credits_consumed_alert(
             percent_threshold=percent_threshold,
         )
 
-    try:
-        credits_remaining = max(
-            reader_study.max_credits - reader_study.credits_consumed, 0
-        )
-    except TypeError:
-        credits_remaining = None
-
     message = render_to_string(
         "reader_studies/partials/credits_consumed_alert_email.md",
         context={
             "reader_study": reader_study,
             "percent_threshold": percent_threshold,
-            "credits_remaining": credits_remaining,
             "support_email": settings.SUPPORT_EMAIL,
         },
     )

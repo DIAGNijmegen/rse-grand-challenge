@@ -1681,9 +1681,6 @@ def test_usage_view_total_credits_matches_per_user_sum(client):
 
     rs1.refresh_from_db()
     assert per_user_total == rs1.credits_consumed
-    assert response.context["credits_remaining"] == (
-        rs1.max_credits - per_user_total
-    )
     assert len(user_usage) == 2
 
 

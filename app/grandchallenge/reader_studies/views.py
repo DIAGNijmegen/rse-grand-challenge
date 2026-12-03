@@ -596,20 +596,9 @@ class ReaderStudyUsage(
             .select_related("user_profile", "verification")
         )
 
-        if (
-            self.object.max_credits is not None
-            and self.object.credits_consumed is not None
-        ):
-            credits_remaining = (
-                self.object.max_credits - self.object.credits_consumed
-            )
-        else:
-            credits_remaining = None
-
         context.update(
             {
                 "user_usage": user_usage,
-                "credits_remaining": credits_remaining,
             }
         )
 

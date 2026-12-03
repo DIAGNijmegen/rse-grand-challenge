@@ -36,6 +36,7 @@ def test_credits_consumed_alert_emails_editors_and_managers(settings):
     manager_mail = next(m for m in mail.outbox if manager.email in m.to)
     assert "Reader study over 70% credits consumed" in manager_mail.subject
 
+    print()
     assert not any(reader.email in m.to for m in mail.outbox)
 
 

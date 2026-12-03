@@ -1346,6 +1346,27 @@ def test_reader_study_with_has_budget(
     ) == has_budget
 
 
+@pytest.mark.parametrize(
+    "max_credits, credits_consumed, expected_credits_remaining",
+    [
+        (1000, 500, 500),
+        (1000, 1000, 0),
+        (1000, 1200, -200),
+        (None, None, None),
+        (None, 500, None),
+        (1000, None, None),
+    ],
+)
+def test_reader_study_credits_remaining(
+    max_credits, credits_consumed, expected_credits_remaining
+):
+    reader_study = ReaderStudy(
+        max_credits=max_credits, credits_consumed=credits_consumed
+    )
+
+    assert reader_study.credits_remaining == expected_credits_remaining
+
+
 @pytest.mark.django_db
 def test_reader_study_save_resets_credits_consumed_without_max_credits():
     reader_study = ReaderStudyFactory(max_credits=1000, credits_consumed=500)
