@@ -758,12 +758,7 @@ class JobsList(ViewObjectPermissionListMixin, PaginatedTableListView):
 
     @cached_property
     def algorithm(self):
-        return get_object_or_404(
-            Algorithm.objects.select_related(
-                "workstation", "workstation_config"
-            ),
-            slug=self.kwargs["slug"],
-        )
+        return get_object_or_404(Algorithm, slug=self.kwargs["slug"])
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -780,6 +775,8 @@ class JobsList(ViewObjectPermissionListMixin, PaginatedTableListView):
                 "creator__user_profile",
                 "creator__verification",
                 "algorithm_image__algorithm",
+                "algorithm_image__algorithm__workstation",
+                "algorithm_image__algorithm__workstation_config",
             )
         )
 
