@@ -60,7 +60,7 @@
                     <th>Due on</th>
                     <th>Status</th>
                     <th>Total<br>amount</th>
-                    <th>Available</th>
+                    <th>Available<br>budget</th>
                 </tr>
             </thead>
             <tbody>
@@ -87,9 +87,11 @@
                         <td>{{ invoice.get_status_badge }}</td>
                         <td>{{ invoice.total_reservation_euros|euro:0 }}</td>
                         {% if not invoice.is_expired %}
-                            <td data-order="{% if invoice.percent_compute_budget_remaining is None %}-1{% else %}{{ invoice.percent_compute_budget_remaining }}{% endif %}" class="{% if invoice.percent_compute_budget_remaining <= 10 %}text-danger{% elif invoice.percent_compute_budget_remaining <= 30 %}text-warning{% elif invoice.percent_compute_budget_remaining is not None %}text-success{% endif %}">
-                                {% if invoice.percent_compute_budget_remaining is not None %} {{ invoice.percent_compute_budget_remaining }}% {% else %} - {% endif %}
-                            </td>
+                            {% with remaining=invoice.consumed_capacity_reservation_percent_remaining %}
+                                <td data-order="{% if remaining is None %}-1{% else %}{{ remaining }}{% endif %}" class="{% if remaining is None %}{% elif remaining <= 10 %}text-danger{% elif remaining <= 30 %}text-warning{% elif remaining is not None %}text-success{% endif %}">
+                                    {% if remaining is not None %}{{ remaining }}%{% else %}-{% endif %}
+                                </td>
+                            {% endwith %}
                         {% else %}
                             <td data-order="-1">
                                 <span class="badge bg-danger">Expired</span>
@@ -103,33 +105,32 @@
 
     <hr>
 
-    <h3 class="mt-3">Total Compute Budget for {{ challenge.short_name }}</h3>
+    <h3 class="mt-3">Total Budget for {{ challenge.short_name }}</h3>
 
-    {% if not challenge.active_approved_compute_cost_euro_millicents %}
+    {% if not challenge.active_authorized_capacity_reservation_euro_millicents %}
          <span class="text-muted">
-            Any compute budget consumption will be shown here.
+            Any budget consumption will be shown here.
         </span>
     {% else %}
-
 
     <dl>
         <dt>Available proportion</dt>
         <dd>
-            <span class="{% if challenge.percent_active_compute_budget_remaining <= 10 %}text-danger{% elif challenge.percent_active_compute_budget_remaining <= 30 %}text-warning{% else %}text-success{% endif %} ps-1">
-                {{ challenge.percent_active_compute_budget_remaining }}%
+            <span class="{% if challenge.active_consumed_capacity_reservation_percent_remaining <= 10 %}text-danger{% elif challenge.active_consumed_capacity_reservation_percent_remaining <= 30 %}text-warning{% else %}text-success{% endif %} ps-1">
+                {{ challenge.active_consumed_capacity_reservation_percent_remaining }}%
             </span>
         </dd>
 
         <dt>Available amount</dt>
         <dd>
-            <span class="{% if challenge.percent_active_compute_budget_remaining == 0 %}text-danger{% endif %}">
-                {{ challenge.active_available_compute_cost_euro_millicents|millicents_to_euro }}
+            <span class="{% if challenge.active_consumed_capacity_reservation_percent_remaining == 0 %}text-danger{% endif %}">
+                {{ challenge.available_capacity_reservation_euro_millicents|millicents_to_euro }}
             </span>
         </dd>
 
-        <dt>Total reserved amount</dt>
+        <dt>Initial budget</dt>
         <dd>
-            {{ challenge.active_approved_compute_cost_euro_millicents|millicents_to_euro }}
+            {{ challenge.active_authorized_capacity_reservation_euro_millicents|millicents_to_euro }}
         </dd>
     </dl>
     {% endif %}
