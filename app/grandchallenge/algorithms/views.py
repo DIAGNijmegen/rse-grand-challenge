@@ -775,6 +775,8 @@ class JobsList(ViewObjectPermissionListMixin, PaginatedTableListView):
                 "creator__user_profile",
                 "creator__verification",
                 "algorithm_image__algorithm",
+                "algorithm_image__algorithm__workstation",
+                "algorithm_image__algorithm__workstation_config",
             )
         )
 

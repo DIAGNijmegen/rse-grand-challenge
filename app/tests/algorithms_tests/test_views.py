@@ -9,6 +9,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from django.contrib.auth.models import Group
 from django.core.files.base import ContentFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django.utils.text import slugify
 from guardian.shortcuts import assign_perm, remove_perm
@@ -2711,3 +2713,50 @@ def test_algorithm_detail_shows_pending_submissions_warning(client, view_name):
         "This algorithm has pending submissions. Please note that changing the active"
         not in response.rendered_content
     )
+
+
+@pytest.mark.django_db
+def test_algorithm_jobs_list_post_workstation_queries_do_not_scale(client):
+    editor = UserFactory()
+
+    alg = AlgorithmFactory(public=True)
+    alg.add_editor(editor)
+    im = AlgorithmImageFactory(algorithm=alg)
+
+    for _ in range(5):
+        job = AlgorithmJobFactory(
+            algorithm_image=im,
+            status=Job.SUCCESS,
+            time_limit=im.algorithm.time_limit,
+        )
+        job.viewer_groups.add(alg.editors_group)
+
+    with CaptureQueriesContext(connection) as captured:
+        response = get_view_for_user(
+            viewname="algorithms:job-list",
+            reverse_kwargs={"slug": alg.slug},
+            client=client,
+            user=editor,
+            method=client.post,
+            follow=True,
+            data={
+                "length": 10,
+                "draw": 1,
+                "order[0][dir]": JobsList.default_sort_order,
+                "order[0][column]": JobsList.default_sort_column,
+            },
+            **{"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"},
+        )
+
+    assert response.status_code == 200
+    assert len(response.json()["data"]) == 5
+
+    sqls = [query["sql"] for query in captured.captured_queries]
+
+    for table in (
+        "workstations_workstation",
+        "workstation_configs_workstationconfig",
+    ):
+        assert (
+            len([sql for sql in sqls if f'FROM "{table}"' in sql]) <= 1
+        ), f"{table} is queried once per job"
