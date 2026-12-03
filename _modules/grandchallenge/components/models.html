@@ -41,6 +41,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">StrEnum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">json</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONDecodeError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -85,7 +86,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.components.backends.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CIVNotEditableException</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.components.parquet</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PARQUET_COLUMN_TYPES</span><span class="p">,</span>
+    <span class="n">validate_parquet_file</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.components.schemas</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PARQUET_SCHEMA_SCHEMA</span><span class="p">,</span>
     <span class="n">GPUTypeChoices</span><span class="p">,</span>
     <span class="n">generate_component_json_schema</span><span class="p">,</span>
 <span class="p">)</span>
@@ -214,6 +220,7 @@
     <span class="n">MP4</span> <span class="o">=</span> <span class="s2">"MP4"</span><span class="p">,</span> <span class="n">_</span><span class="p">(</span><span class="s2">"MP4 file"</span><span class="p">)</span>
     <span class="n">NEWICK</span> <span class="o">=</span> <span class="s2">"NEWCK"</span><span class="p">,</span> <span class="n">_</span><span class="p">(</span><span class="s2">"Newick tree-format file"</span><span class="p">)</span>
     <span class="n">BIOM</span> <span class="o">=</span> <span class="s2">"BIOM"</span><span class="p">,</span> <span class="n">_</span><span class="p">(</span><span class="s2">"BIOM format"</span><span class="p">)</span>
+    <span class="n">PARQUET</span> <span class="o">=</span> <span class="s2">"PARQUET"</span><span class="p">,</span> <span class="n">_</span><span class="p">(</span><span class="s2">"Parquet file"</span><span class="p">)</span>
 
     <span class="c1"># Legacy support</span>
     <span class="n">CSV</span> <span class="o">=</span> <span class="s2">"CSV"</span><span class="p">,</span> <span class="n">_</span><span class="p">(</span><span class="s2">"CSV file"</span><span class="p">)</span>
@@ -236,7 +243,7 @@
 <span class="w">    </span><span class="sa">r</span><span class="sd">"""Interface kind sets.</span>
 
 <span class="sd">    .. exec_code::</span>
-<span class="sd">        :hide_code:</span>
+<span class="sd">        :hide:</span>
 
 <span class="sd">        import json</span>
 <span class="sd">        import os</span>
@@ -322,6 +329,7 @@
         <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MP4</span><span class="p">,</span>
         <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">,</span>
         <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">,</span>
     <span class="p">}</span>
 
     <span class="c1"># Interfaces that can only be displayed in isolation.</span>
@@ -340,6 +348,7 @@
         <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">OBJ</span><span class="p">,</span>
         <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">,</span>
         <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">,</span>
     <span class="p">}</span>
 
     <span class="n">panimg</span> <span class="o">=</span> <span class="p">{</span>
@@ -466,9 +475,23 @@
         <span class="p">),</span>
         <span class="n">validators</span><span class="o">=</span><span class="p">[</span><span class="n">JSONSchemaValidator</span><span class="p">()],</span>
     <span class="p">)</span>
+    <span class="n">parquet_schema</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">JSONField</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span>
+        <span class="n">blank</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">help_text</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"The schema that Parquet files for this interface must satisfy. "</span>
+            <span class="s2">"Required for Parquet interfaces. Only the file metadata is "</span>
+            <span class="s1">'checked. Example: {"columns": [{"name": "id", "type": "int64", '</span>
+            <span class="s1">'"nullable": false}], "strict": true, "min_rows": 1, '</span>
+            <span class="s1">'"max_rows": 1000}. '</span>
+            <span class="s1">'"strict" disallows columns other than those listed. '</span>
+            <span class="sa">f</span><span class="s2">"Supported column types: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PARQUET_COLUMN_TYPES</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">),</span>
+        <span class="n">validators</span><span class="o">=</span><span class="p">[</span><span class="n">JSONValidator</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">PARQUET_SCHEMA_SCHEMA</span><span class="p">)],</span>
+    <span class="p">)</span>
     <span class="n">kind</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span>
         <span class="n">blank</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-        <span class="n">max_length</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+        <span class="n">max_length</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
         <span class="n">choices</span><span class="o">=</span><span class="n">Kind</span><span class="o">.</span><span class="n">choices</span><span class="p">,</span>
         <span class="n">help_text</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"What is the type of this interface? Used to validate interface "</span>
@@ -616,6 +639,11 @@
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown kind </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">create_instance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fileobj</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">fileobj</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_file_content_validator</span><span class="p">:</span>
+            <span class="c1"># Validate before creating the CIV so that invalid files</span>
+            <span class="c1"># do not leave an orphaned CIV behind</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_fileobj_content</span><span class="p">(</span><span class="n">fileobj</span><span class="o">=</span><span class="n">fileobj</span><span class="p">)</span>
+
         <span class="n">civ</span> <span class="o">=</span> <span class="n">ComponentInterfaceValue</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">interface</span><span class="o">=</span><span class="bp">self</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">image</span><span class="p">:</span>
@@ -636,11 +664,55 @@
 
         <span class="k">return</span> <span class="n">civ</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_file_content_validator</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">{</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">,</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">,</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">,</span>
+        <span class="p">}</span>
+
+<div class="viewcode-block" id="ComponentInterface.validate_file_content">
+<a class="viewcode-back" href="../../../components.html#grandchallenge.components.models.ComponentInterface.validate_file_content">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_file_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">file</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Validates the content of a file for this interface"""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span>
+                <span class="n">validate_newick_tree_format</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span>
+                <span class="n">validate_biom_format</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span>
+                <span class="n">validate_parquet_file</span><span class="p">(</span>
+                    <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">,</span> <span class="n">parquet_schema</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"No file content validator for kind </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">MemoryError</span><span class="p">,</span> <span class="n">SoftTimeLimitExceeded</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s2">"The file was too large to process, "</span>
+                <span class="s2">"please try again with a smaller file"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_fileobj_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fileobj</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">fileobj</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+        <span class="k">with</span> <span class="n">NamedTemporaryFile</span><span class="p">()</span> <span class="k">as</span> <span class="n">temp_file</span><span class="p">:</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">copyfileobj</span><span class="p">(</span><span class="n">fileobj</span><span class="p">,</span> <span class="n">temp_file</span><span class="p">)</span>
+            <span class="n">temp_file</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">validate_file_content</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">temp_file</span><span class="o">.</span><span class="n">name</span><span class="p">))</span>
+
+        <span class="n">fileobj</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
 <div class="viewcode-block" id="ComponentInterface.clean">
 <a class="viewcode-back" href="../../../components.html#grandchallenge.components.models.ComponentInterface.clean">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">clean</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">clean</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clean_overlay_segments</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_clean_parquet_schema</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_clean_fields_immutable_with_values</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clean_store_in_database</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clean_relative_path</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clean_example_value</span><span class="p">()</span>
@@ -672,7 +744,7 @@
             <span class="p">)</span>
 
         <span class="k">if</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">pk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">adding</span>
             <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_changed</span><span class="p">(</span><span class="s2">"overlay_segments"</span><span class="p">)</span>
             <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_overlay_segments_preserved</span>
             <span class="ow">and</span> <span class="p">(</span>
@@ -683,6 +755,72 @@
             <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
                 <span class="s2">"Overlay segments cannot be changed, as values or questions "</span>
                 <span class="s2">"for this ComponentInterface exist."</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_clean_parquet_schema</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_clean_parquet_schema_for_parquet_kind</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s2">"A parquet schema should only be set for Parquet interfaces"</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_clean_parquet_schema_for_parquet_kind</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s2">"A parquet schema must be set for Parquet interfaces"</span>
+            <span class="p">)</span>
+
+        <span class="c1"># clean() runs even if the field validators failed, so ensure that</span>
+        <span class="c1"># the structure is valid before running the cross-field checks</span>
+        <span class="n">JSONValidator</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">PARQUET_SCHEMA_SCHEMA</span><span class="p">)(</span><span class="n">value</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span><span class="p">)</span>
+
+        <span class="n">column_names</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">column</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span><span class="p">[</span><span class="s2">"columns"</span><span class="p">]</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">column_names</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">column_names</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s2">"The column names in the parquet schema must be unique"</span>
+            <span class="p">)</span>
+
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="s2">"min_rows"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span>
+            <span class="ow">and</span> <span class="s2">"max_rows"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span><span class="p">[</span><span class="s2">"min_rows"</span><span class="p">]</span>
+            <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">parquet_schema</span><span class="p">[</span><span class="s2">"max_rows"</span><span class="p">]</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s2">"min_rows must not be greater than max_rows in the "</span>
+                <span class="s2">"parquet schema"</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_clean_fields_immutable_with_values</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Prevent changes that could invalidate existing values"""</span>
+        <span class="n">changed_fields</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">field</span>
+            <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="s2">"kind"</span><span class="p">,</span>
+                <span class="s2">"schema"</span><span class="p">,</span>
+                <span class="s2">"store_in_database"</span><span class="p">,</span>
+                <span class="s2">"parquet_schema"</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_changed</span><span class="p">(</span><span class="n">field</span><span class="p">)</span>
+        <span class="p">]</span>
+
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">adding</span>
+            <span class="ow">and</span> <span class="n">changed_fields</span>
+            <span class="ow">and</span> <span class="n">ComponentInterfaceValue</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">interface</span><span class="o">=</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="n">field</span><span class="p">:</span> <span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_meta</span><span class="o">.</span><span class="n">get_field</span><span class="p">(</span><span class="n">field</span><span class="p">)</span><span class="o">.</span><span class="n">verbose_name</span><span class="si">}</span><span class="s2"> "</span>
+                        <span class="s2">"cannot be changed, as values for this "</span>
+                        <span class="s2">"ComponentInterface exist."</span>
+                    <span class="p">)</span>
+                    <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">changed_fields</span>
+                <span class="p">}</span>
             <span class="p">)</span>
 
     <span class="nd">@property</span>
@@ -725,7 +863,7 @@
                     <span class="s2">"Relative path should not start with images/"</span>
                 <span class="p">)</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_changed</span><span class="p">(</span><span class="s2">"relative_path"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="o">.</span><span class="n">adding</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_changed</span><span class="p">(</span><span class="s2">"relative_path"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span><span class="s2">"The relative path cannot be changed"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_clean_store_in_database</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -814,7 +952,13 @@
         <span class="p">)</span>
 
     <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
-        <span class="n">ordering</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"pk"</span><span class="p">,)</span></div>
+        <span class="n">ordering</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"pk"</span><span class="p">,)</span>
+        <span class="n">constraints</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">models</span><span class="o">.</span><span class="n">CheckConstraint</span><span class="p">(</span>
+                <span class="n">condition</span><span class="o">=</span><span class="n">models</span><span class="o">.</span><span class="n">Q</span><span class="p">(</span><span class="n">kind__in</span><span class="o">=</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">values</span><span class="p">),</span>
+                <span class="n">name</span><span class="o">=</span><span class="s2">"componentinterface_kind_valid"</span><span class="p">,</span>
+            <span class="p">),</span>
+        <span class="p">]</span></div>
 
 
 
@@ -1336,6 +1480,14 @@
         <span class="c1"># File extension</span>
         <span class="s2">".biom"</span><span class="p">,</span>
     <span class="p">),</span>
+    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span> <span class="p">(</span>
+        <span class="c1"># MIME types</span>
+        <span class="s2">"application/vnd.apache.parquet"</span><span class="p">,</span>
+        <span class="s2">"application/x-parquet"</span><span class="p">,</span>
+        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+        <span class="c1"># File extension</span>
+        <span class="s2">".parquet"</span><span class="p">,</span>
+    <span class="p">),</span>
     <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">OBJ</span><span class="p">:</span> <span class="p">(</span>
         <span class="s2">"text/plain"</span><span class="p">,</span>
         <span class="s2">"application/octet-stream"</span><span class="p">,</span>
@@ -1361,6 +1513,7 @@
     <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MP4</span><span class="p">:</span> <span class="s2">".mp4"</span><span class="p">,</span>
     <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span> <span class="s2">".newick"</span><span class="p">,</span>
     <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span> <span class="s2">".biom"</span><span class="p">,</span>
+    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span> <span class="s2">".parquet"</span><span class="p">,</span>
     <span class="o">**</span><span class="p">{</span><span class="n">kind</span><span class="p">:</span> <span class="s2">".json"</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">InterfaceKinds</span><span class="o">.</span><span class="n">json</span><span class="p">},</span>
 <span class="p">}</span>
 
@@ -1375,6 +1528,49 @@
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">pk_as_padded_hex</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">pk_as_padded_hex</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">pk</span><span class="si">}</span><span class="s2">/"</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">get_valid_filename</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
     <span class="p">)</span>
+
+
+<span class="c1"># The file types allowed for ComponentInterfaceValue.file. These are checked</span>
+<span class="c1"># against the files themselves for outputs and against the user upload</span>
+<span class="c1"># before it is copied to the file field.</span>
+<span class="n">CIV_FILE_EXTENSION_VALIDATOR</span> <span class="o">=</span> <span class="n">ExtensionValidator</span><span class="p">(</span>
+    <span class="n">allowed_extensions</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">".json"</span><span class="p">,</span>
+        <span class="s2">".zip"</span><span class="p">,</span>
+        <span class="s2">".csv"</span><span class="p">,</span>
+        <span class="s2">".png"</span><span class="p">,</span>
+        <span class="s2">".jpg"</span><span class="p">,</span>
+        <span class="s2">".jpeg"</span><span class="p">,</span>
+        <span class="s2">".pdf"</span><span class="p">,</span>
+        <span class="s2">".sqreg"</span><span class="p">,</span>
+        <span class="s2">".obj"</span><span class="p">,</span>
+        <span class="s2">".mp4"</span><span class="p">,</span>
+        <span class="s2">".newick"</span><span class="p">,</span>
+        <span class="s2">".nwk"</span><span class="p">,</span>
+        <span class="s2">".tree"</span><span class="p">,</span>
+        <span class="s2">".biom"</span><span class="p">,</span>
+        <span class="s2">".parquet"</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="n">CIV_FILE_MIMETYPE_VALIDATOR</span> <span class="o">=</span> <span class="n">MimeTypeValidator</span><span class="p">(</span>
+    <span class="n">allowed_types</span><span class="o">=</span><span class="p">(</span>
+        <span class="s2">"application/json"</span><span class="p">,</span>
+        <span class="s2">"application/zip"</span><span class="p">,</span>
+        <span class="s2">"text/plain"</span><span class="p">,</span>
+        <span class="s2">"application/csv"</span><span class="p">,</span>
+        <span class="s2">"text/csv"</span><span class="p">,</span>
+        <span class="s2">"application/pdf"</span><span class="p">,</span>
+        <span class="s2">"image/png"</span><span class="p">,</span>
+        <span class="s2">"image/jpeg"</span><span class="p">,</span>
+        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+        <span class="s2">"application/x-sqlite3"</span><span class="p">,</span>
+        <span class="s2">"application/vnd.sqlite3"</span><span class="p">,</span>
+        <span class="s2">"video/mp4"</span><span class="p">,</span>
+        <span class="s2">"application/x-hdf5"</span><span class="p">,</span>
+        <span class="s2">"application/vnd.apache.parquet"</span><span class="p">,</span>
+        <span class="s2">"application/x-parquet"</span><span class="p">,</span>
+    <span class="p">)</span>
+<span class="p">)</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ComponentInterfaceValueManager</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">Manager</span><span class="p">):</span>
@@ -1402,38 +1598,8 @@
         <span class="n">upload_to</span><span class="o">=</span><span class="n">component_interface_value_path</span><span class="p">,</span>
         <span class="n">storage</span><span class="o">=</span><span class="n">protected_s3_storage</span><span class="p">,</span>
         <span class="n">validators</span><span class="o">=</span><span class="p">[</span>
-            <span class="n">ExtensionValidator</span><span class="p">(</span>
-                <span class="n">allowed_extensions</span><span class="o">=</span><span class="p">(</span>
-                    <span class="s2">".json"</span><span class="p">,</span>
-                    <span class="s2">".zip"</span><span class="p">,</span>
-                    <span class="s2">".csv"</span><span class="p">,</span>
-                    <span class="s2">".png"</span><span class="p">,</span>
-                    <span class="s2">".jpg"</span><span class="p">,</span>
-                    <span class="s2">".jpeg"</span><span class="p">,</span>
-                    <span class="s2">".pdf"</span><span class="p">,</span>
-                    <span class="s2">".sqreg"</span><span class="p">,</span>
-                    <span class="s2">".obj"</span><span class="p">,</span>
-                    <span class="s2">".mp4"</span><span class="p">,</span>
-                    <span class="s2">".newick"</span><span class="p">,</span>
-                    <span class="s2">".biom"</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="p">),</span>
-            <span class="n">MimeTypeValidator</span><span class="p">(</span>
-                <span class="n">allowed_types</span><span class="o">=</span><span class="p">(</span>
-                    <span class="s2">"application/json"</span><span class="p">,</span>
-                    <span class="s2">"application/zip"</span><span class="p">,</span>
-                    <span class="s2">"text/plain"</span><span class="p">,</span>
-                    <span class="s2">"application/csv"</span><span class="p">,</span>
-                    <span class="s2">"text/csv"</span><span class="p">,</span>
-                    <span class="s2">"application/pdf"</span><span class="p">,</span>
-                    <span class="s2">"image/png"</span><span class="p">,</span>
-                    <span class="s2">"image/jpeg"</span><span class="p">,</span>
-                    <span class="s2">"application/octet-stream"</span><span class="p">,</span>
-                    <span class="s2">"application/x-sqlite3"</span><span class="p">,</span>
-                    <span class="s2">"application/vnd.sqlite3"</span><span class="p">,</span>
-                    <span class="s2">"video/mp4"</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="p">),</span>
+            <span class="n">CIV_FILE_EXTENSION_VALIDATOR</span><span class="p">,</span>
+            <span class="n">CIV_FILE_MIMETYPE_VALIDATOR</span><span class="p">,</span>
         <span class="p">],</span>
         <span class="n">max_length</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span>
     <span class="p">)</span>
@@ -1615,6 +1781,15 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_user_upload</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_upload</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">user_upload</span><span class="o">.</span><span class="n">is_completed</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span><span class="s2">"User upload is not completed."</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">super_kind</span> <span class="o">==</span> <span class="n">InterfaceSuperKindChoices</span><span class="o">.</span><span class="n">FILE</span><span class="p">:</span>
+            <span class="c1"># The upload is copied to self.file without running the field</span>
+            <span class="c1"># validators, so check the upload against them here</span>
+            <span class="n">CIV_FILE_EXTENSION_VALIDATOR</span><span class="o">.</span><span class="n">validate_filename</span><span class="p">(</span>
+                <span class="n">filename</span><span class="o">=</span><span class="n">user_upload</span><span class="o">.</span><span class="n">filename</span>
+            <span class="p">)</span>
+            <span class="n">CIV_FILE_MIMETYPE_VALIDATOR</span><span class="o">.</span><span class="n">validate_mimetype</span><span class="p">(</span>
+                <span class="n">mimetype</span><span class="o">=</span><span class="n">user_upload</span><span class="o">.</span><span class="n">mimetype</span>
+            <span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">is_json_kind</span><span class="p">:</span>
                 <span class="k">try</span><span class="p">:</span>
@@ -1624,14 +1799,13 @@
                         <span class="sa">f</span><span class="s2">"The file is not valid JSON. </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span>
                     <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">validate_against_schema</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">has_file_content_validator</span><span class="p">:</span>
                 <span class="k">with</span> <span class="n">NamedTemporaryFile</span><span class="p">()</span> <span class="k">as</span> <span class="n">temp_file</span><span class="p">:</span>
                     <span class="n">user_upload</span><span class="o">.</span><span class="n">download_fileobj</span><span class="p">(</span><span class="n">temp_file</span><span class="p">)</span>
-                    <span class="n">validate_newick_tree_format</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">temp_file</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span>
-                <span class="k">with</span> <span class="n">NamedTemporaryFile</span><span class="p">()</span> <span class="k">as</span> <span class="n">temp_file</span><span class="p">:</span>
-                    <span class="n">user_upload</span><span class="o">.</span><span class="n">download_fileobj</span><span class="p">(</span><span class="n">temp_file</span><span class="p">)</span>
-                    <span class="n">validate_biom_format</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">temp_file</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                    <span class="n">temp_file</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">interface</span><span class="o">.</span><span class="n">validate_file_content</span><span class="p">(</span>
+                        <span class="n">file</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">temp_file</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                    <span class="p">)</span>
         <span class="k">except</span> <span class="ne">UnicodeDecodeError</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span><span class="s2">"The file could not be decoded"</span><span class="p">)</span>
         <span class="k">except</span> <span class="p">(</span>

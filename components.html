@@ -112,7 +112,7 @@ non-SQL backends), respectively. Normally, they should not be set.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="grandchallenge.components.models.ComponentInterface">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">grandchallenge.components.models.</span></span><span class="sig-name descname"><span class="pre">ComponentInterface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_segments</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">look_up_table</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slug</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default_value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relative_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_in_database</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/grandchallenge/components/models.html#ComponentInterface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#grandchallenge.components.models.ComponentInterface" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">grandchallenge.components.models.</span></span><span class="sig-name descname"><span class="pre">ComponentInterface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlay_segments</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">look_up_table</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slug</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default_value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parquet_schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relative_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_in_database</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/grandchallenge/components/models.html#ComponentInterface"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#grandchallenge.components.models.ComponentInterface" title="Link to this definition">¶</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -123,6 +123,7 @@ non-SQL backends), respectively. Normally, they should not be set.</p>
 <li><p><strong>description</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.TextField" title="(in Django v6.1)"><em>TextField</em></a>) – Description. Description of this input/output field.</p></li>
 <li><p><strong>default_value</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.JSONField" title="(in Django v6.1)"><em>JSONField</em></a>) – Default value. Default value for this field, only valid for inputs.</p></li>
 <li><p><strong>schema</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.JSONField" title="(in Django v6.1)"><em>JSONField</em></a>) – Schema. Additional JSON schema that the values for this interface must satisfy. See <a class="reference external" href="https://json-schema.org/">https://json-schema.org/</a>. Only Draft 7, 6, 4 or 3 are supported.</p></li>
+<li><p><strong>parquet_schema</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.JSONField" title="(in Django v6.1)"><em>JSONField</em></a>) – Parquet schema. The schema that Parquet files for this interface must satisfy. Required for Parquet interfaces. Only the file metadata is checked. Example: {“columns”: [{“name”: “id”, “type”: “int64”, “nullable”: false}], “strict”: true, “min_rows”: 1, “max_rows”: 1000}. “strict” disallows columns other than those listed. Supported column types: bool, int8, int16, int32, int64, uint8, uint16, uint32, uint64, float32, float64, string, large_string, binary, large_binary, date32, date64, timestamp[s], timestamp[ms], timestamp[us], timestamp[ns].</p></li>
 <li><p><strong>kind</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.CharField" title="(in Django v6.1)"><em>CharField</em></a>) – Kind. What is the type of this interface? Used to validate interface values and connections between components.</p></li>
 <li><p><strong>relative_path</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.CharField" title="(in Django v6.1)"><em>CharField</em></a>) – Relative path. The path to the entity that implements this interface relative to the input or output directory.</p></li>
 <li><p><strong>store_in_database</strong> (<a class="reference external" href="https://docs.djangoproject.com/en/stable/ref/models/fields/#django.db.models.BooleanField" title="(in Django v6.1)"><em>BooleanField</em></a>) – Store in database. Should the value be saved in a database field, only valid for outputs.</p></li>
@@ -206,6 +207,17 @@ have a special-case association with the field defined by NON_FIELD_ERRORS.</p>
 <dt class="sig sig-object py" id="grandchallenge.components.models.ComponentInterface.validate_against_schema">
 <span class="sig-name descname"><span class="pre">validate_against_schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/grandchallenge/components/models.html#ComponentInterface.validate_against_schema"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#grandchallenge.components.models.ComponentInterface.validate_against_schema" title="Link to this definition">¶</a></dt>
 <dd><p>Validates values against both default and custom schemas</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="grandchallenge.components.models.ComponentInterface.validate_file_content">
+<span class="sig-name descname"><span class="pre">validate_file_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">file</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/grandchallenge/components/models.html#ComponentInterface.validate_file_content"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#grandchallenge.components.models.ComponentInterface.validate_file_content" title="Link to this definition">¶</a></dt>
+<dd><p>Validates the content of a file for this interface</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -432,6 +444,1069 @@ non-SQL backends), respectively. Normally, they should not be set.</p>
 <dt class="sig sig-object py" id="grandchallenge.components.models.InterfaceKinds">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">grandchallenge.components.models.</span></span><span class="sig-name descname"><span class="pre">InterfaceKinds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/grandchallenge/components/models.html#InterfaceKinds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#grandchallenge.components.models.InterfaceKinds" title="Link to this definition">¶</a></dt>
 <dd><p>Interface kind sets.</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Interface kinds that are images:
+
+  - DICOM Image Set
+  - Image
+  - Heat Map
+  - Segmentation
+  - Displacement field
+
+
+Interface kinds that are files:
+
+  - SQREG file
+  - ZIP file
+  - Thumbnail png
+  - MP4 file
+  - Newick tree-format file
+  - OBJ file
+  - CSV file
+  - PDF file
+  - Parquet file
+  - Thumbnail jpg
+  - BIOM format
+
+
+Interface kinds that are json serializable:
+
+  - Multiple polygons
+  - Angle
+  - Multiple three-point angles
+  - Multiple points
+  - Multiple angles
+  - Distance measurement
+  - Anything
+  - Ellipse
+  - Multiple 2D bounding boxes
+  - 2D bounding box
+  - Multiple choice
+  - Multiple distance measurements
+  - Multiple ellipses
+  - Chart
+  - Integer
+  - Float
+  - Three-point angle
+  - String
+  - Affine transform registration
+  - Multiple lines
+  - Line
+  - Bool
+  - Choice
+  - Point
+  - Polygon
+
+
+Example JSON file contents for String:
+"Example String"
+
+Example JSON file contents for Integer:
+42
+
+Example JSON file contents for Float:
+42.0
+
+Example JSON file contents for Bool:
+true
+
+Example JSON file contents for Anything:
+{
+  "key": "value",
+  "None": null
+}
+
+Example JSON file contents for Chart (For more examples, see https://vega.github.io/vega-lite/examples/):
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "width": 300,
+  "height": 300,
+  "data": {
+    "values": [
+      {
+        "target": "Negative",
+        "prediction": "Negative",
+        "value": 198
+      },
+      {
+        "target": "Negative",
+        "prediction": "Positive",
+        "value": 9
+      },
+      {
+        "target": "Positive",
+        "prediction": "Negative",
+        "value": 159
+      },
+      {
+        "target": "Positive",
+        "prediction": "Positive",
+        "value": 376
+      }
+    ],
+    "format": {
+      "type": "json"
+    }
+  },
+  "layer": [
+    {
+      "mark": "rect",
+      "encoding": {
+        "y": {
+          "field": "target",
+          "type": "ordinal"
+        },
+        "x": {
+          "field": "prediction",
+          "type": "ordinal"
+        },
+        "color": {
+          "field": "value",
+          "type": "quantitative",
+          "title": "Count of Records",
+          "legend": {
+            "direction": "vertical",
+            "gradientLength": 300
+          }
+        }
+      }
+    },
+    {
+      "mark": "text",
+      "encoding": {
+        "y": {
+          "field": "target",
+          "type": "ordinal"
+        },
+        "x": {
+          "field": "prediction",
+          "type": "ordinal"
+        },
+        "text": {
+          "field": "value",
+          "type": "quantitative"
+        },
+        "color": {
+          "condition": {
+            "test": "datum['value'] &lt; 40",
+            "value": "black"
+          },
+          "value": "white"
+        }
+      }
+    }
+  ],
+  "config": {
+    "axis": {
+      "grid": true,
+      "tickBand": "extent"
+    }
+  }
+}
+
+Example JSON file contents for 2D bounding box (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Region of interest",
+  "type": "2D bounding box",
+  "corners": [
+    [
+      130.8,
+      148.8,
+      0.5
+    ],
+    [
+      69.7,
+      148.8,
+      0.5
+    ],
+    [
+      69.7,
+      73.1,
+      0.5
+    ],
+    [
+      130.8,
+      73.1,
+      0.5
+    ]
+  ],
+  "probability": 0.95,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple 2D bounding boxes (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Regions of interest",
+  "type": "Multiple 2D bounding boxes",
+  "boxes": [
+    {
+      "name": "ROI 1",
+      "corners": [
+        [
+          92.6,
+          136.0,
+          0.5
+        ],
+        [
+          54.8,
+          136.0,
+          0.5
+        ],
+        [
+          54.8,
+          95.5,
+          0.5
+        ],
+        [
+          92.6,
+          95.5,
+          0.5
+        ]
+      ],
+      "probability": 0.95
+    },
+    {
+      "name": "ROI 2",
+      "corners": [
+        [
+          92.6,
+          136.0,
+          0.5
+        ],
+        [
+          54.8,
+          136.0,
+          0.5
+        ],
+        [
+          54.8,
+          95.5,
+          0.5
+        ],
+        [
+          92.6,
+          95.5,
+          0.5
+        ]
+      ],
+      "probability": 0.92,
+      "time_index": 0
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Distance measurement (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Distance between areas",
+  "type": "Distance measurement",
+  "start": [
+    59.8,
+    78.8,
+    0.5
+  ],
+  "end": [
+    69.4,
+    143.8,
+    0.5
+  ],
+  "probability": 0.92,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple distance measurements (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Distances between areas",
+  "type": "Multiple distance measurements",
+  "lines": [
+    {
+      "name": "Distance 1",
+      "start": [
+        49.7,
+        103.3,
+        0.5
+      ],
+      "end": [
+        55.1,
+        139.3,
+        0.5
+      ],
+      "probability": 0.92,
+      "time_index": 0
+    },
+    {
+      "name": "Distance 2",
+      "start": [
+        49.7,
+        103.3,
+        0.5
+      ],
+      "end": [
+        55.1,
+        139.3,
+        0.5
+      ],
+      "probability": 0.92,
+      "time_index": 1
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Point (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Point of interest",
+  "type": "Point",
+  "point": [
+    152.1,
+    111.0,
+    0.5
+  ],
+  "probability": 0.92,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple points (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Points of interest",
+  "type": "Multiple points",
+  "points": [
+    {
+      "name": "Point 1",
+      "point": [
+        96.0,
+        79.8,
+        0.5
+      ],
+      "probability": 0.92,
+      "time_index": 0
+    },
+    {
+      "name": "Point 2",
+      "point": [
+        130.1,
+        115.5,
+        0.5
+      ],
+      "probability": 0.92,
+      "time_index": 3
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Polygon (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Area of interest",
+  "type": "Polygon",
+  "seed_point": [
+    76.4,
+    124.0,
+    0.5
+  ],
+  "path_points": [
+    [
+      76.41,
+      124.01,
+      0.5
+    ],
+    [
+      76.41,
+      124.05,
+      0.5
+    ],
+    [
+      76.42,
+      124.08,
+      0.5
+    ]
+  ],
+  "sub_type": "brush",
+  "groups": [],
+  "probability": 0.92,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple polygons (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Areas of interest",
+  "type": "Multiple polygons",
+  "polygons": [
+    {
+      "name": "Area 1",
+      "seed_point": [
+        55.82,
+        90.46,
+        0.5
+      ],
+      "path_points": [
+        [
+          55.82,
+          90.46,
+          0.5
+        ],
+        [
+          55.93,
+          90.88,
+          0.5
+        ],
+        [
+          56.24,
+          91.19,
+          0.5
+        ],
+        [
+          56.66,
+          91.3,
+          0.5
+        ]
+      ],
+      "sub_type": "brush",
+      "groups": [
+        "manual"
+      ],
+      "probability": 0.67
+    },
+    {
+      "name": "Area 2",
+      "seed_point": [
+        90.22,
+        96.06,
+        0.5
+      ],
+      "path_points": [
+        [
+          90.22,
+          96.06,
+          0.5
+        ],
+        [
+          90.33,
+          96.48,
+          0.5
+        ],
+        [
+          90.64,
+          96.79,
+          0.5
+        ]
+      ],
+      "sub_type": "brush",
+      "groups": [],
+      "probability": 0.92,
+      "time_index": 0
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Line (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some annotation",
+  "type": "Line",
+  "seed_points": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      1,
+      2,
+      3
+    ]
+  ],
+  "path_point_lists": [
+    [
+      [
+        5,
+        6,
+        7
+      ],
+      [
+        8,
+        9,
+        10
+      ],
+      [
+        1,
+        0,
+        10
+      ],
+      [
+        2,
+        4,
+        2
+      ]
+    ],
+    [
+      [
+        5,
+        6,
+        7
+      ],
+      [
+        8,
+        9,
+        10
+      ],
+      [
+        1,
+        0,
+        10
+      ],
+      [
+        2,
+        4,
+        2
+      ]
+    ]
+  ],
+  "probability": 0.92,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple lines (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some annotations",
+  "type": "Multiple lines",
+  "lines": [
+    {
+      "name": "Annotation 1",
+      "seed_points": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "path_point_lists": [
+        [
+          [
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10
+          ],
+          [
+            1,
+            0,
+            10
+          ],
+          [
+            2,
+            4,
+            2
+          ]
+        ],
+        [
+          [
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10
+          ],
+          [
+            1,
+            0,
+            10
+          ],
+          [
+            2,
+            4,
+            2
+          ]
+        ]
+      ],
+      "probability": 0.78
+    },
+    {
+      "name": "Annotation 2",
+      "seed_points": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "path_point_lists": [
+        [
+          [
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10
+          ],
+          [
+            1,
+            0,
+            10
+          ],
+          [
+            2,
+            4,
+            2
+          ]
+        ],
+        [
+          [
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10
+          ],
+          [
+            1,
+            0,
+            10
+          ],
+          [
+            2,
+            4,
+            2
+          ]
+        ]
+      ],
+      "probability": 0.92,
+      "time_index": 0
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Angle (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some angle",
+  "type": "Angle",
+  "lines": [
+    [
+      [
+        180,
+        10,
+        0.5
+      ],
+      [
+        190,
+        10,
+        0.5
+      ]
+    ],
+    [
+      [
+        180,
+        25,
+        0.5
+      ],
+      [
+        190,
+        15,
+        0.5
+      ]
+    ]
+  ],
+  "probability": 0.92,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple angles (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some angles",
+  "type": "Multiple angles",
+  "angles": [
+    {
+      "name": "First angle",
+      "lines": [
+        [
+          [
+            110,
+            135,
+            0.5
+          ],
+          [
+            60,
+            165,
+            0.5
+          ]
+        ],
+        [
+          [
+            70,
+            25,
+            0.5
+          ],
+          [
+            85,
+            65,
+            0.5
+          ]
+        ]
+      ],
+      "probability": 0.82,
+      "time_index": 0
+    },
+    {
+      "name": "Second angle",
+      "lines": [
+        [
+          [
+            130,
+            210,
+            0.5
+          ],
+          [
+            160,
+            130,
+            0.5
+          ]
+        ],
+        [
+          [
+            140,
+            40,
+            0.5
+          ],
+          [
+            180,
+            75,
+            0.5
+          ]
+        ]
+      ],
+      "probability": 0.52,
+      "time_index": 1
+    },
+    {
+      "name": "Third angle",
+      "lines": [
+        [
+          [
+            20,
+            30,
+            0.5
+          ],
+          [
+            20,
+            100,
+            0.5
+          ]
+        ],
+        [
+          [
+            180,
+            200,
+            0.5
+          ],
+          [
+            210,
+            200,
+            0.5
+          ]
+        ]
+      ],
+      "probability": 0.98,
+      "time_index": 4
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Ellipse (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some ellipse",
+  "type": "Ellipse",
+  "major_axis": [
+    [
+      -10,
+      606,
+      0.5
+    ],
+    [
+      39,
+      559,
+      0.5
+    ]
+  ],
+  "minor_axis": [
+    [
+      2,
+      570,
+      0.5
+    ],
+    [
+      26,
+      595,
+      0.5
+    ]
+  ],
+  "probability": 0.92,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple ellipses (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some ellipse",
+  "type": "Multiple ellipses",
+  "ellipses": [
+    {
+      "major_axis": [
+        [
+          -44,
+          535,
+          0.5
+        ],
+        [
+          -112,
+          494,
+          0.5
+        ]
+      ],
+      "minor_axis": [
+        [
+          -88,
+          532,
+          0.5
+        ],
+        [
+          -68,
+          497,
+          0.5
+        ]
+      ],
+      "probability": 0.69,
+      "time_index": 2
+    },
+    {
+      "major_axis": [
+        [
+          -17,
+          459,
+          0.5
+        ],
+        [
+          -94,
+          436,
+          0.5
+        ]
+      ],
+      "minor_axis": [
+        [
+          -61,
+          467,
+          0.5
+        ],
+        [
+          -50,
+          428,
+          0.5
+        ]
+      ],
+      "probability": 0.92,
+      "time_index": 0
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Three-point angle (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Some 3-point angle",
+  "type": "Three-point angle",
+  "angle": [
+    [
+      177,
+      493,
+      0.5
+    ],
+    [
+      22,
+      489,
+      0.5
+    ],
+    [
+      112,
+      353,
+      0.5
+    ]
+  ],
+  "probability": 0.003,
+  "time_index": 0,
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Multiple three-point angles (Optional fields: "name", "probability", and "time_index"):
+{
+  "name": "Multiple 3-point angles",
+  "type": "Multiple three-point angles",
+  "angles": [
+    {
+      "name": "first",
+      "angle": [
+        [
+          300,
+          237,
+          0.5
+        ],
+        [
+          263,
+          282,
+          0.5
+        ],
+        [
+          334,
+          281,
+          0.5
+        ]
+      ],
+      "probability": 0.92,
+      "time_index": 0
+    },
+    {
+      "name": "second",
+      "angle": [
+        [
+          413,
+          237,
+          0.5
+        ],
+        [
+          35,
+          160,
+          0.5
+        ],
+        [
+          367,
+          293,
+          0.5
+        ]
+      ],
+      "probability": 0.69
+    }
+  ],
+  "version": {
+    "major": 1,
+    "minor": 0
+  }
+}
+
+Example JSON file contents for Affine transform registration:
+{
+  "3d_affine_transform": [
+    [
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ]
+}
+
+Example JSON file contents for Choice:
+"Choice 1"
+
+Example JSON file contents for Multiple choice:
+[
+  "Choice 1",
+  "Choice 2"
+]
+
+Found credentials in environment variables.
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py class">
@@ -513,6 +1588,102 @@ non-SQL backends), respectively. Normally, they should not be set.</p>
 
 </dd></dl>
 
+<section id="file-validation">
+<h2>File validation<a class="headerlink" href="#file-validation" title="Link to this heading">¶</a></h2>
+<p>Files for file interfaces must have an allowed extension and file type
+(detected from their content with libmagic).
+This is checked for the outputs of algorithm and evaluation jobs and for user
+uploads, before the upload is copied to the value.
+The allowed types are defined in <code class="docutils literal notranslate"><span class="pre">CIV_FILE_EXTENSION_VALIDATOR</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CIV_FILE_MIMETYPE_VALIDATOR</span></code> in <code class="docutils literal notranslate"><span class="pre">grandchallenge.components.models</span></code>.</p>
+<p>Files for interfaces of kind NEWICK, BIOM and Parquet also have their content
+validated (see <code class="docutils literal notranslate"><span class="pre">ComponentInterface.validate_file_content</span></code>).
+This happens both for user uploads and for the outputs of algorithm and
+evaluation jobs (including batch jobs).
+An invalid output fails the job with a message describing the problem.</p>
+<p>Once values exist for an interface its <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">schema</span></code>,
+<code class="docutils literal notranslate"><span class="pre">store_in_database</span></code> and <code class="docutils literal notranslate"><span class="pre">parquet_schema</span></code> cannot be changed, as this could
+invalidate the existing values. Create a new interface instead.</p>
+</section>
+<section id="parquet-interfaces">
+<h2>Parquet interfaces<a class="headerlink" href="#parquet-interfaces" title="Link to this heading">¶</a></h2>
+<p>A Parquet interface must define a <code class="docutils literal notranslate"><span class="pre">parquet_schema</span></code>.
+Validation only reads the metadata in the footer of the file, the data
+are never loaded.
+For example:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"columns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"int64"</span><span class="p">,</span><span class="w"> </span><span class="nt">"nullable"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"label"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"strict"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"min_rows"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"max_rows"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000000</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">columns</span></code> (required, at least one): the columns that must be present,
+with unique names. Column order is not enforced.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">columns[].type</span></code> (required): one of the supported types listed below.
+Types must match exactly, e.g. <code class="docutils literal notranslate"><span class="pre">string</span></code> does not match <code class="docutils literal notranslate"><span class="pre">large_string</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">columns[].nullable</span></code> (optional, default <code class="docutils literal notranslate"><span class="pre">true</span></code>): if <code class="docutils literal notranslate"><span class="pre">false</span></code> the column
+must not contain nulls. This passes if the column is declared non-nullable
+in the file, or if the row group statistics show a null count of zero.
+If the column is nullable and the file has no null count statistics,
+validation fails.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">strict</span></code> (optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>): disallow columns that are not
+listed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">min_rows</span></code> / <code class="docutils literal notranslate"><span class="pre">max_rows</span></code> (optional): bounds on the total number of rows.</p></li>
+</ul>
+<p>All problems found in a file are reported together.
+Column names in the file must be unique, whatever the schema, as duplicated
+columns cannot be selected by name. Duplicated columns are reported but their
+type and nullability are not checked.</p>
+<p>Supported column types:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>  - bool
+  - int8
+  - int16
+  - int32
+  - int64
+  - uint8
+  - uint16
+  - uint32
+  - uint64
+  - float32
+  - float64
+  - string
+  - large_string
+  - binary
+  - large_binary
+  - date32
+  - date64
+  - timestamp[s]
+  - timestamp[ms]
+  - timestamp[us]
+  - timestamp[ns]
+Found credentials in environment variables.
+</pre></div>
+</div>
+<section id="adding-a-check">
+<h3>Adding a check<a class="headerlink" href="#adding-a-check" title="Link to this heading">¶</a></h3>
+<p>Checks only use the footer metadata of the file. To add one:</p>
+<ol class="arabic simple">
+<li><p>Add a private function with the signature
+<code class="docutils literal notranslate"><span class="pre">_check_...(*,</span> <span class="pre">parquet_file,</span> <span class="pre">expected_schema)</span> <span class="pre">-&gt;</span> <span class="pre">list[str]</span></code> to
+<code class="docutils literal notranslate"><span class="pre">grandchallenge.components.parquet</span></code> and add it to the <code class="docutils literal notranslate"><span class="pre">checks</span></code> in
+<code class="docutils literal notranslate"><span class="pre">validate_parquet_file</span></code>. <code class="docutils literal notranslate"><span class="pre">expected_schema</span></code> is the interface’s
+<code class="docutils literal notranslate"><span class="pre">parquet_schema</span></code>, compare it to the footer metadata of <code class="docutils literal notranslate"><span class="pre">parquet_file</span></code>.
+Return a list of user facing error messages.</p></li>
+<li><p>If the check is configurable, add the corresponding property to
+<code class="docutils literal notranslate"><span class="pre">PARQUET_SCHEMA_SCHEMA</span></code> in <code class="docutils literal notranslate"><span class="pre">grandchallenge.components.schemas</span></code>.</p></li>
+<li><p>Add any cross-field checks to
+<code class="docutils literal notranslate"><span class="pre">ComponentInterface._clean_parquet_schema_for_parquet_kind</span></code>.</p></li>
+</ol>
+<p>To support another column type add it to <code class="docutils literal notranslate"><span class="pre">PARQUET_COLUMN_TYPES</span></code>,
+the schema enum is generated from it.</p>
+</section>
+</section>
 </section>
 
 
