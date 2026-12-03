@@ -241,7 +241,7 @@ def test_postpaid_no_utilization(
     if prepaid_payment_status is not None:
         InvoiceFactory(
             challenge=challenge,
-            compute_costs_euros=1,
+            capacity_reservation_euros=1,
             compute_cost_euro_millicents=0,
             payment_type=PaymentTypeChoices.PREPAID,
             payment_status=prepaid_payment_status,
@@ -351,7 +351,7 @@ def test_postpaid_postpaid_status_interaction_zero_balance(
     if prepaid_payment_status is not None:
         InvoiceFactory(
             challenge=challenge,
-            compute_costs_euros=1,
+            capacity_reservation_euros=1,
             compute_cost_euro_millicents=0,
             payment_type=PaymentTypeChoices.PREPAID,
             payment_status=prepaid_payment_status,
@@ -378,7 +378,7 @@ def test_postpaid_with_expired_paid_prepaid():
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
@@ -411,7 +411,7 @@ def test_postpaid_utilized():
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
@@ -448,7 +448,7 @@ def test_postpaid_utilized_but_expired():
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
@@ -483,7 +483,7 @@ def test_postpaid_overutilized():
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
@@ -519,7 +519,7 @@ def test_postpaid_overutilized_but_expired():
     challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=1,
+        capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
@@ -648,7 +648,7 @@ def test_multiple_challenges_do_not_mix_prepaid():
     challenge_with_prepaid = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge_with_prepaid,
-        compute_costs_euros=2,
+        capacity_reservation_euros=2,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,
@@ -670,7 +670,7 @@ def test_multiple_challenges_do_not_mix_prepaid():
     # Add prepaid
     InvoiceFactory(
         challenge=challenge_without_prepaid,
-        compute_costs_euros=2,
+        capacity_reservation_euros=2,
         compute_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.PAID,

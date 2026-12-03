@@ -148,8 +148,7 @@ def algorithm_phase_with_multiple_inputs():
     InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
 
@@ -752,7 +751,7 @@ def test_submission_time_limit(client, two_challenge_sets):
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -867,7 +866,7 @@ def test_create_algorithm_for_phase_permission(client, uploaded_image):
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -1184,7 +1183,7 @@ def test_create_algorithm_for_phase_limits(client):
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -1765,7 +1764,7 @@ def test_submission_create_sets_limits_correctly_with_algorithm(client):
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -1814,7 +1813,7 @@ def test_submission_create_sets_limits_correctly_with_predictions(client):
 
     InvoiceFactory(
         challenge=phase.challenge,
-        compute_costs_euros=10,
+        capacity_reservation_euros=10,
         payment_type=PaymentTypeChoices.COMPLIMENTARY,
     )
 
@@ -3005,8 +3004,7 @@ def test_reschedule_evaluation_with_additional_inputs(
     invoice = InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
     method = MethodFactory(
@@ -3207,8 +3205,7 @@ def test_create_evaluation_requires_matching_algorithm_interfaces(
     InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
     method = MethodFactory(
@@ -3279,8 +3276,7 @@ def test_create_evaluation_blocked_if_failed_jobs_exist(
     InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
     MethodFactory(
@@ -3358,8 +3354,7 @@ def test_reschedule_evaluation_blocked_if_failed_jobs_with_complete_inputs_exist
     InvoiceFactory(
         challenge=phase.challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
     )
     MethodFactory(
@@ -3811,8 +3806,7 @@ class TestSubmissionStatusUpdateViews:
         InvoiceFactory(
             challenge=phase.challenge,
             support_reservation_euros=0,
-            compute_costs_euros=10,
-            storage_costs_euros=0,
+            capacity_reservation_euros=10,
             payment_status=PaymentStatusChoices.PAID,
         )
 
@@ -3884,8 +3878,7 @@ class TestSubmissionStatusUpdateViews:
         InvoiceFactory(
             challenge=phase.challenge,
             support_reservation_euros=0,
-            compute_costs_euros=10,
-            storage_costs_euros=0,
+            capacity_reservation_euros=10,
             payment_status=PaymentStatusChoices.PAID,
         )
         expected_message = "was accepted"
