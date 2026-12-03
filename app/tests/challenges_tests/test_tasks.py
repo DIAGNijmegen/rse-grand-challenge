@@ -1,8 +1,9 @@
+import logging
 from zoneinfo import ZoneInfo
 
 import pytest
 from django.core import mail
-from django.utils.timezone import datetime, timedelta
+from django.utils.timezone import datetime, now, timedelta
 
 from grandchallenge.algorithms.models import Job
 from grandchallenge.challenges.models import (
@@ -15,7 +16,10 @@ from grandchallenge.challenges.tasks import (
     send_onboarding_task_reminder_emails,
     update_challenge_compute_costs,
     update_challenge_results_cache,
+    update_challenge_storage_cost,
+    update_challenge_storage_sizes,
 )
+from grandchallenge.invoices.models import Invoice
 from grandchallenge.utilization.models import JobWarmPoolUtilization
 from grandchallenge.utilization.tasks import create_job_warm_pool_utilizations
 from tests.algorithms_tests.factories import AlgorithmJobFactory
@@ -340,3 +344,288 @@ def test_update_challenge_compute_costs(
 
     invoice.refresh_from_db()
     assert invoice.compute_cost_euro_millicents == 1 + 2 + 4 + 8 + 8
+
+
+GIGABYTE = 1024**3
+
+
+def _storage_invoice(*, challenge, expires_in_days=365, **kwargs):
+    # 1 euro of capacity reservation at 1,000 millicents per GB for 1 year
+    # gives the invoice a capacity of 100 GB
+    return InvoiceFactory(
+        challenge=challenge,
+        expires_on=now().date() + timedelta(days=expires_in_days),
+        capacity_reservation_euros=1,
+        storage_price_euro_millicents_per_gb_per_year=1_000,
+        storage_retention_years=1,
+        **kwargs,
+    )
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_assigns_storage_to_invoice():
+    challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
+    invoice = _storage_invoice(challenge=challenge)
+
+    assert invoice.storage_cost_euro_millicents == 0
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    invoice.refresh_from_db()
+    assert invoice.storage_cost_euro_millicents == 50_000
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_is_idempotent():
+    challenge = ChallengeFactory(size_in_storage=150 * GIGABYTE)
+    first_invoice = _storage_invoice(challenge=challenge, expires_in_days=100)
+    second_invoice = _storage_invoice(challenge=challenge, expires_in_days=200)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    first_invoice.refresh_from_db()
+    second_invoice.refresh_from_db()
+    assert first_invoice.storage_cost_euro_millicents == 100_000
+    assert second_invoice.storage_cost_euro_millicents == 50_000
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_only_adds_new_storage():
+    challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
+    invoice = _storage_invoice(challenge=challenge)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    challenge.size_in_storage = 80 * GIGABYTE
+    challenge.save(update_fields=("size_in_storage",))
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    invoice.refresh_from_db()
+    assert invoice.storage_cost_euro_millicents == 80_000
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_does_not_decrease_when_data_shrinks():
+    challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
+    invoice = _storage_invoice(challenge=challenge)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    challenge.size_in_storage = 10 * GIGABYTE
+    challenge.save(update_fields=("size_in_storage",))
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    invoice.refresh_from_db()
+    assert invoice.storage_cost_euro_millicents == 50_000
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_skips_expired_invoices():
+    challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
+    expired_invoice = _storage_invoice(
+        challenge=challenge,
+        expires_in_days=-10,
+        storage_cost_euro_millicents=20_000,
+    )
+    active_invoice = _storage_invoice(challenge=challenge)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    expired_invoice.refresh_from_db()
+    active_invoice.refresh_from_db()
+    # The expired invoice still counts as accounted for the first 20 GB
+    assert expired_invoice.storage_cost_euro_millicents == 20_000
+    assert active_invoice.storage_cost_euro_millicents == 30_000
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_ignores_other_challenges():
+    challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
+    other_challenge = ChallengeFactory(size_in_storage=70 * GIGABYTE)
+    invoice = _storage_invoice(challenge=challenge)
+    other_invoice = _storage_invoice(challenge=other_challenge)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    invoice.refresh_from_db()
+    other_invoice.refresh_from_db()
+    assert invoice.storage_cost_euro_millicents == 50_000
+    assert other_invoice.storage_cost_euro_millicents == 0
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_without_invoices(caplog):
+    challenge = ChallengeFactory(size_in_storage=50 * GIGABYTE)
+
+    with caplog.at_level(logging.ERROR, logger="lambda_tasks.task"):
+        result = update_challenge_storage_cost(pk=challenge.pk)
+
+    assert result == {
+        "status": "Challenge storage cost update failed: no authorized invoices"
+    }
+    assert "No authorized invoices to allocate storage costs to" in caplog.text
+    assert not challenge.invoices.exists()
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_sizes_updates_invoice_storage_costs(
+    settings, monkeypatch, django_capture_on_commit_callbacks
+):
+    settings.LAMBDA_TASKS_EAGER = True
+
+    def fake_annotate_storage_size(*, challenge):
+        challenge.size_in_storage = 50 * GIGABYTE
+        challenge.size_in_registry = 5 * GIGABYTE
+
+    monkeypatch.setattr(
+        "grandchallenge.challenges.tasks.annotate_storage_size",
+        fake_annotate_storage_size,
+    )
+
+    challenge = ChallengeFactory()
+    invoice = _storage_invoice(challenge=challenge)
+
+    assert challenge.size_in_storage == 0
+    assert invoice.storage_cost_euro_millicents == 0
+
+    with django_capture_on_commit_callbacks(execute=True):
+        update_challenge_storage_sizes()
+
+    challenge.refresh_from_db()
+    invoice.refresh_from_db()
+    assert challenge.size_in_storage == 50 * GIGABYTE
+    # Only the storage backend is charged, not the registry
+    assert invoice.storage_cost_euro_millicents == 50_000
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_fills_authorized_invoices_in_priority_order():
+    challenge = ChallengeFactory(size_in_storage=250 * GIGABYTE)
+    later_invoice = _storage_invoice(challenge=challenge, expires_in_days=200)
+    earlier_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=100
+    )
+    cancelled_invoice = _storage_invoice(
+        challenge=challenge,
+        expires_in_days=50,
+        payment_status=Invoice.PaymentStatusChoices.CANCELLED,
+    )
+    # Authorized by the paid prepaid invoices, but not paid itself, so it
+    # comes last even though it expires first
+    postpaid_invoice = _storage_invoice(
+        challenge=challenge,
+        expires_in_days=60,
+        payment_type=Invoice.PaymentTypeChoices.POSTPAID,
+        payment_status=Invoice.PaymentStatusChoices.INITIALIZED,
+    )
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    for invoice in (
+        earlier_invoice,
+        later_invoice,
+        postpaid_invoice,
+        cancelled_invoice,
+    ):
+        invoice.refresh_from_db()
+
+    assert earlier_invoice.storage_cost_euro_millicents == 100_000
+    assert later_invoice.storage_cost_euro_millicents == 100_000
+    assert postpaid_invoice.storage_cost_euro_millicents == 50_000
+    assert cancelled_invoice.storage_cost_euro_millicents == 0
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_without_authorized_invoices(caplog):
+    challenge = ChallengeFactory(size_in_storage=10 * GIGABYTE)
+    invoice = _storage_invoice(
+        challenge=challenge,
+        payment_status=Invoice.PaymentStatusChoices.CANCELLED,
+    )
+
+    with caplog.at_level(logging.ERROR, logger="lambda_tasks.task"):
+        result = update_challenge_storage_cost(pk=challenge.pk)
+
+    invoice.refresh_from_db()
+    assert result == {
+        "status": "Challenge storage cost update failed: no authorized invoices"
+    }
+    assert "No authorized invoices to allocate storage costs to" in caplog.text
+    assert invoice.storage_cost_euro_millicents == 0
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_falls_back_to_last_expired_invoice(
+    caplog,
+):
+    challenge = ChallengeFactory(size_in_storage=30 * GIGABYTE)
+    earlier_expired_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=-20
+    )
+    last_expired_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=-10
+    )
+
+    with caplog.at_level(logging.ERROR, logger="lambda_tasks.task"):
+        result = update_challenge_storage_cost(pk=challenge.pk)
+
+    earlier_expired_invoice.refresh_from_db()
+    last_expired_invoice.refresh_from_db()
+    assert result == {"status": "Challenge storage cost successfully updated"}
+    assert earlier_expired_invoice.storage_cost_euro_millicents == 0
+    assert last_expired_invoice.storage_cost_euro_millicents == 30_000
+    assert not [
+        record for record in caplog.records if record.levelno >= logging.ERROR
+    ]
+
+
+@pytest.mark.django_db
+def test_update_challenge_storage_cost_prefers_active_over_expired_invoices():
+    challenge = ChallengeFactory(size_in_storage=30 * GIGABYTE)
+    expired_invoice = _storage_invoice(
+        challenge=challenge, expires_in_days=-10
+    )
+    active_invoice = _storage_invoice(challenge=challenge)
+
+    update_challenge_storage_cost(pk=challenge.pk)
+
+    expired_invoice.refresh_from_db()
+    active_invoice.refresh_from_db()
+    assert expired_invoice.storage_cost_euro_millicents == 0
+    assert active_invoice.storage_cost_euro_millicents == 30_000
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "size_in_storage_gb",
+    (
+        # The first invoice already carries 10 GB, so this is exactly what is
+        # accounted for, a bit less, and nothing
+        10,
+        9,
+        0,
+    ),
+)
+def test_update_challenge_storage_cost_at_or_below_accounted_gb_changes_nothing(
+    size_in_storage_gb,
+):
+    challenge = ChallengeFactory(
+        size_in_storage=size_in_storage_gb * GIGABYTE,
+    )
+    first_invoice = _storage_invoice(
+        challenge=challenge,
+        compute_cost_euro_millicents=80_000,
+        storage_cost_euro_millicents=10_000,
+    )
+    second_invoice = _storage_invoice(challenge=challenge)
+
+    result = update_challenge_storage_cost(pk=challenge.pk)
+
+    first_invoice.refresh_from_db()
+    second_invoice.refresh_from_db()
+    assert result == {"status": "No update required"}
+    assert first_invoice.storage_cost_euro_millicents == 10_000
+    assert second_invoice.storage_cost_euro_millicents == 0

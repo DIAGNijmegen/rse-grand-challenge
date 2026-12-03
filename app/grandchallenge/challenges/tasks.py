@@ -6,9 +6,11 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, F, Max, Min, Q
 from django.utils.timezone import datetime, now
 from lambda_tasks.decorators import lambda_task
+from lambda_tasks.logging import task_logger
 from lambda_tasks.settings import MAX_DELAY
 
 from grandchallenge.challenges.costs import (
+    allocate_storage_costs,
     annotate_invoice_compute_costs,
     annotate_job_duration_and_compute_costs,
     annotate_storage_size,
@@ -137,6 +139,56 @@ def update_challenge_storage_size(*, pk: int):
             "size_in_registry",
         )
     )
+    update_challenge_storage_cost.execute_on_commit(pk=challenge.pk)
+
+
+@lambda_task(retry_on=(LockNotAcquiredException,))
+def update_challenge_storage_cost(*, pk: int):
+    with check_lock_acquired():
+        list(
+            Invoice.objects.select_for_update(
+                nowait=True, of=("self",)
+            ).filter(challenge_id=pk)
+        )
+    challenge = (
+        Challenge.objects.with_invoices_with_utilization_priority().get(pk=pk)
+    )
+
+    if challenge.unassigned_storage_gb <= 0:
+        return {"status": "No update required"}
+
+    authorized_invoices = [
+        invoice
+        for invoice in challenge.invoices.all()
+        if invoice.is_budget_authorized
+    ]
+
+    if not authorized_invoices:
+        task_logger.error(
+            "No authorized invoices to allocate storage costs to"
+        )
+        return {
+            "status": "Challenge storage cost update failed: no authorized invoices"
+        }
+
+    invoices_to_fill = [
+        invoice for invoice in authorized_invoices if not invoice.is_expired
+    ]
+
+    if not invoices_to_fill:
+        # Fall back to last expired invoice
+        invoices_to_fill = [authorized_invoices[-1]]
+
+    new_costs = allocate_storage_costs(
+        unassigned_storage_gb=challenge.unassigned_storage_gb,
+        invoices_to_fill=invoices_to_fill,
+    )
+
+    for invoice, new_cost in new_costs.items():
+        invoice.storage_cost_euro_millicents = new_cost
+        invoice.save(update_fields=("storage_cost_euro_millicents",))
+
+    return {"status": "Challenge storage cost successfully updated"}
 
 
 class OnboardingTaskInfo(NamedTuple):
