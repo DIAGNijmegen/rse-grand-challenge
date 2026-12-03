@@ -1213,7 +1213,7 @@ dev = [
 requires-dist = [
     { name = "aioboto3" },
     { name = "aiohttp" },
-    { name = "amass", specifier = ">=0.5.0" },
+    { name = "amass" },
     { name = "black" },
     { name = "boto3", specifier = ">1.18.8" },
     { name = "cachetools" },
@@ -1255,7 +1255,7 @@ requires-dist = [
     { name = "pillow" },
     { name = "psutil" },
     { name = "psycopg", extras = ["c"], specifier = ">3.1.8" },
-    { name = "pyarrow", specifier = ">=26.0.1" },
+    { name = "pyarrow" },
     { name = "pydantic" },
     { name = "pygments" },
     { name = "pyjwt" },
