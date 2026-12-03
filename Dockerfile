@@ -33,13 +33,13 @@ ARG TARGETARCH
 
 # Versions of the pre-built tooling below. These and the accompanying sha256
 # checksums are updated by .github/scripts/update_tool_versions.py
-ARG DART_SASS_VERSION=1.107.0
+ARG DART_SASS_VERSION=1.108.2
 ARG CRANE_VERSION=v0.22.1
 
 # Fetch and unpack dart-sass for compiling scss
 RUN case "${TARGETARCH}" in \
-        amd64) SASS_ARCH=x64; SASS_SHA256=cbefcad6e1043a6dafb62598cf61e928749ffb272a476ab199d6b1a61efc4108 ;; \
-        arm64) SASS_ARCH=arm64; SASS_SHA256=df6b06b97c722f70facedd40efa10ddc625ece905ebd581347881ea398762f7f ;; \
+        amd64) SASS_ARCH=x64; SASS_SHA256=32d2eb5b83cbc180fce9657ff3c57401a9006c59eccfe0bfdde0aa755a66d42f ;; \
+        arm64) SASS_ARCH=arm64; SASS_SHA256=1c7a587c81467e8f7551d71e5d62845b53270033c5cc3d36aa8fa07330a5d2a9 ;; \
         *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
     && mkdir -p /opt/dart-sass \
