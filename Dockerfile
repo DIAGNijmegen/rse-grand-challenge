@@ -28,17 +28,35 @@ RUN apt-get update \
 # app reads at runtime to locate and version-check the shim binary.
 ARG COMPONENTS_SAGEMAKER_SHIM_VERSION
 
+# Set automatically by BuildKit to the platform being built (amd64 or arm64)
+ARG TARGETARCH
+
+# Versions of the pre-built tooling below. These and the accompanying sha256
+# checksums are updated by .github/scripts/update_tool_versions.py
+ARG DART_SASS_VERSION=1.107.0
+ARG CRANE_VERSION=v0.22.1
+
 # Fetch and unpack dart-sass for compiling scss
-RUN mkdir -p /opt/dart-sass \
-    && wget https://github.com/sass/dart-sass/releases/download/1.107.0/dart-sass-1.107.0-linux-arm64.tar.gz -O /opt/dart-sass/src.tar.gz \
-    && echo "df6b06b97c722f70facedd40efa10ddc625ece905ebd581347881ea398762f7f  /opt/dart-sass/src.tar.gz" | sha256sum -c - \
+RUN case "${TARGETARCH}" in \
+        amd64) SASS_ARCH=x64; SASS_SHA256=cbefcad6e1043a6dafb62598cf61e928749ffb272a476ab199d6b1a61efc4108 ;; \
+        arm64) SASS_ARCH=arm64; SASS_SHA256=df6b06b97c722f70facedd40efa10ddc625ece905ebd581347881ea398762f7f ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && mkdir -p /opt/dart-sass \
+    && wget "https://github.com/sass/dart-sass/releases/download/${DART_SASS_VERSION}/dart-sass-${DART_SASS_VERSION}-linux-${SASS_ARCH}.tar.gz" -O /opt/dart-sass/src.tar.gz \
+    && echo "${SASS_SHA256}  /opt/dart-sass/src.tar.gz" | sha256sum -c - \
     && tar -C /opt/dart-sass/ --strip-components=1 -xzvf /opt/dart-sass/src.tar.gz \
     && rm /opt/dart-sass/src.tar.gz
 
 # Fetch and unpack crane for pushing containers
-RUN mkdir -p /opt/crane \
-    && wget https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Linux_arm64.tar.gz -O /opt/crane/src.tar.gz \
-    && echo "898c0cff975f898a33e8c4580bdafb0e7c02c7faa33374e946762f97c4ab7110  /opt/crane/src.tar.gz" | sha256sum -c - \
+RUN case "${TARGETARCH}" in \
+        amd64) CRANE_ARCH=x86_64; CRANE_SHA256=0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0 ;; \
+        arm64) CRANE_ARCH=arm64; CRANE_SHA256=898c0cff975f898a33e8c4580bdafb0e7c02c7faa33374e946762f97c4ab7110 ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && mkdir -p /opt/crane \
+    && wget "https://github.com/google/go-containerregistry/releases/download/${CRANE_VERSION}/go-containerregistry_Linux_${CRANE_ARCH}.tar.gz" -O /opt/crane/src.tar.gz \
+    && echo "${CRANE_SHA256}  /opt/crane/src.tar.gz" | sha256sum -c - \
     && tar -C /opt/crane/ -xzvf /opt/crane/src.tar.gz crane \
     && chmod a+x /opt/crane/crane
 
