@@ -12,8 +12,6 @@ class InvoiceFactory(factory.django.DjangoModelFactory):
     payment_type = Invoice.PaymentTypeChoices.PREPAID
     payment_status = Invoice.PaymentStatusChoices.PAID
     support_reservation_euros = 100
-    compute_costs_euros = 100
-    storage_costs_euros = 100
     capacity_reservation_euros = 200
     issued_on = factory.Faker("past_date")
     paid_on = factory.Faker("past_date")

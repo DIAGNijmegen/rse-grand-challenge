@@ -113,9 +113,8 @@ def _create_challenge(
 
     Invoice.objects.create(
         challenge=c,
-        support_costs_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        support_reservation_euros=0,
+        capacity_reservation_euros=10,
         payment_status=Invoice.PaymentStatusChoices.PAID,
         billing_address="Geert Grooteplein Zuid 10, 6525 GA Nijmegen",
         contact_email="invoices@example.org",
