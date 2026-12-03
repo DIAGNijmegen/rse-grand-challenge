@@ -112,4 +112,7 @@ app/grandchallenge/core/static/vendored/
 
 # Editor files
 .vscode/
-.kiro
+.kiro/*
+# Except the shared instructions and scripts for Kiro agents
+!.kiro/steering/
+!.kiro/sandbox/
