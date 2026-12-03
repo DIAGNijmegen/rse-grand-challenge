@@ -91,7 +91,7 @@
     <span class="n">GroupObjectPermissionBase</span><span class="p">,</span>
     <span class="n">UserObjectPermissionBase</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.core.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">RequestBase</span><span class="p">,</span> <span class="n">UUIDModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.core.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldChangeMixin</span><span class="p">,</span> <span class="n">RequestBase</span><span class="p">,</span> <span class="n">UUIDModel</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.core.storage</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">get_logo_path</span><span class="p">,</span>
     <span class="n">get_social_image_path</span><span class="p">,</span>
@@ -111,6 +111,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.modalities.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImagingModality</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.organizations.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Organization</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.publications.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Publication</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.reader_studies.emails</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">send_email_percent_credits_consumed_alert</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">grandchallenge.reader_studies.interactive_algorithms</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">InteractiveAlgorithmLambdaChoices</span><span class="p">,</span>
 <span class="p">)</span>
@@ -327,9 +330,26 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">get_default_percent_credits_consumed_warning_thresholds</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[</span><span class="mi">70</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">100</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_percent_credits_consumed</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">credits_consumed</span><span class="p">,</span> <span class="n">max_credits</span><span class="p">):</span>
+    <span class="c1"># Note: a consumed value of None is equivalent to 0 consumed</span>
+    <span class="n">credits_consumed</span> <span class="o">=</span> <span class="n">credits_consumed</span> <span class="ow">or</span> <span class="mi">0</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">credits_consumed</span> <span class="o">*</span> <span class="mi">100</span> <span class="o">/</span> <span class="n">max_credits</span>
+    <span class="k">except</span> <span class="ne">ZeroDivisionError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">100</span>
+    <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+
+
 <div class="viewcode-block" id="ReaderStudy">
 <a class="viewcode-back" href="../../../reader-studies.html#grandchallenge.reader_studies.models.ReaderStudy">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ReaderStudy</span><span class="p">(</span>
+    <span class="n">FieldChangeMixin</span><span class="p">,</span>
     <span class="n">UUIDModel</span><span class="p">,</span>
     <span class="n">TitleSlugDescriptionModel</span><span class="p">,</span>
     <span class="n">HangingProtocolMixin</span><span class="p">,</span>
@@ -531,6 +551,25 @@
         <span class="n">editable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">help_text</span><span class="o">=</span><span class="s2">"The number of credits consumed by this reader study, updated periodically by a background task. Unknown (null) when no maximum number of credits is set."</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">percent_credits_consumed_warning_thresholds</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">JSONField</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="n">get_default_percent_credits_consumed_warning_thresholds</span><span class="p">,</span>
+        <span class="n">blank</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">help_text</span><span class="o">=</span><span class="s2">"The percentages of max credits consumed at which the editors of this reader study are warned by email."</span><span class="p">,</span>
+        <span class="n">validators</span><span class="o">=</span><span class="p">[</span>
+            <span class="n">JSONValidator</span><span class="p">(</span>
+                <span class="n">schema</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"$schema"</span><span class="p">:</span> <span class="s2">"http://json-schema.org/draft-07/schema"</span><span class="p">,</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"array"</span><span class="p">,</span>
+                    <span class="s2">"items"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"integer"</span><span class="p">,</span>
+                        <span class="s2">"exclusiveMinimum"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                        <span class="s2">"maximum"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="s2">"uniqueItems"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
 
     <span class="n">objects</span> <span class="o">=</span> <span class="n">ReaderStudyQuerySet</span><span class="o">.</span><span class="n">as_manager</span><span class="p">()</span>
 
@@ -579,6 +618,7 @@
         <span class="s2">"structures"</span><span class="p">,</span>
         <span class="s2">"organizations"</span><span class="p">,</span>
         <span class="s2">"end_of_study_text_markdown"</span><span class="p">,</span>
+        <span class="s2">"percent_credits_consumed_warning_thresholds"</span><span class="p">,</span>
     <span class="p">}</span>
 
     <span class="n">optional_copy_fields</span> <span class="o">=</span> <span class="p">[</span>
@@ -717,11 +757,44 @@
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">assign_permissions</span><span class="p">()</span>
+
         <span class="n">reassign_workstation_permissions</span><span class="p">(</span>
             <span class="n">groups</span><span class="o">=</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">readers_group</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">editors_group</span><span class="p">),</span>
             <span class="n">workstation</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">workstation</span><span class="p">,</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span>
 
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">adding</span> <span class="ow">and</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">has_changed</span><span class="p">(</span><span class="s2">"credits_consumed"</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_changed</span><span class="p">(</span><span class="s2">"max_credits"</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_send_alert_if_credits_consumed_warning_threshold_exceeded</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_send_alert_if_credits_consumed_warning_threshold_exceeded</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Alert once for the highest threshold crossed."""</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_credits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># i.e. has limited credits</span>
+
+            <span class="n">percent_before</span> <span class="o">=</span> <span class="n">_percent_credits_consumed</span><span class="p">(</span>
+                <span class="n">credits_consumed</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">initial_value</span><span class="p">(</span><span class="s2">"credits_consumed"</span><span class="p">),</span>
+                <span class="n">max_credits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">initial_value</span><span class="p">(</span><span class="s2">"max_credits"</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="n">percent_after</span> <span class="o">=</span> <span class="n">_percent_credits_consumed</span><span class="p">(</span>
+                <span class="n">credits_consumed</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">credits_consumed</span><span class="p">,</span>
+                <span class="n">max_credits</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">max_credits</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">crossed_thresholds</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">threshold</span>
+                <span class="k">for</span> <span class="n">threshold</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_credits_consumed_warning_thresholds</span>
+                <span class="k">if</span> <span class="n">percent_before</span> <span class="o">&lt;</span> <span class="n">threshold</span> <span class="ow">and</span> <span class="n">percent_after</span> <span class="o">&gt;=</span> <span class="n">threshold</span>
+            <span class="p">]</span>
+
+            <span class="k">if</span> <span class="n">crossed_thresholds</span><span class="p">:</span>
+                <span class="n">send_email_percent_credits_consumed_alert</span><span class="p">(</span>
+                    <span class="n">reader_study</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span>
+                    <span class="n">percent_threshold</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="n">crossed_thresholds</span><span class="p">),</span>
+                <span class="p">)</span>
 
 <div class="viewcode-block" id="ReaderStudy.is_editor">
 <a class="viewcode-back" href="../../../reader-studies.html#grandchallenge.reader_studies.models.ReaderStudy.is_editor">[docs]</a>
@@ -959,7 +1032,14 @@
 
     <span class="nd">@cached_property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">questions_with_interactive_algorithm</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">questions</span><span class="o">.</span><span class="n">exclude</span><span class="p">(</span><span class="n">interactive_algorithm</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">questions</span><span class="o">.</span><span class="n">exclude</span><span class="p">(</span><span class="n">interactive_algorithm</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">credits_remaining</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_credits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">credits_consumed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_credits</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">credits_consumed</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span></div>
 
 
 
