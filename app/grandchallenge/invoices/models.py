@@ -634,10 +634,7 @@ class Invoice(models.Model, FieldChangeMixin):
         ):
             raise NotImplementedError
         else:
-            return (
-                self.challenge.unpaid_storage_costs_euro_millicents
-                + self.consumed_compute_cost_euro_millicents
-            )
+            return self.consumed_capacity_reservation_euro_millicents
 
     @cached_property
     def suggested_total_postpaid_amount_euro_millicents(self):

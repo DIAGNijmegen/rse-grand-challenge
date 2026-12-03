@@ -457,7 +457,9 @@ def test_postpaid_properties_unavailable_for_nonpostpaid_initialized_invoices(
     invoice = InvoiceFactory(
         compute_costs_euros=10,
         storage_costs_euros=10,
+        capacity_reservation_euros=20,
         compute_cost_euro_millicents=0,
+        storage_cost_euro_millicents=0,
         payment_type=payment_type,
         payment_status=payment_status,
     )
@@ -476,15 +478,12 @@ def test_postpaid_properties_unavailable_for_nonpostpaid_initialized_invoices(
 
 @pytest.mark.django_db
 def test_postpaid_properties_empty_if_no_costs_incurred():
-    challenge = ChallengeFactory(
-        size_in_storage=0,  # 0 GB, no storage costs incurred
-        size_in_registry=0,  # 0 GB
-    )
+    challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
         compute_costs_euros=10,
         storage_costs_euros=10,
-        compute_cost_euro_millicents=0,  # no compute costs incurred
+        capacity_reservation_euros=20,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=PaymentStatusChoices.PAID,
     )
@@ -493,7 +492,9 @@ def test_postpaid_properties_empty_if_no_costs_incurred():
         challenge=challenge,
         compute_costs_euros=10,
         storage_costs_euros=10,
-        compute_cost_euro_millicents=0,  # no compute costs incurred
+        capacity_reservation_euros=20,
+        compute_cost_euro_millicents=0,  # no costs incurred
+        storage_cost_euro_millicents=0,  # no costs incurred
         payment_type=PaymentTypeChoices.POSTPAID,
         payment_status=PaymentStatusChoices.INITIALIZED,
     )
@@ -509,15 +510,14 @@ def test_postpaid_properties_empty_if_no_costs_incurred():
 
 @pytest.mark.django_db
 def test_postpaid_suggested_total_above_minimum_increment():
-    challenge = ChallengeFactory(
-        size_in_storage=200 * 1024**3,  # 200 GB
-        size_in_registry=300 * 1024**3,  # 300 GB
-    )
+    challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
         compute_costs_euros=10,
         storage_costs_euros=10,
-        compute_cost_euro_millicents=800 * 1000 * 100,
+        capacity_reservation_euros=20,
+        compute_cost_euro_millicents=20 * 1000 * 100,
+        storage_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=PaymentStatusChoices.PAID,
     )
@@ -526,7 +526,9 @@ def test_postpaid_suggested_total_above_minimum_increment():
         challenge=challenge,
         compute_costs_euros=500,
         storage_costs_euros=500,
+        capacity_reservation_euros=1000,
         compute_cost_euro_millicents=0,
+        storage_cost_euro_millicents=800 * 1000 * 100,
         payment_type=PaymentTypeChoices.POSTPAID,
         payment_status=PaymentStatusChoices.INITIALIZED,
     )
@@ -536,7 +538,7 @@ def test_postpaid_suggested_total_above_minimum_increment():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.total_unpaid_costs_euro_millicents
         )
-        == 792
+        == 800
     )
     assert (
         euro_millicents_to_euros(
@@ -548,44 +550,33 @@ def test_postpaid_suggested_total_above_minimum_increment():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.surplus_euro_millicents
         )
-        == 208
-    )
-    assert (
-        euro_millicents_to_euros(
-            euro_millicents=postpaid_invoice.suggested_compute_cost_euro_millicents
-        )
-        == 104
-    )
-    assert (
-        euro_millicents_to_euros(
-            euro_millicents=postpaid_invoice.suggested_storage_cost_euro_millicents
-        )
-        == 896
+        == 200
     )
 
 
 @pytest.mark.django_db
 def test_postpaid_surplus_compute_on_prepaid_ignored():
-    challenge = ChallengeFactory(
-        size_in_storage=0,  # 0 GB, no storage incurred
-        size_in_registry=0,  # 0 GB
-    )
+    challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
         compute_costs_euros=10,
         storage_costs_euros=10,
+        capacity_reservation_euros=20,
         compute_cost_euro_millicents=110
         * 1000
         * 100,  # incurred more than paid for
+        storage_cost_euro_millicents=0,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=PaymentStatusChoices.PAID,
     )
     # Postpaid invoice (initialized)
     postpaid_invoice = InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=0,
-        storage_costs_euros=0,
-        compute_cost_euro_millicents=0,  # no extra compute incurred
+        compute_costs_euros=10,
+        storage_costs_euros=10,
+        capacity_reservation_euros=20,
+        compute_cost_euro_millicents=0,  # no extra costs incurred
+        storage_cost_euro_millicents=0,  # no extra costs incurred
         payment_type=PaymentTypeChoices.POSTPAID,
         payment_status=PaymentStatusChoices.INITIALIZED,
     )
@@ -605,15 +596,14 @@ def test_postpaid_surplus_compute_on_prepaid_ignored():
 
 @pytest.mark.django_db
 def test_postpaid_suggested_costs_extra_storage_and_compute_incurred():
-    challenge = ChallengeFactory(
-        size_in_storage=30 * 1024**3,  # 30 GB
-        size_in_registry=70 * 1024**3,  # 70 GB
-    )
+    challenge = ChallengeFactory()
     InvoiceFactory(
         challenge=challenge,
         compute_costs_euros=10,
         storage_costs_euros=10,
+        capacity_reservation_euros=20,
         compute_cost_euro_millicents=10 * 1000 * 100,
+        storage_cost_euro_millicents=10 * 1000 * 100,
         payment_type=PaymentTypeChoices.PREPAID,
         payment_status=PaymentStatusChoices.PAID,
     )
@@ -622,7 +612,9 @@ def test_postpaid_suggested_costs_extra_storage_and_compute_incurred():
         challenge=challenge,
         compute_costs_euros=50,
         storage_costs_euros=50,
+        capacity_reservation_euros=100,
         compute_cost_euro_millicents=30 * 1000 * 100,
+        storage_cost_euro_millicents=30 * 1000 * 100,
         payment_type=PaymentTypeChoices.POSTPAID,
         payment_status=PaymentStatusChoices.INITIALIZED,
     )
@@ -632,7 +624,7 @@ def test_postpaid_suggested_costs_extra_storage_and_compute_incurred():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.total_unpaid_costs_euro_millicents
         )
-        == 194
+        == 60
     )
     assert (
         euro_millicents_to_euros(
@@ -644,19 +636,7 @@ def test_postpaid_suggested_costs_extra_storage_and_compute_incurred():
         euro_millicents_to_euros(
             euro_millicents=postpaid_invoice.surplus_euro_millicents
         )
-        == 56
-    )
-    assert (
-        euro_millicents_to_euros(
-            euro_millicents=postpaid_invoice.suggested_compute_cost_euro_millicents
-        )
-        == 40
-    )
-    assert (
-        euro_millicents_to_euros(
-            euro_millicents=postpaid_invoice.suggested_storage_cost_euro_millicents
-        )
-        == 210
+        == 190
     )
 
 

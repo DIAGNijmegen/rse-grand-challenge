@@ -402,17 +402,9 @@ class InvoiceAdmin(admin.ModelAdmin):
                     "Postpaid invoice calculations",
                     {
                         "fields": [
-                            "challenge_compute_cost_euro_millicents",
-                            "challenge_total_projected_storage",
-                            "challenge_total_paid_compute_costs",
-                            "challenge_total_paid_storage_costs",
-                            "challenge_unpaid_storage_costs",
-                            "invoice_consumed_compute_cost",
+                            "consumed_capacity_reservation_euros",
                             "suggested_total_postpaid_amount",
-                            "compute_cost_share",
                             "surplus",
-                            "suggested_compute_cost_for_postpaid",
-                            "suggested_storage_cost_for_postpaid",
                         ],
                     },
                 ),
