@@ -1,12 +1,12 @@
----
+# Running the tests in the Kiro Web sandbox
 
-## inclusion: always
-
-# Running the tests in the Kiro sandbox
+These instructions only apply to the Kiro Web cloud sandbox (the workspace is
+under `/projects/sandbox`). Everywhere else, use `docker compose` and `make`
+as described in `app/docs/development.rst`.
 
 `docker compose` is not available in the Kiro sandbox, and the environment
 has several restrictions that stop `dockerd` working out of the box. The
-scripts in `.kiro/sandbox/` work around these and replace the `docker compose`
+scripts in this directory work around these and replace the `docker compose`
 and `make` targets used in CI.
 
 ## Commands
