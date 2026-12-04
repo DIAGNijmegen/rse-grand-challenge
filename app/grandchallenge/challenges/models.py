@@ -820,10 +820,12 @@ class Challenge(ChallengeBase, FieldChangeMixin):
     @cached_property
     def active_consumed_capacity_reservation_percent(self):
         consumed = self.active_consumed_capacity_reservation_euro_millicents
-        approved = self.active_authorized_capacity_reservation_euro_millicents
+        authorized = (
+            self.active_authorized_capacity_reservation_euro_millicents
+        )
 
-        if approved > 0:
-            return int(100 * consumed / approved)
+        if authorized > 0:
+            return int(100 * consumed / authorized)
         else:
             return None
 

@@ -1108,27 +1108,29 @@ TOTAL_BUDGET_CASES = (
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "invoice_kwargs, is_expired, approved, consumed, available",
+    "invoice_kwargs, is_expired, authorized, consumed, available",
     TOTAL_BUDGET_CASES,
 )
 def test_capacity_reservation_properties(
-    *, invoice_kwargs, is_expired, approved, consumed, available
+    *, invoice_kwargs, is_expired, authorized, consumed, available
 ):
     invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
 
     assert invoice.is_expired is is_expired
-    assert invoice.authorized_capacity_reservation_euro_millicents == approved
+    assert (
+        invoice.authorized_capacity_reservation_euro_millicents == authorized
+    )
     assert invoice.consumed_capacity_reservation_euro_millicents == consumed
     assert invoice.available_capacity_reservation_euro_millicents == available
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "invoice_kwargs, is_expired, approved, consumed, available",
+    "invoice_kwargs, is_expired, authorized, consumed, available",
     TOTAL_BUDGET_CASES,
 )
 def test_consumed_capacity_reservation_is_within_authorized_capacity_reservation(
-    *, invoice_kwargs, is_expired, approved, consumed, available
+    *, invoice_kwargs, is_expired, authorized, consumed, available
 ):
     invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
 
@@ -1141,11 +1143,11 @@ def test_consumed_capacity_reservation_is_within_authorized_capacity_reservation
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "invoice_kwargs, is_expired, approved, consumed, available",
+    "invoice_kwargs, is_expired, authorized, consumed, available",
     TOTAL_BUDGET_CASES,
 )
 def test_available_capacity_reservation_is_never_negative(
-    *, invoice_kwargs, is_expired, approved, consumed, available
+    *, invoice_kwargs, is_expired, authorized, consumed, available
 ):
     invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
 
@@ -1185,7 +1187,7 @@ def test_expired_invoice_has_no_available_capacity_reservation():
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "invoice_kwargs, is_expired, approved, consumed, available",
+    "invoice_kwargs, is_expired, authorized, consumed, available",
     [
         case
         for case in TOTAL_BUDGET_CASES
@@ -1193,7 +1195,7 @@ def test_expired_invoice_has_no_available_capacity_reservation():
     ],
 )
 def test_allocator_capacity_matches_available_capacity_reservation(
-    *, invoice_kwargs, is_expired, approved, consumed, available
+    *, invoice_kwargs, is_expired, authorized, consumed, available
 ):
     invoice = refresh_invoice(
         invoice=InvoiceFactory(
