@@ -1916,9 +1916,16 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             )
             for gpu_type in self.algorithm_selectable_gpu_type_choices
         ]
-        usd_cents_per_hour = max(
-            executor.usd_cents_per_hour for executor in executors
-        )
+        usd_cents_per_hour = -1
+        for executor in executors:
+            try:
+                usd_cents_per_hour = max(
+                    usd_cents_per_hour,
+                    executor.usd_cents_per_hour,
+                )
+            except ValueError:
+                # no suitable instance found
+                pass
         return round(
             usd_cents_per_hour * settings.COMPONENTS_USD_TO_EUR / 100, 2
         )
