@@ -1258,10 +1258,7 @@ def test_percent_capacity_reservation_properties(
     invoice = refresh_invoice(invoice=InvoiceFactory(**invoice_kwargs))
 
     assert invoice.consumed_capacity_reservation_percent == expected_consumed
-    assert (
-        invoice.consumed_capacity_reservation_percent_remaining
-        == expected_remaining
-    )
+    assert invoice.available_capacity_reservation_percent == expected_remaining
 
 
 @pytest.mark.django_db

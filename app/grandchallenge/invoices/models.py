@@ -553,10 +553,13 @@ class Invoice(models.Model, FieldChangeMixin):
             return None
 
     @cached_property
-    def consumed_capacity_reservation_percent_remaining(self):
-        consumed = self.consumed_capacity_reservation_percent
-        if consumed is not None:
-            return 100 - consumed
+    def available_capacity_reservation_percent(self):
+        if self.authorized_capacity_reservation_euro_millicents > 0:
+            return int(
+                100
+                * self.available_capacity_reservation_euro_millicents
+                / self.authorized_capacity_reservation_euro_millicents
+            )
         else:
             return None
 

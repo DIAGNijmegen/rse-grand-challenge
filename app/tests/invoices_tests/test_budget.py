@@ -37,7 +37,7 @@ def get_budget(*, invoice: Invoice) -> Budget:
 @pytest.mark.parametrize(
     "compute_cost_euro_millicents,storage_cost_euro_millicents,payment_status,expected_percent",
     (
-        (60_000, 40_000, PaymentStatusChoices.PAID, 50),
+        (0.6 * EURO, 0.4 * EURO, PaymentStatusChoices.PAID, 50),
         (2 * EURO, 1 * EURO, PaymentStatusChoices.PAID, 100),
         (2 * EURO, 1 * EURO, PaymentStatusChoices.CANCELLED, None),
     ),
@@ -49,7 +49,6 @@ def test_consumed_capacity_reservation_percent(
     expected_percent,
 ):
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=2,
         compute_cost_euro_millicents=compute_cost_euro_millicents,
         storage_cost_euro_millicents=storage_cost_euro_millicents,
@@ -66,7 +65,6 @@ def test_consumed_capacity_reservation_percent(
 @pytest.mark.django_db
 def test_prepaid_no_utilization_positive_balance():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=2,
         compute_cost_euro_millicents=0,
         storage_cost_euro_millicents=0,
@@ -82,7 +80,6 @@ def test_prepaid_no_utilization_positive_balance():
 @pytest.mark.django_db
 def test_prepaid_utilization_positive_balance():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=2,
         compute_cost_euro_millicents=60_000,
         storage_cost_euro_millicents=40_000,
@@ -129,7 +126,6 @@ def test_prepaid_no_utilization_zero_balance(
     storage_cost_euro_millicents,
 ):
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=1,
         compute_cost_euro_millicents=compute_cost_euro_millicents,
         storage_cost_euro_millicents=storage_cost_euro_millicents,
@@ -155,7 +151,6 @@ def test_prepaid_no_utilization_zero_balance(
 )
 def test_prepaid_overutilization_negative_balance(payment_status):
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=1,
         compute_cost_euro_millicents=2 * EURO,
         storage_cost_euro_millicents=1 * EURO,
@@ -171,7 +166,6 @@ def test_prepaid_overutilization_negative_balance(payment_status):
 @pytest.mark.django_db
 def test_prepaid_utilization_expired_zero_balance():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=4,
         compute_cost_euro_millicents=60_000,
         storage_cost_euro_millicents=40_000,
@@ -188,7 +182,6 @@ def test_prepaid_utilization_expired_zero_balance():
 @pytest.mark.django_db
 def test_prepaid_overutilization_expired_negative_balance():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=1,
         compute_cost_euro_millicents=2 * EURO,
         storage_cost_euro_millicents=1 * EURO,
@@ -497,7 +490,6 @@ def test_postpaid_overutilized_but_expired():
 @pytest.mark.django_db
 def test_complimentary_no_utilization_positive_balance():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         storage_cost_euro_millicents=0,
@@ -513,7 +505,6 @@ def test_complimentary_no_utilization_positive_balance():
 @pytest.mark.django_db
 def test_complimentary_cancelled():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=1,
         compute_cost_euro_millicents=0,
         storage_cost_euro_millicents=0,
@@ -529,7 +520,6 @@ def test_complimentary_cancelled():
 @pytest.mark.django_db
 def test_complimentary_utilized():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=4,
         compute_cost_euro_millicents=60_000,
         storage_cost_euro_millicents=40_000,
@@ -548,7 +538,6 @@ def test_complimentary_utilized():
 @pytest.mark.django_db
 def test_complimentary_utilized_but_expired():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=4,
         compute_cost_euro_millicents=60_000,
         storage_cost_euro_millicents=40_000,
@@ -565,7 +554,6 @@ def test_complimentary_utilized_but_expired():
 @pytest.mark.django_db
 def test_complimentary_overutilized_but_expired():
     invoice = InvoiceFactory(
-        challenge=ChallengeFactory(),
         capacity_reservation_euros=1,
         compute_cost_euro_millicents=2 * EURO,
         storage_cost_euro_millicents=1 * EURO,

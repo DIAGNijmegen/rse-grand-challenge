@@ -87,7 +87,7 @@
                         <td>{{ invoice.get_status_badge }}</td>
                         <td>{{ invoice.total_reservation_euros|euro:0 }}</td>
                         {% if not invoice.is_expired %}
-                            {% with remaining=invoice.consumed_capacity_reservation_percent_remaining %}
+                            {% with remaining=invoice.available_capacity_reservation_percent %}
                                 <td data-order="{% if remaining is None %}-1{% else %}{{ remaining }}{% endif %}" class="{% if remaining is None %}{% elif remaining <= 10 %}text-danger{% elif remaining <= 30 %}text-warning{% elif remaining is not None %}text-success{% endif %}">
                                     {% if remaining is not None %}{{ remaining }}%{% else %}-{% endif %}
                                 </td>

@@ -172,6 +172,7 @@ class InvoiceAdmin(admin.ModelAdmin):
         "written_off_capacity_reservation_euros",
         "storage_price_euro_millicents_per_gb_for_retention_period",
         "storage_cost_euro_millicents",
+        "compute_cost_euro_millicents",
         "total_reservation_euros",
         "is_expired",
         "suggested_total_postpaid_amount",
