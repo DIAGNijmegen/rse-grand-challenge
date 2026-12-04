@@ -4,11 +4,10 @@ We are pleased to let you know that we have received payment for a prepaid invoi
 
 - Amount: {{ invoice.total_reservation_euros }} Euro
 - Base contribution: {{ invoice.support_reservation_euros }} Euro
-- Compute capacity reservation: {{ invoice.compute_costs_euros }} Euro
-- Storage capacity reservation: {{ invoice.storage_costs_euros }} Euro
+- Capacity reservation: {{ invoice.capacity_reservation_euros }} Euro
 
-{% if invoice.compute_costs_euros > 0 %}
-With this payment, a compute budget of {{ invoice.compute_costs_euros }} Euro has become available for your challenge.
+{% if invoice.capacity_reservation_euros > 0 %}
+With this payment, a budget of {{ invoice.capacity_reservation_euros }} Euro has become available for your challenge.
 You can now use this budget to process submissions.
 {% endif %}
 
