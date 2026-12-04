@@ -228,28 +228,27 @@ class Invoice(models.Model, FieldChangeMixin):
         related_name="invoices",
     )
 
-    support_costs_euros = deprecate_field(
-        models.PositiveIntegerField(
-            help_text="The support contribution in Euros"
-        )
-    )
     support_reservation_euros = models.PositiveIntegerField(
         help_text="The support contribution in Euros"
     )
     capacity_reservation_euros = models.PositiveIntegerField(
         help_text="The capacity reservation in Euros, for compute and storage together"
     )
-    compute_costs_euros = models.PositiveIntegerField(
-        help_text="The capacity reservation in Euros",
-        default=0,
+    compute_costs_euros = deprecate_field(
+        models.PositiveIntegerField(
+            help_text="The capacity reservation in Euros",
+            default=0,
+        )
     )
     compute_cost_euro_millicents = models.PositiveBigIntegerField(
         help_text="The utilized compute costs in Euro millicents (cached from utilizations)",
         default=0,
     )
-    storage_costs_euros = models.PositiveIntegerField(
-        help_text="The storage costs in Euros",
-        default=0,
+    storage_costs_euros = deprecate_field(
+        models.PositiveIntegerField(
+            help_text="The storage costs in Euros",
+            default=0,
+        )
     )
     storage_price_euro_millicents_per_gb_per_year = models.PositiveIntegerField(
         help_text="The price of storage in Euro millicents per GB per year. Set from the current setting when the invoice is created",
@@ -510,39 +509,6 @@ class Invoice(models.Model, FieldChangeMixin):
             return "info"
 
     @cached_property
-    def available_compute_cost_euro_millicents(self):
-        if self.is_expired:
-            return 0
-        else:
-            return (
-                self.approved_compute_cost_euro_millicents
-                - self.consumed_compute_cost_euro_millicents
-            )
-
-    @cached_property
-    def approved_compute_cost_euro_millicents(self):
-        return (
-            self.compute_costs_euros * 1000 * 100
-            if self.is_budget_authorized
-            else 0
-        )
-
-    @cached_property
-    def approved_storage_cost_euro_millicents(self):
-        return (
-            self.storage_costs_euros * 1000 * 100
-            if self.is_budget_authorized
-            else 0
-        )
-
-    @cached_property
-    def consumed_compute_cost_euro_millicents(self):
-        return min(
-            self.compute_cost_euro_millicents,
-            self.approved_compute_cost_euro_millicents,  # Cap
-        )
-
-    @cached_property
     def authorized_capacity_reservation_euro_millicents(self):
         if self.is_budget_authorized:
             return self.capacity_reservation_euros * 100_000
@@ -587,37 +553,13 @@ class Invoice(models.Model, FieldChangeMixin):
             return None
 
     @cached_property
-    def consumed_capacity_reservation_percent_remaining(self):
-        consumed = self.consumed_capacity_reservation_percent
-        if consumed is not None:
-            return 100 - consumed
-        else:
-            return None
-
-    @cached_property
-    def write_off_compute_cost_euro_millicents(self):
-        balance = (
-            self.approved_compute_cost_euro_millicents
-            - self.compute_cost_euro_millicents
-        )
-        return abs(min(balance, 0))
-
-    @cached_property
-    def percent_compute_budget_consumed(self):
-        if self.approved_compute_cost_euro_millicents > 0:
+    def available_capacity_reservation_percent(self):
+        if self.authorized_capacity_reservation_euro_millicents > 0:
             return int(
                 100
-                * self.consumed_compute_cost_euro_millicents
-                / self.approved_compute_cost_euro_millicents
+                * self.available_capacity_reservation_euro_millicents
+                / self.authorized_capacity_reservation_euro_millicents
             )
-        else:
-            return None
-
-    @cached_property
-    def percent_compute_budget_remaining(self):
-        consumed = self.percent_compute_budget_consumed
-        if consumed is not None:
-            return 100 - consumed
         else:
             return None
 
@@ -674,38 +616,6 @@ class Invoice(models.Model, FieldChangeMixin):
             )
         else:
             return 0
-
-    @cached_property
-    def suggested_compute_cost_euro_millicents(self):
-        if (
-            not self.payment_type == PaymentTypeChoices.POSTPAID
-            or not self.payment_status == PaymentStatusChoices.INITIALIZED
-        ):
-            raise NotImplementedError
-        elif self.total_unpaid_costs_euro_millicents > 0:
-            return round(
-                (
-                    self.consumed_compute_cost_euro_millicents
-                    + self.challenge.compute_cost_share
-                    * self.surplus_euro_millicents
-                ),
-                0,
-            )
-        else:
-            return 0
-
-    @cached_property
-    def suggested_storage_cost_euro_millicents(self):
-        if (
-            not self.payment_type == PaymentTypeChoices.POSTPAID
-            or not self.payment_status == PaymentStatusChoices.INITIALIZED
-        ):
-            raise NotImplementedError
-        else:
-            return (
-                self.suggested_total_postpaid_amount_euro_millicents
-                - self.suggested_compute_cost_euro_millicents
-            )
 
     # ---------------------- End postpaid-only properties -------------------------
 
