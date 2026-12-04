@@ -939,16 +939,16 @@ class Challenge(ChallengeBase, FieldChangeMixin):
         return size_gb - accounted_gb
 
     @cached_property
-    def storage_cost_euro_millicents(self):
+    def compute_cost_euro_millicents(self):
         return sum(
-            invoice.storage_cost_euro_millicents
+            invoice.compute_cost_euro_millicents
             for invoice in self.invoices.all()
         )
 
     @cached_property
-    def compute_cost_euro_millicents(self):
+    def storage_cost_euro_millicents(self):
         return sum(
-            invoice.compute_cost_euro_millicents
+            invoice.storage_cost_euro_millicents
             for invoice in self.invoices.all()
         )
 
