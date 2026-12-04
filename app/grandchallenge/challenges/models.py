@@ -1029,6 +1029,13 @@ class Challenge(ChallengeBase, FieldChangeMixin):
         )
 
     @cached_property
+    def storage_cost_euro_millicents(self):
+        return sum(
+            invoice.storage_cost_euro_millicents
+            for invoice in self.invoices.all()
+        )
+
+    @cached_property
     def total_paid_storage_costs_euro_millicents(self):
         return (
             self.invoices.filter(

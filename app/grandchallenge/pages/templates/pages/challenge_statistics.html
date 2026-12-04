@@ -126,17 +126,17 @@
                             </span>
                         </th>
                         <th>
-                            Object Storage Costs per Year
+                            Storage Costs
                             <span data-bs-toggle="tooltip" data-bs-placement="right"
-                                title="Estimated annual cost for storing challenge data in object storage."
+                                title="Storage costs assigned to the invoices of the challenge (including write-off)."
                                 class="text-muted">
                                 <i class="fas fa-question-circle"></i>
                             </span>
                         </th>
                         <th>
-                            Registry Storage Costs per Year
+                            Compute Costs
                             <span data-bs-toggle="tooltip" data-bs-placement="right"
-                                title="Estimated annual cost for storing container images in the registry."
+                                title="Compute costs assigned to the invoices of the challenge (including write-off)."
                                 class="text-muted">
                                 <i class="fas fa-question-circle"></i>
                             </span>
@@ -154,8 +154,8 @@
                         <td>{{ challenge.authorized_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
                         <td>{{ challenge.consumed_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
                         <td class="{% if challenge.written_off_capacity_reservation_euro_millicents > 0 %}text-danger{% endif %}">{{ challenge.written_off_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
-                        <td>{{ challenge.size_in_storage|storage_bytes_to_euro_per_year }}</td>
-                        <td>{{ challenge.size_in_registry|registry_bytes_to_euro_per_year }}</td>
+                        <td>{{ challenge.storage_cost_euro_millicents|millicents_to_euro }}</td>
+                        <td>{{ challenge.compute_cost_euro_millicents|millicents_to_euro }}</td>
                     </tr>
                 </tbody>
             </table>

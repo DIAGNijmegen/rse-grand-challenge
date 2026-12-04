@@ -419,8 +419,6 @@ def test_prepaid_invoice_paid_notification_emails_on_save(
     invoice = InvoiceFactory(
         challenge=challenge,
         support_reservation_euros=5000,
-        compute_costs_euros=10,
-        storage_costs_euros=5,
         capacity_reservation_euros=15,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.ISSUED,
@@ -448,13 +446,9 @@ def test_prepaid_invoice_paid_notification_emails_on_save(
     assert expected_subject in organizer_mail.subject
     assert "we have received payment" in organizer_mail.body
     assert challenge.short_name in organizer_mail.body
-    assert "Compute capacity reservation: 10 Euro" in organizer_mail.body
-    assert "Storage capacity reservation: 5 Euro" in organizer_mail.body
+    assert "Capacity reservation: 15 Euro" in organizer_mail.body
     assert "Base contribution: 5000 Euro" in organizer_mail.body
-    assert (
-        "a compute budget of 10 Euro has become available"
-        in organizer_mail.body
-    )
+    assert "a budget of 15 Euro has become available" in organizer_mail.body
     assert (
         "You can now use this budget to process submissions."
         in organizer_mail.body
@@ -471,7 +465,7 @@ def test_prepaid_invoice_paid_notification_emails_on_save(
 
 
 @pytest.mark.django_db
-def test_prepaid_invoice_paid_email_without_compute_budget(
+def test_prepaid_invoice_paid_email_without_budget(
     settings,
     django_capture_on_commit_callbacks,
 ):
@@ -485,9 +479,7 @@ def test_prepaid_invoice_paid_email_without_compute_budget(
     invoice = InvoiceFactory(
         challenge=challenge,
         support_reservation_euros=0,
-        compute_costs_euros=0,
-        storage_costs_euros=5,
-        capacity_reservation_euros=5,
+        capacity_reservation_euros=0,
         payment_type=Invoice.PaymentTypeChoices.PREPAID,
         payment_status=Invoice.PaymentStatusChoices.ISSUED,
         issued_on=datetime(2025, 2, 1, 12, 0, 0, tzinfo=ZoneInfo("UTC")),
@@ -513,8 +505,7 @@ def test_prepaid_invoice_paid_email_without_compute_budget(
     assert expected_subject in organizer_mail.subject
     assert "we have received payment" in organizer_mail.body
     assert challenge.short_name in organizer_mail.body
-    assert "Compute capacity reservation: 0 Euro" in organizer_mail.body
-    assert "Storage capacity reservation: 5 Euro" in organizer_mail.body
+    assert "Capacity reservation: 0 Euro" in organizer_mail.body
     assert (
         "You can now use this budget to process submissions."
         not in organizer_mail.body

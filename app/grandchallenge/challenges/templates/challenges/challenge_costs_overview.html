@@ -76,17 +76,17 @@
                         </span>
                     </th>
                     <th>
-                        Object Storage Costs per Year
+                        Storage Costs
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Estimated annual cost for storing challenge data in object storage."
+                              title="Storage costs assigned to the invoices of the challenge (including write-off)."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
                     </th>
                     <th>
-                        Registry Storage Costs per Year
+                        Compute Costs
                         <span data-bs-toggle="tooltip" data-bs-placement="right"
-                              title="Estimated annual cost for storing container images in the registry."
+                              title="Compute costs assigned to the invoices of the challenge (including write-off)."
                               class="text-muted">
                             <i class="fas fa-question-circle"></i>
                         </span>
@@ -107,8 +107,8 @@
                         <td data-order="{{ challenge.authorized_capacity_reservation_euro_millicents }}">{{ challenge.authorized_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
                         <td data-order="{{ challenge.consumed_capacity_reservation_euro_millicents }}">{{ challenge.consumed_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
                         <td data-order="{{ challenge.written_off_capacity_reservation_euro_millicents }}" class="{% if challenge.written_off_capacity_reservation_euro_millicents > 0 %}text-danger{% endif %}">{{ challenge.written_off_capacity_reservation_euro_millicents|millicents_to_euro }}</td>
-                        <td data-order="{{ challenge.size_in_storage }}">{{ challenge.size_in_storage|storage_bytes_to_euro_per_year }}</td>
-                        <td data-order="{{ challenge.size_in_registry }}">{{ challenge.size_in_registry|registry_bytes_to_euro_per_year }}</td>
+                        <td data-order="{{ challenge.storage_cost_euro_millicents }}">{{ challenge.storage_cost_euro_millicents|millicents_to_euro }}</td>
+                        <td data-order="{{ challenge.compute_cost_euro_millicents }}">{{ challenge.compute_cost_euro_millicents|millicents_to_euro }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
