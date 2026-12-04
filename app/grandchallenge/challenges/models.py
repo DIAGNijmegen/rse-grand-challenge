@@ -828,10 +828,14 @@ class Challenge(ChallengeBase, FieldChangeMixin):
             return None
 
     @cached_property
-    def active_consumed_capacity_reservation_percent_remaining(self):
-        consumed = self.active_consumed_capacity_reservation_percent
-        if consumed is not None:
-            return 100 - consumed
+    def available_capacity_reservation_percent(self):
+        available = self.available_capacity_reservation_euro_millicents
+        authorized = (
+            self.active_authorized_capacity_reservation_euro_millicents
+        )
+
+        if authorized > 0:
+            return int(100 * available / authorized)
         else:
             return None
 

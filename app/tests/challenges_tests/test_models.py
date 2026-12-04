@@ -1171,10 +1171,7 @@ def test_challenge_capacity_reservation_properties_without_invoices() -> None:
     )
     assert challenge.active_consumed_capacity_reservation_euro_millicents == 0
     assert challenge.active_consumed_capacity_reservation_percent is None
-    assert (
-        challenge.active_consumed_capacity_reservation_percent_remaining
-        is None
-    )
+    assert challenge.available_capacity_reservation_percent is None
 
 
 @pytest.mark.django_db
@@ -1219,9 +1216,7 @@ def test_challenge_capacity_reservation_properties_sum_over_invoices() -> None:
         == 800_000
     )
     assert challenge.active_consumed_capacity_reservation_percent == 53
-    assert (
-        challenge.active_consumed_capacity_reservation_percent_remaining == 47
-    )
+    assert challenge.available_capacity_reservation_percent == 46
 
     assert challenge.authorized_capacity_reservation_euro_millicents == sum(
         invoice.authorized_capacity_reservation_euro_millicents
