@@ -15,5 +15,6 @@ class EvaluationErrorMessages(StrEnum):
     INTERFACE_MISMATCH = (
         "The algorithm interfaces do not match those defined for the phase."
     )
-    UNSUPPORTED_INPUT = "Input file type is not supported"
+    UNSUPPORTED_INPUT = "Input file type is not supported."
     INSUFFICIENT_BUDGET = "Challenge has insufficient budget. Please contact support to add more funds."
+    PREDICTIONS_FILE_TOO_LARGE = "The predictions file is too large."
