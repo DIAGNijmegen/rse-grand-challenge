@@ -73,8 +73,6 @@ class InvoiceAdmin(admin.ModelAdmin):
         "payment_type",
         "payment_status",
         "total_reservation_euros",
-        "storage_cost_euro_millicents",
-        "percent_compute_budget_consumed_display",
         "consumed_capacity_reservation_percent_display",
         "issued_on",
         "expires_on",
@@ -136,12 +134,7 @@ class InvoiceAdmin(admin.ModelAdmin):
             "Budget Usage",
             {
                 "fields": [
-                    "percent_compute_budget_consumed_display",
                     "consumed_capacity_reservation_percent_display",
-                    "available_compute_cost",
-                    "approved_compute_cost",
-                    "consumed_compute_cost",
-                    "write_off_compute_cost",
                     "authorized_capacity_reservation_euros",
                     "available_capacity_reservation_euros",
                     "consumed_capacity_reservation_euros",
@@ -150,6 +143,7 @@ class InvoiceAdmin(admin.ModelAdmin):
                     "storage_retention_years",
                     "storage_price_euro_millicents_per_gb_for_retention_period",
                     "storage_cost_euro_millicents",
+                    "compute_cost_euro_millicents",
                 ]
             },
         ),
@@ -171,31 +165,18 @@ class InvoiceAdmin(admin.ModelAdmin):
     readonly_fields = [
         "created",
         "invoice_request_text",
-        "percent_compute_budget_consumed_display",
         "consumed_capacity_reservation_percent_display",
-        "available_compute_cost",
-        "approved_compute_cost",
-        "consumed_compute_cost",
-        "write_off_compute_cost",
         "authorized_capacity_reservation_euros",
         "available_capacity_reservation_euros",
         "consumed_capacity_reservation_euros",
         "written_off_capacity_reservation_euros",
         "storage_price_euro_millicents_per_gb_for_retention_period",
         "storage_cost_euro_millicents",
-        "invoice_consumed_compute_cost",
+        "compute_cost_euro_millicents",
         "total_reservation_euros",
         "is_expired",
-        "challenge_compute_cost_euro_millicents",
-        "challenge_total_projected_storage",
-        "challenge_total_paid_compute_costs",
-        "challenge_total_paid_storage_costs",
-        "challenge_unpaid_storage_costs",
         "suggested_total_postpaid_amount",
-        "compute_cost_share",
         "surplus",
-        "suggested_compute_cost_for_postpaid",
-        "suggested_storage_cost_for_postpaid",
         "utilization_priority",
     ]
 
@@ -215,18 +196,6 @@ class InvoiceAdmin(admin.ModelAdmin):
     @admin.display(ordering="expires_on", description="Expired?")
     def is_expired(self, obj):
         return "Expired" if obj.is_expired else "-"
-
-    def available_compute_cost(self, obj):
-        return millicents_to_euro(obj.available_compute_cost_euro_millicents)
-
-    def approved_compute_cost(self, obj):
-        return millicents_to_euro(obj.approved_compute_cost_euro_millicents)
-
-    def consumed_compute_cost(self, obj):
-        return millicents_to_euro(obj.consumed_compute_cost_euro_millicents)
-
-    def write_off_compute_cost(self, obj):
-        return millicents_to_euro(obj.write_off_compute_cost_euro_millicents)
 
     def authorized_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
@@ -248,42 +217,6 @@ class InvoiceAdmin(admin.ModelAdmin):
             obj.written_off_capacity_reservation_euro_millicents
         )
 
-    @admin.display(description="Consumed compute cost charged to this invoice")
-    def invoice_consumed_compute_cost(self, obj):
-        return self.consumed_compute_cost(obj)
-
-    def challenge_compute_cost_euro_millicents(self, obj):
-        return millicents_to_euro(obj.challenge.compute_cost_euro_millicents)
-
-    @admin.display(
-        description="Challenge projected total storage costs (for 5 years)"
-    )
-    def challenge_total_projected_storage(self, obj):
-        return millicents_to_euro(
-            obj.challenge.total_projected_storage_cost_euro_millicents
-        )
-
-    def challenge_total_paid_storage_costs(self, obj):
-        return millicents_to_euro(
-            obj.challenge.total_paid_storage_costs_euro_millicents
-        )
-
-    def challenge_total_paid_compute_costs(self, obj):
-        return millicents_to_euro(
-            obj.challenge.total_paid_compute_costs_euro_millicents
-        )
-
-    def challenge_unpaid_storage_costs(self, obj):
-        return millicents_to_euro(
-            obj.challenge.unpaid_storage_costs_euro_millicents
-        )
-
-    def total_unpaid_costs(self, obj):
-        if obj.total_unpaid_costs_euro_millicents:
-            return euro(obj.total_unpaid_costs_euro_millicents)
-        else:
-            return None
-
     def suggested_total_postpaid_amount(self, obj):
         return millicents_to_euro(
             obj.suggested_total_postpaid_amount_euro_millicents
@@ -292,41 +225,9 @@ class InvoiceAdmin(admin.ModelAdmin):
     def surplus(self, obj):
         return millicents_to_euro(obj.surplus_euro_millicents)
 
-    @admin.display(
-        description="Compute share based on all costs (projected storage + utilized compute) for the challenge"
-    )
-    def compute_cost_share(self, obj):
-        if obj.total_unpaid_costs_euro_millicents:
-            return f"{round(obj.challenge.compute_cost_share * 100, 2)} %"
-        else:
-            return "-"
-
-    def suggested_compute_cost_for_postpaid(self, obj):
-        if obj.total_unpaid_costs_euro_millicents:
-            return millicents_to_euro(
-                obj.suggested_compute_cost_euro_millicents
-            )
-        else:
-            return "-"
-
-    def suggested_storage_cost_for_postpaid(self, obj):
-        if obj.total_unpaid_costs_euro_millicents:
-            return millicents_to_euro(
-                obj.suggested_storage_cost_euro_millicents
-            )
-        else:
-            return "-"
-
     @admin.display(ordering="utilization_priority")
     def utilization_priority(self, obj):
         return obj.utilization_priority
-
-    @admin.display(description="Consumed compute budget")
-    def percent_compute_budget_consumed_display(self, obj):
-        value = obj.percent_compute_budget_consumed
-        if value is None:
-            return "-"
-        return f"{value}%"
 
     @admin.display(description="Consumed total budget")
     def consumed_capacity_reservation_percent_display(self, obj):

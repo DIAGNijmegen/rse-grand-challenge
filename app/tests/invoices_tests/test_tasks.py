@@ -582,8 +582,7 @@ def test_send_post_paid_invoice_follow_up_emails_content():
     invoice = InvoiceFactory(
         challenge=challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
+        capacity_reservation_euros=10,
         payment_type=Invoice.PaymentTypeChoices.POSTPAID,
         payment_status=Invoice.PaymentStatusChoices.INITIALIZED,
         follow_up_on=today() + timedelta(days=1),
@@ -687,8 +686,6 @@ def test_invoice_budget_alert_email(
     invoice = InvoiceFactory(
         challenge=challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
         capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
         internal_invoice_number="154040051",
@@ -805,8 +802,6 @@ def test_invoice_budget_alert_two_thresholds_one_email(
     invoice = InvoiceFactory(
         challenge=challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
         capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
         internal_invoice_number="292522545",
@@ -847,7 +842,6 @@ def test_invoice_budget_alert_no_budget(
     phase = PhaseFactory(challenge=challenge)
     invoice = InvoiceFactory(
         challenge=challenge,
-        compute_costs_euros=0,
         capacity_reservation_euros=0,
     )
     evaluation = EvaluationFactory(
@@ -899,8 +893,6 @@ def test_invoice_budget_alert_storage_cost_changes(
     invoice = InvoiceFactory(
         challenge=challenge,
         support_reservation_euros=0,
-        compute_costs_euros=10,
-        storage_costs_euros=0,
         capacity_reservation_euros=10,
         payment_status=PaymentStatusChoices.PAID,
         internal_invoice_number="154040051",

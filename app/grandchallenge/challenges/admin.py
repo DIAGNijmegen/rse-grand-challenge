@@ -50,7 +50,6 @@ class ChallengeAdmin(ModelAdmin):
         "size_in_storage",
         "size_in_registry",
         "unassigned_storage_gb_display",
-        "available_compute_euros",
         "available_capacity_reservation_euros",
     )
     list_filter = (
@@ -69,9 +68,6 @@ class ChallengeAdmin(ModelAdmin):
     @admin.display(description="Unassigned storage")
     def unassigned_storage_gb_display(self, obj):
         return f"{obj.unassigned_storage_gb:.2f} GB"
-
-    def available_compute_euros(self, obj):
-        return millicents_to_euro(obj.available_compute_cost_euro_millicents)
 
     def available_capacity_reservation_euros(self, obj):
         return millicents_to_euro(

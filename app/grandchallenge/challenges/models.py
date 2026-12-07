@@ -16,11 +16,9 @@ from django.db.models import (
     Count,
     Prefetch,
     Q,
-    Sum,
     Value,
     When,
 )
-from django.db.models.functions import Coalesce
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.template.loader import render_to_string
@@ -778,78 +776,11 @@ class Challenge(ChallengeBase, FieldChangeMixin):
         return self.invoices.filter(is_expired=False)
 
     @cached_property
-    def approved_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.approved_compute_cost_euro_millicents
-            for invoice in self.invoices.all()
-        )
-
-    @cached_property
-    def active_approved_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.approved_compute_cost_euro_millicents
-            for invoice in self.active_invoices
-        )
-
-    @cached_property
-    def available_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.available_compute_cost_euro_millicents
-            for invoice in self.invoices.all()
-        )
-
-    @cached_property
-    def active_available_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.available_compute_cost_euro_millicents
-            for invoice in self.active_invoices
-        )
-
-    @cached_property
-    def consumed_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.consumed_compute_cost_euro_millicents
-            for invoice in self.invoices.all()
-        )
-
-    @cached_property
-    def active_consumed_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.consumed_compute_cost_euro_millicents
-            for invoice in self.active_invoices
-        )
-
-    @cached_property
-    def write_off_compute_cost_euro_millicents(self):
-        return sum(
-            invoice.write_off_compute_cost_euro_millicents
-            for invoice in self.invoices.all()
-        )
-
-    @cached_property
     def written_off_capacity_reservation_euro_millicents(self):
         return sum(
             invoice.written_off_capacity_reservation_euro_millicents
             for invoice in self.invoices.all()
         )
-
-    @cached_property
-    def percent_active_compute_budget_consumed(self):
-        consumed = self.active_consumed_compute_cost_euro_millicents
-        approved = self.active_approved_compute_cost_euro_millicents
-
-        if approved > 0:
-            return int(100 * consumed / approved)
-        else:
-            return None
-
-    @cached_property
-    def percent_active_compute_budget_remaining(self):
-        consumed = self.percent_active_compute_budget_consumed
-        if consumed is not None:
-            return 100 - consumed
-        else:
-            return None
 
     @cached_property
     def authorized_capacity_reservation_euro_millicents(self):
@@ -889,18 +820,24 @@ class Challenge(ChallengeBase, FieldChangeMixin):
     @cached_property
     def active_consumed_capacity_reservation_percent(self):
         consumed = self.active_consumed_capacity_reservation_euro_millicents
-        approved = self.active_authorized_capacity_reservation_euro_millicents
+        authorized = (
+            self.active_authorized_capacity_reservation_euro_millicents
+        )
 
-        if approved > 0:
-            return int(100 * consumed / approved)
+        if authorized > 0:
+            return int(100 * consumed / authorized)
         else:
             return None
 
     @cached_property
-    def active_consumed_capacity_reservation_percent_remaining(self):
-        consumed = self.active_consumed_capacity_reservation_percent
-        if consumed is not None:
-            return 100 - consumed
+    def available_capacity_reservation_percent(self):
+        available = self.available_capacity_reservation_euro_millicents
+        authorized = (
+            self.active_authorized_capacity_reservation_euro_millicents
+        )
+
+        if authorized > 0:
+            return int(100 * available / authorized)
         else:
             return None
 
@@ -1007,20 +944,6 @@ class Challenge(ChallengeBase, FieldChangeMixin):
         )
         return size_gb - accounted_gb
 
-    # ---------------- Postpaid admin calculation properties ------------------
-    # The following properties are used for postpaid admin calculations.
-
-    @cached_property
-    def total_projected_storage_cost_euro_millicents(self):
-        return (
-            self.size_in_storage
-            / settings.GIGABYTE
-            * storage_cost_euro_millicents_per_gb()
-            + self.size_in_registry
-            / settings.GIGABYTE
-            * registry_cost_euro_millicents_per_gb()
-        )
-
     @cached_property
     def compute_cost_euro_millicents(self):
         return sum(
@@ -1034,56 +957,6 @@ class Challenge(ChallengeBase, FieldChangeMixin):
             invoice.storage_cost_euro_millicents
             for invoice in self.invoices.all()
         )
-
-    @cached_property
-    def total_paid_storage_costs_euro_millicents(self):
-        return (
-            self.invoices.filter(
-                payment_status=Invoice.PaymentStatusChoices.PAID
-            ).aggregate(
-                paid_storage=Coalesce(Sum("storage_costs_euros"), 0),
-            )[
-                "paid_storage"
-            ]
-            * 1000
-            * 100
-        )
-
-    @cached_property
-    def total_paid_compute_costs_euro_millicents(self):
-        return (
-            self.invoices.filter(
-                payment_status=Invoice.PaymentStatusChoices.PAID
-            ).aggregate(
-                paid_compute=Coalesce(Sum("compute_costs_euros"), 0),
-            )[
-                "paid_compute"
-            ]
-            * 1000
-            * 100
-        )
-
-    @cached_property
-    def unpaid_storage_costs_euro_millicents(self):
-        return max(
-            self.total_projected_storage_cost_euro_millicents
-            - self.total_paid_storage_costs_euro_millicents,
-            0,
-        )
-
-    @cached_property
-    def compute_cost_share(self):
-        total_utilized = (
-            self.compute_cost_euro_millicents
-            + self.total_projected_storage_cost_euro_millicents
-        )
-
-        if total_utilized > 0:
-            return self.compute_cost_euro_millicents / total_utilized
-        else:
-            return None
-
-    # -------------- End postpaid admin calculation properties ----------------
 
 
 class ChallengeUserObjectPermission(UserObjectPermissionBase):
@@ -1137,17 +1010,6 @@ def storage_cost_euro_millicents_per_gb():
     return (
         settings.CHALLENGE_NUM_SUPPORT_YEARS
         * settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR
-    )
-
-
-def registry_cost_euro_millicents_per_gb():
-    return (
-        settings.CHALLENGE_NUM_SUPPORT_YEARS
-        * settings.COMPONENTS_ECR_USD_MILLICENTS_PER_YEAR_PER_TB_EXCLUDING_TAX
-        * (1 + settings.COMPONENTS_TAX_RATE)
-        * settings.COMPONENTS_USD_TO_EUR
-        / settings.TERABYTE
-        * settings.GIGABYTE
     )
 
 

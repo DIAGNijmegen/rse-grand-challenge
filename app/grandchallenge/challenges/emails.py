@@ -124,7 +124,7 @@ def send_email_percent_budget_consumed_alert(*, invoice, percent_threshold):
     )
     invoice_name = invoice.internal_invoice_number or invoice.pk
 
-    if challenge.active_consumed_capacity_reservation_percent_remaining:
+    if challenge.available_capacity_reservation_percent:
         subject = format_html(
             "[{challenge_name}] Invoice {invoice_name} over {percent_threshold}% budget consumed",
             challenge_name=challenge.short_name,

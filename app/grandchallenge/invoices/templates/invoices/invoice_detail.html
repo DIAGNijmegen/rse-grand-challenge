@@ -107,14 +107,14 @@
         <dl>
             <dt>Available proportion</dt>
             <dd>
-                <span class="pe-4 {% if object.consumed_capacity_reservation_percent_remaining <= 10 %}text-danger{% elif object.consumed_capacity_reservation_percent_remaining <= 30 %}text-warning{% else %}text-success{% endif %} ps-1">
-                    {{ object.consumed_capacity_reservation_percent_remaining }}%
+                <span class="pe-4 {% if object.available_capacity_reservation_percent <= 10 %}text-danger{% elif object.available_capacity_reservation_percent <= 30 %}text-warning{% else %}text-success{% endif %} ps-1">
+                    {{ object.available_capacity_reservation_percent }}%
                 </span>
             </dd>
 
             <dt>Available amount</dt>
             <dd>
-                <span class="{% if object.consumed_capacity_reservation_percent_remaining == 0 %}text-danger{% endif %}">
+                <span class="{% if object.available_capacity_reservation_percent == 0 %}text-danger{% endif %}">
                     {{ object.available_capacity_reservation_euro_millicents|millicents_to_euro }}
                 </span>
             </dd>
