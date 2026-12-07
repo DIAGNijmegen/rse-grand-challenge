@@ -122,11 +122,21 @@ class InvoiceAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Budget Costs",
+            "Budget Reservations",
             {
                 "fields": [
                     "support_reservation_euros",
                     "capacity_reservation_euros",
+                ]
+            },
+        ),
+        (
+            "Pricing Details",
+            {
+                "fields": [
+                    "storage_price_euro_millicents_per_gb_per_year",
+                    "storage_retention_years",
+                    "storage_price_euro_millicents_per_gb_for_retention_period",
                 ]
             },
         ),
@@ -138,17 +148,14 @@ class InvoiceAdmin(admin.ModelAdmin):
                     "authorized_capacity_reservation_euros",
                     "available_capacity_reservation_euros",
                     "consumed_capacity_reservation_euros",
+                    "consumed_compute_euros",
+                    "consumed_storage_euros",
                     "written_off_capacity_reservation_euros",
-                    "storage_price_euro_millicents_per_gb_per_year",
-                    "storage_retention_years",
-                    "storage_price_euro_millicents_per_gb_for_retention_period",
-                    "storage_cost_euro_millicents",
-                    "compute_cost_euro_millicents",
                 ]
             },
         ),
         (
-            "Billing details",
+            "Billing Details",
             {
                 "fields": [
                     "external_reference",
@@ -171,8 +178,8 @@ class InvoiceAdmin(admin.ModelAdmin):
         "consumed_capacity_reservation_euros",
         "written_off_capacity_reservation_euros",
         "storage_price_euro_millicents_per_gb_for_retention_period",
-        "storage_cost_euro_millicents",
-        "compute_cost_euro_millicents",
+        "consumed_compute_euros",
+        "consumed_storage_euros",
         "total_reservation_euros",
         "is_expired",
         "suggested_total_postpaid_amount",
@@ -207,10 +214,19 @@ class InvoiceAdmin(admin.ModelAdmin):
             obj.available_capacity_reservation_euro_millicents
         )
 
+    @admin.display(description="Consumed capacity reservation euros (total)")
     def consumed_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
             obj.consumed_capacity_reservation_euro_millicents
         )
+
+    @admin.display(description="↳ of which consumed by compute")
+    def consumed_compute_euros(self, obj):
+        return millicents_to_euro(obj.compute_cost_euro_millicents)
+
+    @admin.display(description="↳ of which consumed by storage")
+    def consumed_storage_euros(self, obj):
+        return millicents_to_euro(obj.storage_cost_euro_millicents)
 
     def written_off_capacity_reservation_euros(self, obj):
         return millicents_to_euro(
