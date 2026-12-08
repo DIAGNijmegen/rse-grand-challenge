@@ -19,7 +19,13 @@
 {% endblock %}
 
 {% block content %}
-    <h2>{{ phase.title }} Leaderboard {{ request.GET.date }}</h2>
+    <h2>{{ phase.title }} Leaderboard</h2>
+
+    {% if request.GET.date %}
+        <p>
+            Only showing results for submissions created on or before {{ request.GET.date }}.
+        </p>
+    {% endif %}
 
     {% if "change_challenge" in challenge_perms %}
         {% include "evaluation/partials/phase_admin_warnings.html" with phase=phase %}
@@ -46,14 +52,18 @@
             <div class="modal-dialog" role="document">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="leaderboardDateModalLabel">Leaderboard History</h5>
+                        <h5 class="modal-title" id="leaderboardDateModalLabel">Filter by Date</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
                         </button>
                     </div>
 
                     <div class="modal-body">
                         <p>
-                            Select a date to display the leaderboard as it was on that day.
+                            Select a date to only show results for submissions created on or before that day.
+                        </p>
+                        <p class="small">
+                            The current evaluations, ranks and leaderboard settings are used,
+                            so this may differ from how the leaderboard looked on that day.
                         </p>
                         <form class="d-flex align-items-center flex-row flex-wrap" action="">
                             <label class="me-2" for="leaderboardDate">Date:</label>
