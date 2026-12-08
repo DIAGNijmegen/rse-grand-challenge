@@ -67,8 +67,8 @@ $(document).ready(() => {
 function getDatatableLayout() {
     const dateButton = $(`
         <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#leaderboardDateModal"
-                title="Leaderboard history">
-            <i class="fas fa-history"></i>
+                title="Filter by date">
+            <i class="fas fa-calendar-day"></i>
         </button>
     `);
 
