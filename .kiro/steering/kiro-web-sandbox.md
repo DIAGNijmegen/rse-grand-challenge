@@ -10,11 +10,14 @@ running pre-commit or opening a pull request.
 
 In the sandbox:
 
-- Never run a command that can take 5 minutes or longer in a single tool
-  call, as the Kiro Web UI stops responding. Use `timeout 270`, redirect
-  output to a log file, and split the work over several tool calls (for
-  example, run the full test suite in the directory groups described in the
-  README).
+- Keep every tool call under about a minute, for every command, not only the
+  tests. A long tool call may never return to the agent. Wrap anything that
+  might take longer in `timeout 55`, redirect its output to a log file and
+  `tail` it. Run one such command at a time, not in parallel.
+- Do not try to detach and poll: every process a tool call starts
+  (including `dockerd` and its containers) is killed when the call ends.
+  Split long work into resumable steps of under a minute, and leave what
+  cannot be split (such as the full test suite) to CI.
 - Work in the fork and open pull requests from it against
   `DIAGNijmegen/rse-grand-challenge`.
 

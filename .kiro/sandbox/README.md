@@ -9,105 +9,99 @@ has several restrictions that stop `dockerd` working out of the box. The
 scripts in this directory work around these and replace the `docker compose`
 and `make` targets used in CI.
 
+## Rule: no long-running tool calls
+
+A tool call that runs for many minutes (especially without output) may never
+return to the agent, and the Kiro Web UI stops responding, even after the
+command has finished (see
+[#5264](https://github.com/DIAGNijmegen/rse-grand-challenge/issues/5264)).
+A plain `sleep 900` is enough to lose the agent. This applies to every
+command, not only the tests: builds, pre-commit, `uv`/`npm` installs, large
+clones, `sleep` and polling loops. So:
+
+- **Keep every tool call under about a minute.** Wrap anything that might
+  take longer in `timeout 55`, redirect its output to a log file under
+  `/projects/sandbox/` and only `tail` the log afterwards.
+- **Run one such command at a time**, not several long tool calls in
+  parallel.
+- **Do not try to detach and poll.** Each tool call runs in its own PID
+  namespace and every process it started, including ones started with
+  `nohup`, `setsid` or `&`, is killed when the call ends. This includes
+  `dockerd`, and with it every container, so `docker run -d` and
+  `docker exec -d` do not survive either. Work that cannot be split into
+  steps of under a minute cannot be done in the sandbox.
+- **Split long work into steps that each finish in under a minute,** and
+  make every step resumable (see below). If a step is killed by `timeout`
+  (exit code 124), split it further rather than raising the timeout.
+- **Leave the rest to CI.** If something cannot be split small enough (for
+  example the full test suite), do not run it in the sandbox. Push the branch
+  and let CI on the pull request run it, and tell the user what was not run
+  locally.
+
 ## Commands
 
 Run from the repository root. Each command starts `dockerd` and the
-dependency containers itself, and stops them when it finishes.
+dependency containers itself, and stops them when it finishes. Startup takes
+about 35 seconds of the one minute budget.
 
 ```bash
-# Build the image (only needed when the Dockerfile or dependencies change,
-# compose-run.sh builds it automatically if it is missing). Takes ~3 minutes.
-timeout 270 bash .kiro/sandbox/build-test-image.sh > /projects/sandbox/build.log 2>&1
-
-# Run a subset of the tests
-timeout 270 bash .kiro/sandbox/compose-run.sh pytest -n 4 tests/teams_tests > /projects/sandbox/test.log 2>&1
+# Run a single test file or test (the full suite takes ~11 minutes, leave it
+# to CI). Pick the tests for the code you changed, one file per tool call.
+timeout 55 bash .kiro/sandbox/compose-run.sh pytest -n 4 tests/teams_tests/test_views.py \
+    > /projects/sandbox/test.log 2>&1; echo "exit code: $?"
 tail -5 /projects/sandbox/test.log
-
-# Run the full test suite (equivalent to the CI django-tests job):
-# do NOT run this as one command, see "Running the full test suite" below
+grep -E '^(FAILED|ERROR)' /projects/sandbox/test.log
 
 # Check that migrations have been made (equivalent to make check_migrations)
-bash .kiro/sandbox/compose-run.sh python manage.py makemigrations --dry-run --check
+timeout 55 bash .kiro/sandbox/compose-run.sh python manage.py makemigrations --dry-run --check \
+    > /projects/sandbox/migrations.log 2>&1; echo "exit code: $?"
+tail -5 /projects/sandbox/migrations.log
 
 # Run pre-commit on the changed files
-bash .kiro/sandbox/pre-commit.sh --files <files...>
+timeout 55 bash .kiro/sandbox/pre-commit.sh --files <files...> \
+    > /projects/sandbox/pre-commit.log 2>&1; echo "exit code: $?"
+tail -20 /projects/sandbox/pre-commit.log
+
+# Build the image (only needed when the Dockerfile or dependencies change,
+# compose-run.sh builds it automatically if it is missing)
+timeout 55 bash .kiro/sandbox/build-test-image.sh > /projects/sandbox/build.log 2>&1; echo "exit code: $?"
+tail -5 /projects/sandbox/build.log
 ```
 
 `compose-run.sh <command...>` is the equivalent of
 `make local_s3 && docker compose run --rm gc.localhost <command...>`.
 `./app` is bind mounted, so code changes are picked up without a rebuild.
 
-## Tool calls must finish in under 5 minutes
+### Making long work resumable
 
-**Never run a command that can take 5 minutes or longer in a single tool
-call.** The Kiro Web UI stops responding when a tool call runs for more than
-5 minutes (see
-[#5264](https://github.com/DIAGNijmegen/rse-grand-challenge/issues/5264)),
-even if the command itself is still healthy. Because the sandbox kills every
-process when a tool call ends (see below), the command cannot be moved to the
-background and polled either. The only workaround is to split the work into
-several tool calls that each finish in well under 5 minutes:
+Some steps take longer than a minute the first time but make progress that
+is kept in `$GC_SANDBOX_STATE` (see below), so running them again with
+`timeout 55` until they succeed gets there:
 
-- Wrap every long-running command in `timeout 270`, so that the tool call
-  always ends before the UI gives up.
-- Redirect the output to a log file and only `tail` it. This keeps the
-  output small and means it survives if the command is killed by `timeout`.
-- Stay under the limit by running a few test directories at a time rather
-  than the whole suite (see below). The 35 second startup overhead is paid on
-  every call, so do not make the groups too small.
-- The image build (`build-test-image.sh`) takes about 3 minutes, which is
-  close to the limit. If it is cut off by `timeout`, run it again: the docker
-  layer cache is kept in `$GC_SANDBOX_STATE`, so it resumes where it left off.
+- **The image build** takes about 3 minutes from scratch. Each completed
+  docker layer is cached, so re-running the build continues from the first
+  unfinished layer. If a single layer takes longer than a minute it can never
+  finish: stop and tell the user rather than raising the timeout.
+- **The first pre-commit run** installs the hook environments into the
+  `gc-pre-commit-cache` volume, which takes a few minutes. Re-run it until
+  the hooks are installed.
 
-### Running the full test suite
+Some steps cannot be resumed and do not fit in a minute, so do not run them
+in the sandbox:
 
-The full suite takes about 11 minutes with `-n 4` (4412 tests), so run it as
-the following groups, each in its own tool call. Together they cover every
-test directory exactly once: the last group ignores the directories that are
-run in the earlier groups, so new test directories are included automatically.
-
-```bash
-run_group() {
-    timeout 270 bash .kiro/sandbox/compose-run.sh pytest -n 4 "$@" \
-        > /projects/sandbox/test.log 2>&1
-    echo "exit code: $?"
-    tail -5 /projects/sandbox/test.log
-}
-
-# Group 1
-run_group tests/evaluation_tests
-# Group 2
-run_group tests/components_tests
-# Group 3
-run_group tests/algorithms_tests
-# Group 4
-run_group tests/reader_studies_tests tests/workstations_tests
-# Group 5
-run_group tests/core_tests tests/challenges_tests tests/invoices_tests \
-    tests/cases_tests tests/archives_tests
-# Group 6: everything else
-run_group tests \
-    --ignore=tests/evaluation_tests --ignore=tests/components_tests \
-    --ignore=tests/algorithms_tests --ignore=tests/reader_studies_tests \
-    --ignore=tests/workstations_tests --ignore=tests/core_tests \
-    --ignore=tests/challenges_tests --ignore=tests/invoices_tests \
-    --ignore=tests/cases_tests --ignore=tests/archives_tests
-```
-
-Define `run_group` and run a single group in each tool call (shell functions
-do not persist between calls). The groups are balanced by the number of test
-functions, not by measured time, so if a group is killed by `timeout` (exit
-code 124) split it further by test directory or file and run the parts
-separately. Use `tail -1` on the log to get the pytest summary line, and
-`grep -E '^(FAILED|ERROR)' /projects/sandbox/test.log` to list failures.
-Only run groups that cover code you could have affected unless the user asks
-for the full suite; CI runs the full suite on the pull request anyway.
+- **The full test suite** (about 11 minutes for 4412 tests). Run the test
+  files for the code you changed, and leave the full suite to CI.
+- **Creating the test databases** (`--create-db`, the first test run, or the
+  first run after adding migrations) takes about 100 seconds of migrations
+  on top of the startup. If a test run is killed while the databases are
+  being created, leave the tests to CI and tell the user.
 
 ## Things to know
 
 - **Everything must happen in a single tool call.** The sandbox kills every
   process (including background processes) when a tool call ends, so `dockerd`
-  cannot be left running. This is why every script starts and stops it.
+  cannot be left running. This is why every script starts and stops it, and
+  why each call must stay under a minute (see the rule above).
 - **Do not use `--workers`/`-n` above 4.** The machine has 4 physical cores,
   so more workers do not help much.
 - **Startup overhead is about 35 seconds** per command (dockerd, containers
@@ -160,18 +154,18 @@ add it to the allowlist rather than changing the code.
 ## Before opening a pull request
 
 1. Run the formatters and linters on the changed files:
-   `timeout 270 bash .kiro/sandbox/pre-commit.sh --files <files...>` (or
-   `--all-files`).
+   `timeout 55 bash .kiro/sandbox/pre-commit.sh --files <files...>`.
    This runs pre-commit inside the test image, because on the sandbox host
    the git config rewrites `https://github.com/` to a gateway that cannot
    serve the hook repositories, and the node used by the biome hook is
    missing `libatomic`. The first run takes a few minutes to install the
    hooks, after which they are cached in the `gc-pre-commit-cache` volume.
-   If it is cut off by `timeout`, run it again, the cached hooks are reused.
+   If it is cut off by `timeout`, run it again, the installed hooks are kept.
    If a hook modifies files, re-run it and stage the changes.
 2. Check migrations with `compose-run.sh python manage.py makemigrations --dry-run --check`.
-3. Run the relevant tests with `compose-run.sh pytest -n 4 <paths>`, in
-   groups that finish in under 5 minutes (see above).
+3. Run the test files for the code you changed with
+   `compose-run.sh pytest -n 4 <file>`, one file per tool call (see above).
+   The full suite runs in CI on the pull request.
 4. Push a branch and open the pull request with `gh api` (see the
    `github-cli` power; `gh pr create` does not work in the sandbox).
 
