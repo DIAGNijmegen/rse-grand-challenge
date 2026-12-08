@@ -3,6 +3,11 @@
 #
 # Builds the `test` target of the Dockerfile as grand-challenge-web, which is
 # what `docker compose build gc.localhost` would produce.
+#
+# A build from scratch takes about 3 minutes, but every tool call must finish
+# in under about a minute (see the "no long-running tool calls" rule in
+# README.md). Wrap this in `timeout 55` and re-run it: completed layers are
+# cached, so each run continues where the previous one stopped.
 set -eu
 
 SANDBOX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

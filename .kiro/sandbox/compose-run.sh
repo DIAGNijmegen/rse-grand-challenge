@@ -7,9 +7,13 @@
 # grand-challenge-web image with ./app bind mounted (no rebuild needed for
 # code changes). Builds the image first if it does not exist.
 #
+# Every tool call must finish in under about a minute (see the "no
+# long-running tool calls" rule in README.md), so wrap this in `timeout 55`,
+# run a single test file at a time and leave the full suite to CI.
+#
 # Examples:
-#   compose-run.sh pytest -n 4
-#   compose-run.sh python manage.py makemigrations --dry-run --check
+#   timeout 55 compose-run.sh pytest -n 4 tests/teams_tests/test_views.py
+#   timeout 55 compose-run.sh python manage.py makemigrations --dry-run --check
 set -u
 
 SANDBOX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
