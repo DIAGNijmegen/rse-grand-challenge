@@ -3,9 +3,9 @@
 #
 # Runs `pre-commit run` inside the grand-challenge-web image.
 #
-# Every tool call must finish in under about a minute (see the "no
-# long-running tool calls" rule in README.md), so wrap this in `timeout 55`
-# and re-run it if the first install of the hooks is cut off.
+# Every tool call must finish in under 7 minutes (see the "no long-running
+# tool calls" rule in README.md), so wrap this in `timeout 400` and re-run it
+# if the first install of the hooks is cut off.
 #
 # pre-commit cannot run on the sandbox host because:
 # - the sandbox git config rewrites https://github.com/ to a gateway that only
