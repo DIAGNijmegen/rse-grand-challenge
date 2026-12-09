@@ -936,12 +936,13 @@ CHALLENGE_INVOICES_DEFAULT_EXPIRE_AFTER_YEARS = int(
 CHALLENGE_POSTPAID_INVOICE_ROUNDING_INCREMENT = int(
     os.environ.get("CHALLENGE_POSTPAID_INVOICE_ROUNDING_INCREMENT", 250)
 )
-# Charge per GB per year of storage. Multiplied by CHALLENGE_NUM_SUPPORT_YEARS
-# and frozen on each invoice when it is created.
+# Charge per GB per year of storage in USD. Converted to euros
+# with COMPONENTS_USD_TO_EUR, multiplied by CHALLENGE_NUM_SUPPORT_YEARS and
+# frozen on each invoice when it is created.
 # calculated last 25/11/2026
-CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR = int(
+CHALLENGE_STORAGE_PRICE_USD_MILLICENTS_PER_GB_PER_YEAR = int(
     os.environ.get(
-        "CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR", 15_328
+        "CHALLENGE_STORAGE_PRICE_USD_MILLICENTS_PER_GB_PER_YEAR", 16_576
     )
 )
 
