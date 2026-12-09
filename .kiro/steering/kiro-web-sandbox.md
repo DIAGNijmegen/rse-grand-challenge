@@ -20,6 +20,13 @@ In the sandbox:
   (including `dockerd` and its containers) is killed when the call ends.
   Split long work into steps that fit within the limit, and leave what
   cannot be split (such as the full test suite) to CI.
+- Always run the pre-commit and test commands from `.kiro/sandbox/README.md`
+  (`pre-commit.sh`, `compose-run.sh`) before opening a pull request, and
+  run the new test on the unfixed code first (red/green). Never claim that
+  docker, the tests or pre-commit "do not work in the sandbox" without having
+  run those scripts in the current session. If a script fails, follow
+  "If a script fails" in the README, and report the exact error in the pull
+  request and to the user. Do not describe it as a general limitation.
 - Work in the fork and open pull requests from it against
   `DIAGNijmegen/rse-grand-challenge`.
 

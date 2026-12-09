@@ -128,6 +128,26 @@ volume) and creating the test databases (applied migrations are kept).
 `build-test-image.sh` also passes the sandbox `http_proxy`/`https_proxy`
 through as build args so that the build steps can reach the internet.
 
+## If a script fails
+
+The scripts are expected to work. Do not conclude that the sandbox is
+unsupported, and do not skip the tests or pre-commit, without diagnosing:
+
+1. Re-run the script once, and read the end of its log and
+   `$GC_SANDBOX_STATE/dockerd.log`.
+2. If the log shows `mount: /run: permission denied` or
+   `mount: /sys/fs/cgroup: permission denied`, check that the session has
+   `CAP_SYS_ADMIN`: `grep CapEff /proc/self/status` must show bit 21 set
+   (the value, read as hex, must satisfy `(0x<CapEff> >> 21) & 1 == 1`).
+   Without it the sandbox cannot mount, so `dockerd` cannot work. Ask the
+   user to start a new session rather than working around it.
+3. If the failure is a DNS, SSL, `403` or connection error, see
+   "Network allowlist" below.
+4. If you still cannot run the checks, say exactly which command failed and
+   with what error, in the pull request description and to the user, and
+   leave the checks to CI. Never state that docker or the sandbox "does not
+   work" in general.
+
 ## Network allowlist
 
 The sandbox only allows outbound traffic to approved domains. The build and
