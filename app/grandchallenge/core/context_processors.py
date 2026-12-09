@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.utils.functional import SimpleLazyObject
 from guardian.shortcuts import get_perms
 from guardian.utils import get_anonymous_user
 
@@ -29,21 +30,38 @@ def challenge(request):
     except AttributeError:
         user = get_anonymous_user()
 
-    return {
-        "challenge": challenge,
-        "challenge_perms": get_perms(user, challenge),
-        "user_is_participant": challenge.is_participant(user),
-        "pages": challenge.page_set.all(),
-        "pending_requests": challenge.registrationrequest_set.filter(
-            status=RegistrationRequest.PENDING
-        ),
-        "onboardingtask_aggregates": challenge.onboarding_tasks.updatable_by(
-            user
-        )
-        .with_overdue_status()
-        .status_aggregates,
-        "invoice_aggregates": challenge.invoices.with_overdue_status().status_aggregates,
-    }
+    # Templates rendered with a request (e.g. once per row in the paginated
+    # tables) re-run the context processors, so cache the result per request.
+    # The context depends on the challenge and the user, so key on both.
+    cache_key = (challenge.pk, user.pk)
+
+    cached_key, cached_context = getattr(
+        request, "_challenge_context", (None, None)
+    )
+
+    if cached_key == cache_key:
+        return cached_context
+    else:
+        context = {
+            "challenge": challenge,
+            "challenge_perms": get_perms(user, challenge),
+            "user_is_participant": challenge.is_participant(user),
+            "pages": challenge.page_set.all(),
+            "pending_requests": challenge.registrationrequest_set.filter(
+                status=RegistrationRequest.PENDING
+            ),
+            "onboardingtask_aggregates": SimpleLazyObject(
+                lambda: challenge.onboarding_tasks.updatable_by(user)
+                .with_overdue_status()
+                .status_aggregates
+            ),
+            "invoice_aggregates": SimpleLazyObject(
+                lambda: challenge.invoices.with_overdue_status().status_aggregates
+            ),
+        }
+        request._challenge_context = (cache_key, context)
+
+        return context
 
 
 def django_settings(*_, **__):
