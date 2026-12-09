@@ -55,27 +55,27 @@ class DocPage(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
-        # when saving for the first time only, put this page last in order
-        if not self.id and not self.parent:
-            # get max value of order for current pages.
-            try:
-                self.order = (
-                    DocPage.objects.filter(is_faq=self.is_faq).aggregate(
-                        Max("order")
-                    )["order__max"]
-                    + 1
-                )
-            except ObjectDoesNotExist, TypeError:
-                # Use the default
-                pass
-        elif not self.id and self.parent:
-            # Place the new page after the last descendant of its parent, so
-            # that a page's subtree stays contiguous in the ordering.
-            last_page = DocPage.objects.get(pk=self.parent.pk)
-            while (last_child := last_page.children.last()) is not None:
-                last_page = last_child
+        if self._state.adding:
+            if self.parent:
+                # Place the new page after the last descendant of its parent, so
+                # that a page's subtree stays contiguous in the ordering.
+                last_page = DocPage.objects.get(pk=self.parent.pk)
+                while (last_child := last_page.children.last()) is not None:
+                    last_page = last_child
 
-            self.order = last_page.order + 1
+                self.order = last_page.order + 1
+            else:
+                # Get max value of order for current pages.
+                try:
+                    self.order = (
+                        DocPage.objects.filter(is_faq=self.is_faq).aggregate(
+                            Max("order")
+                        )["order__max"]
+                        + 1
+                    )
+                except ObjectDoesNotExist, TypeError:
+                    # Use the default
+                    pass
 
         self.update_content_plain()
 
