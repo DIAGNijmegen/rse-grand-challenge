@@ -7,6 +7,8 @@ import pytest
 from django.contrib.auth.models import Group
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.base import ContentFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from guardian.shortcuts import assign_perm, remove_perm
 from requests import put
 
@@ -168,6 +170,50 @@ def test_api_archive_item_list_is_filtered(client):
         response.json()["results"][0]["pk"],
         response.json()["results"][1]["pk"],
     )
+
+
+@pytest.mark.django_db
+def test_api_archive_item_list_query_count_is_constant(
+    client, django_assert_max_num_queries
+):
+    archive = ArchiveFactory()
+    editor = UserFactory()
+    archive.add_editor(editor)
+
+    def add_item():
+        item = ArchiveItemFactory(archive=archive)
+        item.values.add(
+            ComponentInterfaceValueFactory(
+                interface=ComponentInterfaceFactory(
+                    kind=InterfaceKindChoices.STRING
+                ),
+                value="foo",
+            )
+        )
+
+    def get_list():
+        return get_view_for_user(
+            viewname="api:archives-item-list", user=editor, client=client
+        )
+
+    add_item()
+
+    get_list()  # set up caches
+
+    with CaptureQueriesContext(connection) as baseline:
+        response = get_list()
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 1
+
+    add_item()
+    add_item()
+
+    with django_assert_max_num_queries(len(baseline)):
+        response = get_list()
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 3
 
 
 @pytest.mark.django_db
