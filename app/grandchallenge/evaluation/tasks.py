@@ -166,7 +166,9 @@ def check_prerequisites_for_evaluation_execution(
 @lambda_task(
     queue=LambdaTaskQueueChoices.MEM8G, retry_on=(LockNotAcquiredException,)
 )
-def prepare_and_execute_evaluation(*, evaluation_pk: str | uuid.UUID):
+def prepare_and_execute_evaluation(  # noqa: C901
+    *, evaluation_pk: str | uuid.UUID
+):
     """
     Prepares an evaluation object for execution
 
@@ -211,7 +213,16 @@ def prepare_and_execute_evaluation(*, evaluation_pk: str | uuid.UUID):
             first_run=True,
         )
     elif evaluation.submission.predictions_file:
-        mimetype = get_file_mimetype(evaluation.submission.predictions_file)
+        try:
+            mimetype = get_file_mimetype(
+                evaluation.submission.predictions_file
+            )
+        except OSError:
+            evaluation.update_status(
+                status=Evaluation.FAILURE,
+                error_message=EvaluationErrorMessages.PREDICTIONS_FILE_TOO_LARGE,
+            )
+            return
 
         if mimetype == "application/zip":
             interface = ComponentInterface.objects.get(
