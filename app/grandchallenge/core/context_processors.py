@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.utils.functional import SimpleLazyObject
 from guardian.shortcuts import get_perms
 from guardian.utils import get_anonymous_user
 
@@ -37,12 +38,16 @@ def challenge(request):
         "pending_requests": challenge.registrationrequest_set.filter(
             status=RegistrationRequest.PENDING
         ),
-        "onboardingtask_aggregates": challenge.onboarding_tasks.updatable_by(
-            user
-        )
-        .with_overdue_status()
-        .status_aggregates,
-        "invoice_aggregates": challenge.invoices.with_overdue_status().status_aggregates,
+        # Lazy so that the queries only run when the template uses them, and
+        # not for every template rendered with a request context
+        "onboardingtask_aggregates": SimpleLazyObject(
+            lambda: challenge.onboarding_tasks.updatable_by(user)
+            .with_overdue_status()
+            .status_aggregates
+        ),
+        "invoice_aggregates": SimpleLazyObject(
+            lambda: challenge.invoices.with_overdue_status().status_aggregates
+        ),
     }
 
 
