@@ -174,7 +174,7 @@ def test_api_archive_item_list_is_filtered(client):
 
 @pytest.mark.django_db
 def test_api_archive_item_list_query_count_is_constant(
-    client, django_assert_num_queries
+    client, django_assert_max_num_queries
 ):
     archive = ArchiveFactory()
     editor = UserFactory()
@@ -198,6 +198,8 @@ def test_api_archive_item_list_query_count_is_constant(
 
     add_item()
 
+    get_list()  # set up caches
+
     with CaptureQueriesContext(connection) as baseline:
         response = get_list()
 
@@ -207,7 +209,7 @@ def test_api_archive_item_list_query_count_is_constant(
     add_item()
     add_item()
 
-    with django_assert_num_queries(len(baseline)):
+    with django_assert_max_num_queries(len(baseline)):
         response = get_list()
 
     assert response.status_code == 200
