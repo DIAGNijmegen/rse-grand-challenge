@@ -1009,13 +1009,6 @@ def submission_pdf_path(instance, filename):
     )
 
 
-def storage_cost_euro_millicents_per_gb():
-    return (
-        settings.CHALLENGE_NUM_SUPPORT_YEARS
-        * default_storage_price_euro_millicents_per_gb_per_year()
-    )
-
-
 class ChallengeRequestStatusChoices(models.TextChoices):
     ACCEPTED = "ACPT", _("Accepted")
     REJECTED = "RJCT", _("Rejected")
@@ -1933,7 +1926,10 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
     @staticmethod
     def storage_costs_euros_per_gb():
         return round(
-            storage_cost_euro_millicents_per_gb() / 1000 / 100,
+            settings.CHALLENGE_NUM_SUPPORT_YEARS
+            * default_storage_price_euro_millicents_per_gb_per_year()
+            / 1000
+            / 100,
             2,
         )
 
