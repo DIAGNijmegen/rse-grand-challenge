@@ -532,6 +532,8 @@ class ArchiveItemViewSet(
     CreateModelMixin, UpdateModelMixin, ReadOnlyModelViewSet
 ):
     queryset = ArchiveItem.objects.all().prefetch_related(
+        "values__image",
+        "values__interface",
         "archive__hanging_protocol",
         "archive__optional_hanging_protocols",
     )
