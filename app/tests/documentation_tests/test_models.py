@@ -77,17 +77,22 @@ def test_new_child_page_placed_after_descendants_of_siblings():
     p1b = DocPageFactory(parent=p1)
     p1b_sub = DocPageFactory(parent=p1b)
 
-    pages = [p1, p1a, p1a_sub, p1a_sub_sub, p1b, p1b_sub, p2]
+    p2a = DocPageFactory(parent=p2)
+
+    # A new top level page must come after the subtree of the last one
+    p3 = DocPageFactory(parent=None)
+
+    pages = [p1, p1a, p1a_sub, p1a_sub_sub, p1b, p1b_sub, p2, p2a, p3]
     for p in pages:
         p.refresh_from_db()
 
-    assert [p.order for p in pages] == [1, 2, 3, 4, 5, 6, 7]
+    assert [p.order for p in pages] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
     for page, next_page in zip(pages[:-1], pages[1:], strict=True):
         assert page.next == next_page
         assert next_page.previous == page
 
-    assert not p2.next
+    assert not p3.next
     assert not p1.previous
 
 
