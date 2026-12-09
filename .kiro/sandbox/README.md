@@ -9,38 +9,6 @@ has several restrictions that stop `dockerd` working out of the box. The
 scripts in this directory work around these and replace the `docker compose`
 and `make` targets used in CI.
 
-## Check that docker can run
-
-The docker-based scripts need `CAP_SYS_ADMIN`. When these instructions were
-written the sandbox granted it. On 2026-12-09 the sandbox changed so that it
-no longer does:
-
-- Tool calls run inside `bwrap` with `CAP_SYS_ADMIN` dropped:
-  `grep CapEff /proc/self/status` shows `000001ffffdfffff` (bit 21 clear).
-- `mount` fails (`mount: /run: permission denied`,
-  `mount: /sys/fs/cgroup: permission denied`). `dockerd` still starts, but
-  image builds fail (`failed to mount .../buildkit-mount...: operation not
-  permitted`) and no container can run, not even a trivial one
-  (`Error response from daemon: unshare: operation not permitted`).
-- The host's own docker socket at `/run/docker.sock` is masked (it is
-  `/dev/null`), so it cannot be used instead.
-- `$GC_SANDBOX_STATE` was empty, so cached images and volumes from earlier
-  sessions were not available either.
-
-`with-docker.sh` checks for this and exits with code 3 and a message saying
-`CAP_SYS_ADMIN` is not granted. This is a limitation of the sandbox and not
-something to work around in the code. When it happens:
-
-1. Run pre-commit on the host with `pre-commit-host.sh` (see "Commands").
-   It runs every hook except biome.
-2. Do not run the tests or the migrations check. They need postgres, redis
-   and S3, which are only available through docker.
-3. In the pull request description and to the user, state which checks were
-   run, which were not, and the exact reason (the exit 3 message and
-   `CapEff` value). Leave the remaining checks to CI.
-
-If `with-docker.sh` gets past this check, the sections below apply.
-
 ## Rule: no long-running tool calls
 
 A tool call that runs for too long may never return to the agent, and the
@@ -95,12 +63,6 @@ tail -5 /projects/sandbox/migrations.log
 
 # Run pre-commit on the changed files
 timeout 400 bash .kiro/sandbox/pre-commit.sh --files <files...> \
-    > /projects/sandbox/pre-commit.log 2>&1; echo "exit code: $?"
-tail -20 /projects/sandbox/pre-commit.log
-
-# Run pre-commit on the host instead, when docker cannot run (see "Check that
-# docker can run"). Skips the biome hook.
-timeout 400 bash .kiro/sandbox/pre-commit-host.sh --files <files...> \
     > /projects/sandbox/pre-commit.log 2>&1; echo "exit code: $?"
 tail -20 /projects/sandbox/pre-commit.log
 
