@@ -65,7 +65,7 @@ def test_child_page_position_on_save():
 
 
 @pytest.mark.django_db
-def test_new_child_page_placed_after_descendants_of_siblings():
+def test_new_page_placed_after_descendants_of_siblings():
     p1 = DocPageFactory(parent=None)
     p2 = DocPageFactory(parent=None)
 
@@ -78,15 +78,16 @@ def test_new_child_page_placed_after_descendants_of_siblings():
     p1b_sub = DocPageFactory(parent=p1b)
 
     p2a = DocPageFactory(parent=p2)
+    p2a_sub = DocPageFactory(parent=p2a)
 
-    # A new top level page must come after the subtree of the last one
+    # A new top level page must come last
     p3 = DocPageFactory(parent=None)
 
-    pages = [p1, p1a, p1a_sub, p1a_sub_sub, p1b, p1b_sub, p2, p2a, p3]
+    pages = [p1, p1a, p1a_sub, p1a_sub_sub, p1b, p1b_sub, p2, p2a, p2a_sub, p3]
     for p in pages:
         p.refresh_from_db()
 
-    assert [p.order for p in pages] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    assert [p.order for p in pages] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
     for page, next_page in zip(pages[:-1], pages[1:], strict=True):
         assert page.next == next_page
