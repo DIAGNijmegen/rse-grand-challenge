@@ -1177,7 +1177,7 @@ def test_challenge_request_instance_type_validation_passes(
         algorithm_selectable_gpu_type_choices=choices,
     )
 
-    challenge_request.clean_instance_type()
+    challenge_request.clean()
 
 
 @pytest.mark.parametrize(
@@ -1201,7 +1201,7 @@ def test_challenge_request_instance_type_validation_raises(
     with pytest.raises(
         ValidationError, match="No instance type with"
     ) as error:
-        challenge_request.clean_instance_type()
+        challenge_request.clean()
 
     assert f"{memory_gb} GB" in error.value.messages[0]
     assert first_unavailable in error.value.messages[0]
