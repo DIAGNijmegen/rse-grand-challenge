@@ -622,3 +622,7 @@ class ChallengeRequestBudgetCalculatorForm(ChallengeRequestBudgetUpdateForm):
                 "hx-swap": "innerHTML",
             }
         )
+        self.helper.layout = Layout(
+            HTML("<h2>Budget calculator</h2>"),
+            "budget_data",
+        )
