@@ -1207,6 +1207,17 @@ def test_challenge_request_instance_type_validation_raises(
     assert first_unavailable in error.value.messages[0]
 
 
+def test_challenge_request_instance_type_validation_skips_missing_values():
+    ChallengeRequest(
+        algorithm_maximum_settable_memory_gb=None,
+        algorithm_selectable_gpu_type_choices=["", "T4"],
+    ).clean_instance_type()
+    ChallengeRequest(
+        algorithm_maximum_settable_memory_gb=32,
+        algorithm_selectable_gpu_type_choices=[],
+    ).clean_instance_type()
+
+
 @pytest.mark.django_db
 def test_challenge_capacity_reservation_properties_without_invoices() -> None:
     challenge = refresh_challenge(challenge=ChallengeFactory())

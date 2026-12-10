@@ -1570,6 +1570,13 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             )
 
     def clean_instance_type(self):
+        if (
+            self.algorithm_maximum_settable_memory_gb is None
+            or not self.algorithm_selectable_gpu_type_choices
+        ):
+            # Reported by the field validators
+            return
+
         try:
             # Raises if any of the selectable gpu types has no instance type
             _ = self.compute_costs_euros_per_hour
