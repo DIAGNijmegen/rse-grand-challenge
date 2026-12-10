@@ -22,6 +22,7 @@ from grandchallenge.challenges.models import (
     Challenge,
     ChallengeRequest,
     budget_field_names,
+    format_budget_data,
 )
 from grandchallenge.core.forms import SaveFormInitMixin
 from grandchallenge.core.widgets import MarkdownEditorInlineWidget
@@ -404,16 +405,6 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
             )
 
         return status
-
-
-def format_budget_data(budget_data):
-    """Format budget data as a JSON object with one key per line"""
-    lines = [
-        f"  {json.dumps(name)}: {json.dumps(budget_data[name])}"
-        for name in budget_field_names
-        if name in budget_data
-    ]
-    return "{\n" + ",\n".join(lines) + "\n}"
 
 
 class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
