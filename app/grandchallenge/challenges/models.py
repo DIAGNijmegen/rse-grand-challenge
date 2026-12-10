@@ -1571,7 +1571,9 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             _ = self.compute_costs_euros_per_hour
         except ValueError as error:
             if str(error) == "No suitable instance types for job":
-                raise ValidationError("No suitable instance types for job")
+                raise ValidationError(
+                    "No suitable instance types available for the combination of GPU type and maximum memory"
+                )
             else:
                 raise
 
