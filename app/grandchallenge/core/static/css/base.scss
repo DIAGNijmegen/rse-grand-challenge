@@ -33,12 +33,6 @@ $carousel-control-color: $dark;
     -moz-appearance: none;
 }
 
-// Reserve space for focus box-shadow of buttons
-.table-responsive {
-  padding: $focus-ring-width;
-  margin: (-$focus-ring-width) (-$focus-ring-width) 0;
-}
-
 .breadcrumb {
     line-height: 1;
 
@@ -66,11 +60,6 @@ $carousel-control-color: $dark;
 a:has(h1, h2, h3, h4, h5, h6):not(:hover),
 :is(h1, h2, h3, h4, h5, h6) > a:not(:hover) {
     text-decoration-line: none;
-}
-
-// Reserve space for focus box-shadow
-.btn, .pagination {
-    margin: $btn-focus-width;
 }
 
 blockquote {
