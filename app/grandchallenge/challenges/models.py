@@ -1570,11 +1570,16 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             )
 
     def clean_instance_type(self):
-        if (
-            self.algorithm_maximum_settable_memory_gb is None
-            or not self.algorithm_selectable_gpu_type_choices
-        ):
-            # Reported by the field validators
+        try:
+            for field_name in (
+                "algorithm_selectable_gpu_type_choices",
+                "algorithm_maximum_settable_memory_gb",
+            ):
+                self._meta.get_field(field_name).clean(
+                    getattr(self, field_name), self
+                )
+        except ValidationError:
+            # Invalid values are reported by clean_fields
             return
 
         try:

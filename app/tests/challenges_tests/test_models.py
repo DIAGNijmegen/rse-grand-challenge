@@ -1207,14 +1207,25 @@ def test_challenge_request_instance_type_validation_raises(
     assert first_unavailable in error.value.messages[0]
 
 
-def test_challenge_request_instance_type_validation_skips_missing_values():
+@pytest.mark.parametrize(
+    "memory_gb,choices",
+    (
+        (None, ["", "T4"]),
+        ("abc", ["", "T4"]),
+        (32, []),
+        (32, ["", "XYZ"]),
+        (32, "T4"),
+        (32, {"a": 1}),
+    ),
+)
+def test_challenge_request_instance_type_validation_skips_invalid_values(
+    settings, memory_gb, choices
+):
+    settings.COMPONENTS_DEFAULT_BACKEND = "grandchallenge.components.backends.amazon_sagemaker_training.AmazonSageMakerTrainingExecutor"
+
     ChallengeRequest(
-        algorithm_maximum_settable_memory_gb=None,
-        algorithm_selectable_gpu_type_choices=["", "T4"],
-    ).clean_instance_type()
-    ChallengeRequest(
-        algorithm_maximum_settable_memory_gb=32,
-        algorithm_selectable_gpu_type_choices=[],
+        algorithm_maximum_settable_memory_gb=memory_gb,
+        algorithm_selectable_gpu_type_choices=choices,
     ).clean_instance_type()
 
 
