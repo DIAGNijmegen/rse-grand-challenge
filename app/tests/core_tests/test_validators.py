@@ -39,6 +39,7 @@ def s3_field_file(*, monkeypatch):
 @pytest.mark.parametrize(
     "content,expected",
     (
+        (b"a short string\n", "text/plain"),
         (b"a,b\n1,2\n" * 1_000_000, "text/plain"),
         (b"PK\x03\x04" + b"\x00" * 10_000_000, "application/zip"),
         (b"", "application/x-empty"),
