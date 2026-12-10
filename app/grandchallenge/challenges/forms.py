@@ -14,7 +14,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.forms import Textarea
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.text import format_lazy
 from django_select2.forms import Select2MultipleWidget
 
@@ -410,10 +410,6 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
 class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
     budget_data = forms.CharField(
         widget=Textarea(attrs={"rows": 16, "class": "font-monospace"}),
-        help_text=(
-            "A JSON object containing all of the following keys: "
-            + ", ".join(budget_field_names)
-        ),
     )
 
     class Meta:
@@ -432,6 +428,18 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
         if not isinstance(initial, str):
             initial = format_budget_data(initial)
         self.initial["budget_data"] = initial
+
+        self.fields["budget_data"].help_text = format_html(
+            "A JSON object containing all of the following keys:<ul>{}</ul>",
+            format_html_join(
+                "",
+                "<li><code>{}</code>: {}</li>",
+                (
+                    (name, ChallengeRequest._meta.get_field(name).help_text)
+                    for name in budget_field_names
+                ),
+            ),
+        )
 
         self.helper = FormHelper(self)
         self.helper.form_id = "budget"

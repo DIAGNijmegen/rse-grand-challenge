@@ -161,6 +161,8 @@ def test_budget_update_form_initial():
     form = ChallengeRequestBudgetUpdateForm(instance=ChallengeRequestFactory())
 
     assert list(form.fields) == ["budget_data"]
+    for name in budget_field_names:
+        assert f"<code>{name}</code>" in form.fields["budget_data"].help_text
     assert set(json.loads(form.initial["budget_data"])) == set(
         budget_field_names
     )
