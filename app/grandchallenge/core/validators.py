@@ -153,7 +153,12 @@ def _read_leading_bytes(*, file) -> bytes:
 
 
 def get_file_mimetype(file):
-    if isinstance(getattr(file, "storage", None), S3Boto3Storage):
+    # Uncommitted files only exist locally, there is nothing in S3 to range read
+    is_in_s3 = isinstance(
+        getattr(file, "storage", None), S3Boto3Storage
+    ) and getattr(file, "_committed", False)
+
+    if is_in_s3:
         buffer = _read_leading_bytes_s3(file=file)
     else:
         buffer = _read_leading_bytes(file=file)
