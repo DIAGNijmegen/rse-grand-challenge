@@ -7,12 +7,14 @@ import magic
 import referencing
 import referencing.retrieval
 import requests
+from botocore.exceptions import ClientError
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 from jsonschema import SchemaError
 from jsonschema import ValidationError as JSONValidationError
 from jsonschema import validate, validators
+from storages.backends.s3boto3 import S3Boto3Storage
 
 
 @deconstructible
@@ -116,17 +118,45 @@ def mimetype_from_buffer(*, buffer: bytes) -> str:
     return mimetype
 
 
-def get_file_mimetype(file):
-    n_bytes = 2048
+MIMETYPE_SNIFF_BYTES = 2048
+
+
+def _read_leading_bytes_s3(*, file) -> bytes:
+    # Opening only issues a HEAD request, S3File downloads on first read so
+    # use a ranged GET on the underlying object instead
+    s3_object = file.storage.open(file.name, "rb").obj
 
     try:
+        response = s3_object.get(Range=f"bytes=0-{MIMETYPE_SNIFF_BYTES - 1}")
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "InvalidRange":
+            # Zero byte object, the range is not satisfiable
+            return b""
+        else:
+            raise
+
+    with response["Body"] as body:
+        return body.read()
+
+
+def _read_leading_bytes(*, file) -> bytes:
+    try:
         file.seek(0)
-        buffer = file.read(n_bytes)
+        buffer = file.read(MIMETYPE_SNIFF_BYTES)
         file.seek(0)
     except AttributeError:
         # File not open, so manage that here
         with file.open("rb") as f:
-            buffer = f.read(n_bytes)
+            buffer = f.read(MIMETYPE_SNIFF_BYTES)
+
+    return buffer
+
+
+def get_file_mimetype(file):
+    if isinstance(getattr(file, "storage", None), S3Boto3Storage):
+        buffer = _read_leading_bytes_s3(file=file)
+    else:
+        buffer = _read_leading_bytes(file=file)
 
     return mimetype_from_buffer(buffer=buffer)
 
