@@ -15,7 +15,7 @@
                     </a>
                 </div>
             {% endif %}
-            <div class="btn btn-sm mx-0 p-0 mb-3 align-self-end align-self-md-center">
+            <div class="align-self-end align-self-md-center">
                 {% include "grandchallenge/partials/pagination.html" %}
             </div>
         </div>
@@ -24,5 +24,5 @@
         {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="announcements" topics=announcements %}
     {% endif %}
     {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="topics" topics=object_list show_page_counter_in_card_header=True %}
-    <div class="d-flex justify-content-end"><div class="btn btn-sm m-0 p-0">{% include "grandchallenge/partials/pagination.html" %}</div></div>
+    {% include "grandchallenge/partials/pagination.html" %}
 {% endblock %}

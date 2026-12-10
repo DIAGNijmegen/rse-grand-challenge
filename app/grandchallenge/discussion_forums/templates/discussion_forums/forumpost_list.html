@@ -81,7 +81,7 @@
         </div>
     {% endif %}
 
-    <div class="d-flex justify-content-end mt-3"><div class="btn btn-sm m-0 p-0">{% include "grandchallenge/partials/pagination.html" %}</div></div>
+    {% include "grandchallenge/partials/pagination.html" %}
 
     <div class="row">
         <div class="col-12" id="post-list">
@@ -101,7 +101,7 @@
                     {% crispy post_create_form %}
                 </div>
             </div>
-            <div class="d-flex justify-content-end"><div class="btn btn-sm m-0 p-0">{% include "grandchallenge/partials/pagination.html" %}</div></div>
+            {% include "grandchallenge/partials/pagination.html" %}
         {% else %}
             <div class="d-flex justify-content-between">
                 <div class="d-inline">
@@ -111,7 +111,7 @@
             </div>
         {% endif %}
     {% else %}
-        <div class="d-flex justify-content-end"><div class="btn btn-sm m-0 p-0">{% include "grandchallenge/partials/pagination.html" %}</div></div>
+        {% include "grandchallenge/partials/pagination.html" %}
     {% endif %}
 
 {% endblock %}
