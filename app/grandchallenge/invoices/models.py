@@ -175,7 +175,10 @@ def default_invoice_expiry():
 
 
 def default_storage_price_euro_millicents_per_gb_per_year() -> int:
-    return settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR
+    return round(
+        settings.CHALLENGE_STORAGE_PRICE_USD_MILLICENTS_PER_GB_PER_YEAR
+        * settings.COMPONENTS_USD_TO_EUR
+    )
 
 
 def default_storage_retention_years() -> int:

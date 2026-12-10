@@ -76,7 +76,10 @@ from grandchallenge.evaluation.utils import (
 )
 from grandchallenge.forge.models import ForgeChallenge
 from grandchallenge.incentives.models import Incentive
-from grandchallenge.invoices.models import Invoice
+from grandchallenge.invoices.models import (
+    Invoice,
+    default_storage_price_euro_millicents_per_gb_per_year,
+)
 from grandchallenge.modalities.models import ImagingModality
 from grandchallenge.organizations.models import Organization
 from grandchallenge.pages.models import Page
@@ -1006,13 +1009,6 @@ def submission_pdf_path(instance, filename):
     )
 
 
-def storage_cost_euro_millicents_per_gb():
-    return (
-        settings.CHALLENGE_NUM_SUPPORT_YEARS
-        * settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR
-    )
-
-
 class ChallengeRequestStatusChoices(models.TextChoices):
     ACCEPTED = "ACPT", _("Accepted")
     REJECTED = "RJCT", _("Rejected")
@@ -1930,7 +1926,10 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
     @staticmethod
     def storage_costs_euros_per_gb():
         return round(
-            storage_cost_euro_millicents_per_gb() / 1000 / 100,
+            settings.CHALLENGE_NUM_SUPPORT_YEARS
+            * default_storage_price_euro_millicents_per_gb_per_year()
+            / 1000
+            / 100,
             2,
         )
 

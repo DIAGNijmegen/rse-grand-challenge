@@ -905,13 +905,14 @@ def test_status_aggregates(settings):
 def test_new_invoice_stores_yearly_price_and_retention_years(
     *, settings
 ) -> None:
-    settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR = 12_345
+    settings.CHALLENGE_STORAGE_PRICE_USD_MILLICENTS_PER_GB_PER_YEAR = 20_000
+    settings.COMPONENTS_USD_TO_EUR = 0.5
     settings.CHALLENGE_NUM_SUPPORT_YEARS = 3
 
     invoice = InvoiceFactory()
     invoice.refresh_from_db()
 
-    assert invoice.storage_price_euro_millicents_per_gb_per_year == 12_345
+    assert invoice.storage_price_euro_millicents_per_gb_per_year == 10_000
     assert invoice.storage_retention_years == 3
 
 
@@ -919,28 +920,40 @@ def test_new_invoice_stores_yearly_price_and_retention_years(
 def test_changing_settings_leaves_existing_invoices_unchanged(
     *, settings
 ) -> None:
-    settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR = 12_345
+    settings.CHALLENGE_STORAGE_PRICE_USD_MILLICENTS_PER_GB_PER_YEAR = 20_000
+    settings.COMPONENTS_USD_TO_EUR = 0.5
     settings.CHALLENGE_NUM_SUPPORT_YEARS = 5
     existing_invoice = InvoiceFactory()
 
-    settings.CHALLENGE_STORAGE_PRICE_EURO_MILLICENTS_PER_GB_PER_YEAR = 54_321
+    settings.CHALLENGE_STORAGE_PRICE_USD_MILLICENTS_PER_GB_PER_YEAR = 40_000
     new_invoice = InvoiceFactory()
+
+    settings.COMPONENTS_USD_TO_EUR = 0.25
+    newer_invoice = InvoiceFactory()
 
     settings.CHALLENGE_NUM_SUPPORT_YEARS = 2
     newest_invoice = InvoiceFactory()
 
-    for invoice in (existing_invoice, new_invoice, newest_invoice):
+    for invoice in (
+        existing_invoice,
+        new_invoice,
+        newer_invoice,
+        newest_invoice,
+    ):
         invoice.refresh_from_db()
 
     assert (
         existing_invoice.storage_price_euro_millicents_per_gb_per_year
-        == 12_345
+        == 10_000
     )
     assert existing_invoice.storage_retention_years == 5
-    assert new_invoice.storage_price_euro_millicents_per_gb_per_year == 54_321
+    assert new_invoice.storage_price_euro_millicents_per_gb_per_year == 20_000
     assert new_invoice.storage_retention_years == 5
     assert (
-        newest_invoice.storage_price_euro_millicents_per_gb_per_year == 54_321
+        newer_invoice.storage_price_euro_millicents_per_gb_per_year == 10_000
+    )
+    assert (
+        newest_invoice.storage_price_euro_millicents_per_gb_per_year == 10_000
     )
     assert newest_invoice.storage_retention_years == 2
 
