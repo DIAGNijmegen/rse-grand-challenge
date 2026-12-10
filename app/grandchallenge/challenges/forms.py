@@ -1,3 +1,5 @@
+import json
+
 from crispy_forms.bootstrap import Tab, TabHolder
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import (
@@ -16,7 +18,11 @@ from django.utils.html import format_html
 from django.utils.text import format_lazy
 from django_select2.forms import Select2MultipleWidget
 
-from grandchallenge.challenges.models import Challenge, ChallengeRequest
+from grandchallenge.challenges.models import (
+    Challenge,
+    ChallengeRequest,
+    budget_field_names,
+)
 from grandchallenge.core.forms import SaveFormInitMixin
 from grandchallenge.core.widgets import MarkdownEditorInlineWidget
 from grandchallenge.subdomains.utils import reverse_lazy
@@ -400,28 +406,42 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
         return status
 
 
+def format_budget_data(budget_data):
+    """Format budget data as a JSON object with one key per line"""
+    lines = [
+        f"  {json.dumps(name)}: {json.dumps(budget_data[name])}"
+        for name in budget_field_names
+        if name in budget_data
+    ]
+    return "{\n" + ",\n".join(lines) + "\n}"
+
+
 class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
+    budget_data = forms.CharField(
+        widget=Textarea(attrs={"rows": 16, "class": "font-monospace"}),
+        help_text=(
+            "A JSON object containing all of the following keys: "
+            + ", ".join(budget_field_names)
+        ),
+    )
+
     class Meta:
         model = ChallengeRequest
-        fields = (
-            "task_ids",
-            "algorithm_selectable_gpu_type_choices",
-            "algorithm_maximum_settable_memory_gb",
-            "average_size_test_case_mb_for_tasks",
-            "average_size_job_output_mb_for_tasks",
-            "inference_time_average_seconds_for_tasks",
-            "task_id_for_phases",
-            "phase_ids",
-            "number_of_teams_for_phases",
-            "number_of_submissions_per_team_for_phases",
-            "number_of_test_cases_for_phases",
-            "use_batch_mode_for_phases",
-        )
+        fields = ()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget = Textarea(attrs={"rows": 1})
+
+        initial = self.initial.get("budget_data")
+        if initial is None:
+            initial = {
+                name: getattr(self.instance, name)
+                for name in budget_field_names
+            }
+        if not isinstance(initial, str):
+            initial = format_budget_data(initial)
+        self.initial["budget_data"] = initial
+
         self.helper = FormHelper(self)
         self.helper.form_id = "budget"
         self.helper.attrs.update(
@@ -436,73 +456,119 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
         )
         self.helper.layout = Layout(
             HTML("<h2>Update budget fields</h2>"),
-            Fieldset(
-                "Tasks",
-                "task_ids",
-                "algorithm_selectable_gpu_type_choices",
-                "algorithm_maximum_settable_memory_gb",
-                "average_size_test_case_mb_for_tasks",
-                "average_size_job_output_mb_for_tasks",
-                "inference_time_average_seconds_for_tasks",
-                css_class="border rounded px-2 my-4",
-            ),
-            Fieldset(
-                "Phases",
-                "task_id_for_phases",
-                "phase_ids",
-                "number_of_teams_for_phases",
-                "number_of_submissions_per_team_for_phases",
-                "number_of_test_cases_for_phases",
-                "use_batch_mode_for_phases",
-                css_class="border rounded px-2 my-4",
-            ),
+            "budget_data",
             ButtonHolder(
                 Submit("Save", "Save"),
             ),
         )
 
+    def clean_budget_data(self):
+        raw_data = self.cleaned_data["budget_data"]
+
+        try:
+            budget_data = json.loads(raw_data)
+        except json.JSONDecodeError as e:
+            raise ValidationError(f"Invalid JSON: {e}")
+
+        if not isinstance(budget_data, dict):
+            raise ValidationError("Budget data must be a JSON object.")
+
+        self._clean_budget_data_keys(budget_data)
+
+        errors = []
+        for name in budget_field_names:
+            try:
+                budget_data[name] = self.instance._meta.get_field(name).clean(
+                    budget_data[name], self.instance
+                )
+            except ValidationError as e:
+                for message in e.messages:
+                    errors.append(ValidationError(f"{name}: {message}"))
+
+        if errors:
+            raise ValidationError(errors)
+
+        return budget_data
+
+    @staticmethod
+    def _clean_budget_data_keys(budget_data):
+        missing = [n for n in budget_field_names if n not in budget_data]
+        unknown = [n for n in budget_data if n not in budget_field_names]
+        errors = []
+
+        if missing:
+            errors.append(
+                ValidationError(
+                    "Missing fields: %(names)s",
+                    params={"names": ", ".join(missing)},
+                )
+            )
+        if unknown:
+            errors.append(
+                ValidationError(
+                    "Unknown fields: %(names)s",
+                    params={"names": ", ".join(unknown)},
+                )
+            )
+
+        if errors:
+            raise ValidationError(errors)
+
     def clean(self):
         cleaned_data = super().clean()
 
         if not self.errors:
-            task_ids = cleaned_data.get("task_ids")
-            task_id_for_phases = cleaned_data.get("task_id_for_phases")
+            budget_data = cleaned_data["budget_data"]
+            task_ids = budget_data["task_ids"]
+            task_id_for_phases = budget_data["task_id_for_phases"]
 
-            self._clean_task_lists_equal_length(cleaned_data)
+            self._clean_task_lists_equal_length(budget_data)
             self._clean_task_id_for_phases(task_ids, task_id_for_phases)
             self._clean_phases_lists_equal_length(
-                task_id_for_phases, cleaned_data
+                task_id_for_phases, budget_data
             )
             self._clean_later_phases_not_more_teams_or_submissions(
-                task_id_for_phases, cleaned_data
+                task_id_for_phases, budget_data
             )
 
         return cleaned_data
 
-    def _clean_task_lists_equal_length(self, cleaned_data):
-        task_ids = cleaned_data.get("task_ids")
+    def _post_clean(self):
+        budget_data = self.cleaned_data.get("budget_data")
+        if budget_data is not None:
+            for name, value in budget_data.items():
+                setattr(self.instance, name, value)
+        super()._post_clean()
+
+    def _add_budget_error(self, field_name, message):
+        self.add_error("budget_data", f"{field_name}: {message}")
+
+    def _clean_task_lists_equal_length(self, budget_data):
+        task_ids = budget_data["task_ids"]
 
         for field_name in (
             "average_size_test_case_mb_for_tasks",
             "average_size_job_output_mb_for_tasks",
             "inference_time_average_seconds_for_tasks",
         ):
-            field_value = cleaned_data.get(field_name)
+            field_value = budget_data[field_name]
             if len(task_ids) != len(field_value):
-                self.add_error(
+                self._add_budget_error(
                     field_name, "Must be of equal length as number of tasks."
                 )
 
     def _clean_task_id_for_phases(self, task_ids, task_id_for_phases):
         if not set(task_id_for_phases).issubset(task_ids):
-            self.add_error(
+            self._add_budget_error(
                 "task_id_for_phases", "Ids must be defined in task ids."
             )
         elif set(task_id_for_phases) != set(task_ids):
-            self.add_error("task_id_for_phases", "Not all task ids are used.")
+            self._add_budget_error(
+                "task_id_for_phases", "Not all task ids are used."
+            )
 
     def _clean_phases_lists_equal_length(
-        self, task_id_for_phases, cleaned_data
+        self, task_id_for_phases, budget_data
     ):
         all_phases_list_equal_length = True
 
@@ -513,9 +579,9 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
             "number_of_test_cases_for_phases",
             "use_batch_mode_for_phases",
         ):
-            field_value = cleaned_data[field_name]
+            field_value = budget_data[field_name]
             if len(task_id_for_phases) != len(field_value):
-                self.add_error(
+                self._add_budget_error(
                     field_name, "Must be of equal length as number of phases."
                 )
                 all_phases_list_equal_length = False
@@ -526,19 +592,19 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
             )
 
     def _clean_later_phases_not_more_teams_or_submissions(
-        self, task_id_for_phases, cleaned_data
+        self, task_id_for_phases, budget_data
     ):
         for field_name in (
             "number_of_teams_for_phases",
             "number_of_submissions_per_team_for_phases",
         ):
-            field_value = cleaned_data[field_name]
+            field_value = budget_data[field_name]
             for idx in range(1, len(task_id_for_phases)):
                 if (
                     task_id_for_phases[idx] == task_id_for_phases[idx - 1]
                     and field_value[idx] > field_value[idx - 1]
                 ):
-                    self.add_error(
+                    self._add_budget_error(
                         field_name,
                         "Later phases in a task may not have more submissions than earlier phases.",
                     )
