@@ -231,6 +231,15 @@ class Invoice(models.Model, FieldChangeMixin):
         related_name="invoices",
     )
 
+    budget_estimate = models.ForeignKey(
+        to="challenges.ChallengeRequestBudgetEstimate",
+        on_delete=models.PROTECT,
+        related_name="invoices",
+        null=True,
+        blank=True,
+        help_text="The budget estimate this invoice is based on",
+    )
+
     support_reservation_euros = models.PositiveIntegerField(
         help_text="The support contribution in Euros"
     )

@@ -10,7 +10,7 @@ from django.contrib.auth.mixins import (
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import F, Prefetch
 from django.http import Http404, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils.html import format_html
 from django.views.generic import (
     CreateView,
@@ -26,6 +26,7 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 from grandchallenge.challenges.filters import ChallengeFilter
 from grandchallenge.challenges.forms import (
     ChallengeRequestBudgetCalculatorForm,
+    ChallengeRequestBudgetEstimateForm,
     ChallengeRequestBudgetUpdateForm,
     ChallengeRequestForm,
     ChallengeRequestStatusUpdateForm,
@@ -35,6 +36,7 @@ from grandchallenge.challenges.forms import (
 from grandchallenge.challenges.models import (
     Challenge,
     ChallengeRequest,
+    ChallengeRequestBudgetEstimate,
     OnboardingTask,
 )
 from grandchallenge.challenges.serializers import PublicChallengeSerializer
@@ -330,6 +332,36 @@ class ChallengeRequestBudgetUpdate(
         response = HttpResponse()
         response["HX-Refresh"] = "true"
         return response
+
+
+class ChallengeRequestBudgetEstimateCreate(
+    LoginRequiredMixin,
+    ObjectPermissionRequiredMixin,
+    CreateView,
+):
+    model = ChallengeRequestBudgetEstimate
+    form_class = ChallengeRequestBudgetEstimateForm
+    permission_required = "review_challengerequest"
+    raise_exception = True
+    login_url = reverse_lazy("account_login")
+
+    @cached_property
+    def challenge_request(self):
+        return get_object_or_404(ChallengeRequest, pk=self.kwargs["pk"])
+
+    def get_permission_object(self):
+        return self.challenge_request
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs.update({"challenge_request": self.challenge_request})
+        return kwargs
+
+
+class ChallengeRequestBudgetEstimateDetail(DetailView):
+    # Intentionally public: the UUID in the url makes it a private link
+    # that can be shared with anyone.
+    model = ChallengeRequestBudgetEstimate
 
 
 class ChallengeRequestBudgetCalculator(

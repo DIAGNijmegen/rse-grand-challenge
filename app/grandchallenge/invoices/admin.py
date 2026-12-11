@@ -96,6 +96,7 @@ class InvoiceAdmin(admin.ModelAdmin):
                 "fields": [
                     "created",
                     "challenge",
+                    "budget_estimate",
                     "payment_type",
                     "payment_status",
                     "utilization_priority",
@@ -168,7 +169,7 @@ class InvoiceAdmin(admin.ModelAdmin):
             },
         ),
     ]
-    autocomplete_fields = ("challenge",)
+    autocomplete_fields = ("challenge", "budget_estimate")
     readonly_fields = [
         "created",
         "invoice_request_text",

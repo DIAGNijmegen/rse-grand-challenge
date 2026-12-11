@@ -14,6 +14,7 @@ from grandchallenge.challenges.models import (
     Challenge,
     ChallengeGroupObjectPermission,
     ChallengeRequest,
+    ChallengeRequestBudgetEstimate,
     ChallengeRequestGroupObjectPermission,
     ChallengeRequestUserObjectPermission,
     ChallengeSeries,
@@ -155,6 +156,41 @@ class ChallengeRequestAdmin(ModelAdmin):
             send_challenge_request_processed_update_email(
                 challengerequest=challengerequest, challenge=challenge
             )
+
+
+@admin.register(ChallengeRequestBudgetEstimate)
+class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
+    ordering = ("-created",)
+    list_display = (
+        "challenge_request",
+        "label",
+        "created",
+        "total_challenge_price",
+        "detail_link",
+    )
+    search_fields = (
+        "id__startswith",
+        "label",
+        "challenge_request__short_name",
+        "challenge_request__title",
+    )
+
+    def get_queryset(self, request):
+        return (
+            super().get_queryset(request).select_related("challenge_request")
+        )
+
+    @admin.display(description="Link to share")
+    def detail_link(self, obj):
+        return format_html(
+            '<a href="{url}">{url}</a>', url=obj.get_absolute_url()
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 class OnTimeFilter(admin.SimpleListFilter):

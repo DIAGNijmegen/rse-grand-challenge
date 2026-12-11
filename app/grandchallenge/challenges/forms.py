@@ -16,7 +16,11 @@ from django.utils.html import format_html
 from django.utils.text import format_lazy
 from django_select2.forms import Select2MultipleWidget
 
-from grandchallenge.challenges.models import Challenge, ChallengeRequest
+from grandchallenge.challenges.models import (
+    Challenge,
+    ChallengeRequest,
+    ChallengeRequestBudgetEstimate,
+)
 from grandchallenge.core.forms import SaveFormInitMixin
 from grandchallenge.core.widgets import MarkdownEditorInlineWidget
 from grandchallenge.subdomains.utils import reverse_lazy
@@ -398,6 +402,18 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
             )
 
         return status
+
+
+class ChallengeRequestBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
+    save_button_text = "Save budget estimate"
+
+    class Meta:
+        model = ChallengeRequestBudgetEstimate
+        fields = ("label",)
+
+    def __init__(self, *args, challenge_request, **kwargs):
+        kwargs["instance"] = challenge_request.build_budget_estimate()
+        super().__init__(*args, **kwargs)
 
 
 class ChallengeRequestBudgetUpdateForm(forms.ModelForm):

@@ -14,7 +14,10 @@ from grandchallenge.invoices.models import (
     PaymentStatusChoices,
     PaymentTypeChoices,
 )
-from tests.factories import ChallengeFactory
+from tests.factories import (
+    ChallengeFactory,
+    ChallengeRequestBudgetEstimateFactory,
+)
 from tests.invoices_tests.factories import InvoiceFactory
 
 EURO = 1000 * 100
@@ -956,6 +959,19 @@ def test_changing_settings_leaves_existing_invoices_unchanged(
         newest_invoice.storage_price_euro_millicents_per_gb_per_year == 10_000
     )
     assert newest_invoice.storage_retention_years == 2
+
+
+@pytest.mark.django_db
+def test_invoice_budget_estimate_is_optional_and_can_be_linked() -> None:
+    estimate = ChallengeRequestBudgetEstimateFactory()
+
+    assert InvoiceFactory().budget_estimate is None
+
+    invoice = InvoiceFactory(budget_estimate=estimate)
+    invoice.refresh_from_db()
+
+    assert invoice.budget_estimate == estimate
+    assert list(estimate.invoices.all()) == [invoice]
 
 
 def test_storage_price_for_retention_period_is_the_product() -> None:

@@ -12,6 +12,7 @@ from grandchallenge.cases.models import Image, ImageFile, RawImageUploadSession
 from grandchallenge.challenges.models import (
     Challenge,
     ChallengeRequest,
+    ChallengeRequestBudgetEstimate,
     OnboardingTask,
 )
 from grandchallenge.modalities.models import ImagingModality
@@ -138,6 +139,21 @@ class ChallengeRequestFactory(factory.django.DjangoModelFactory):
     number_of_submissions_per_team_for_phases = [10, 1, 10, 1]
     number_of_teams_for_phases = [10, 10, 10, 10]
     number_of_test_cases_for_phases = [3, 100, 3, 100]
+
+
+class ChallengeRequestBudgetEstimateFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ChallengeRequestBudgetEstimate
+
+    challenge_request = factory.SubFactory(ChallengeRequestFactory)
+    label = ""
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        estimate = kwargs["challenge_request"].build_budget_estimate()
+        estimate.label = kwargs["label"]
+        estimate.save()
+        return estimate
 
 
 class PageFactory(factory.django.DjangoModelFactory):

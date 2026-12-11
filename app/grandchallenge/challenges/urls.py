@@ -4,6 +4,8 @@ from grandchallenge.challenges.views import (
     ChallengeCostOverview,
     ChallengeList,
     ChallengeRequestBudgetCalculator,
+    ChallengeRequestBudgetEstimateCreate,
+    ChallengeRequestBudgetEstimateDetail,
     ChallengeRequestBudgetUpdate,
     ChallengeRequestCreate,
     ChallengeRequestDetail,
@@ -49,6 +51,16 @@ urlpatterns = [
         "requests/<pk>/update/budget/",
         ChallengeRequestBudgetUpdate.as_view(),
         name="requests-budget-update",
+    ),
+    path(
+        "requests/<pk>/estimates/create/",
+        ChallengeRequestBudgetEstimateCreate.as_view(),
+        name="requests-budget-estimate-create",
+    ),
+    path(
+        "requests/estimates/<uuid:pk>/",
+        ChallengeRequestBudgetEstimateDetail.as_view(),
+        name="budget-estimates-detail",
     ),
     path(
         "budget-calculator/",
