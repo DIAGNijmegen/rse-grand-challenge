@@ -1433,18 +1433,18 @@ def test_configure_algorithm_phases_view_challenge_request_one_task(client):
     )
     challenge_request = ChallengeRequestFactory(
         short_name=ch.short_name,
-        task_ids=[1],
-        algorithm_maximum_settable_memory_gb=32,
-        algorithm_selectable_gpu_type_choices=["", "T4"],
-        average_size_test_case_mb_for_tasks=[592],
-        average_size_job_output_mb_for_tasks=[1],
-        inference_time_average_seconds_for_tasks=[1980],
-        task_id_for_phases=[1, 1],
-        phase_ids=[1, 2],
-        use_batch_mode_for_phases=[False, False],
-        number_of_submissions_per_team_for_phases=[7, 1],
-        number_of_teams_for_phases=[15, 15],
-        number_of_test_cases_for_phases=[3, 50],
+        budget_data__task_ids=[1],
+        budget_data__algorithm_maximum_settable_memory_gb=32,
+        budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+        budget_data__average_size_test_case_mb_for_tasks=[592],
+        budget_data__average_size_job_output_mb_for_tasks=[1],
+        budget_data__inference_time_average_seconds_for_tasks=[1980],
+        budget_data__task_id_for_phases=[1, 1],
+        budget_data__phase_ids=[1, 2],
+        budget_data__use_batch_mode_for_phases=[False, False],
+        budget_data__number_of_submissions_per_team_for_phases=[7, 1],
+        budget_data__number_of_teams_for_phases=[15, 15],
+        budget_data__number_of_test_cases_for_phases=[3, 50],
     )
     assign_perm("evaluation.configure_algorithm_phase", user)
     response = get_view_for_user(
@@ -1469,15 +1469,16 @@ def test_configure_algorithm_phases_view_challenge_request_one_task(client):
     )
     assert (
         phase.algorithm_time_limit
-        == 2 * challenge_request.inference_time_average_seconds_for_tasks[0]
+        == 2
+        * challenge_request.budget.inference_time_average_seconds_for_tasks[0]
     )
     assert (
         phase.algorithm_selectable_gpu_type_choices
-        == challenge_request.algorithm_selectable_gpu_type_choices
+        == challenge_request.budget.algorithm_selectable_gpu_type_choices
     )
     assert (
         phase.algorithm_maximum_settable_memory_gb
-        == challenge_request.algorithm_maximum_settable_memory_gb
+        == challenge_request.budget.algorithm_maximum_settable_memory_gb
     )
 
 
@@ -1492,17 +1493,17 @@ def test_configure_algorithm_phases_view_challenge_request_multiple_tasks(
     )
     challenge_request = ChallengeRequestFactory(
         short_name=ch.short_name,
-        task_ids=[1, 2],
-        algorithm_maximum_settable_memory_gb=32,
-        algorithm_selectable_gpu_type_choices=["", "T4"],
-        average_size_test_case_mb_for_tasks=[592, 323],
-        average_size_job_output_mb_for_tasks=[1],
-        inference_time_average_seconds_for_tasks=[1980, 720],
-        task_id_for_phases=[1, 1, 2, 2],
-        phase_ids=[1, 2, 3, 4],
-        number_of_submissions_per_team_for_phases=[7, 1, 7, 1],
-        number_of_teams_for_phases=[15, 15, 20, 20],
-        number_of_test_cases_for_phases=[3, 50, 3, 250],
+        budget_data__task_ids=[1, 2],
+        budget_data__algorithm_maximum_settable_memory_gb=32,
+        budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+        budget_data__average_size_test_case_mb_for_tasks=[592, 323],
+        budget_data__average_size_job_output_mb_for_tasks=[1],
+        budget_data__inference_time_average_seconds_for_tasks=[1980, 720],
+        budget_data__task_id_for_phases=[1, 1, 2, 2],
+        budget_data__phase_ids=[1, 2, 3, 4],
+        budget_data__number_of_submissions_per_team_for_phases=[7, 1, 7, 1],
+        budget_data__number_of_teams_for_phases=[15, 15, 20, 20],
+        budget_data__number_of_test_cases_for_phases=[3, 50, 3, 250],
     )
     assign_perm("evaluation.configure_algorithm_phase", user)
 
@@ -1535,17 +1536,17 @@ def test_configure_algorithm_phases_view_challenge_request_multiple_tasks(
         assert (
             phase.algorithm_time_limit
             == 2
-            * challenge_request.inference_time_average_seconds_for_tasks[
+            * challenge_request.budget.inference_time_average_seconds_for_tasks[
                 task_idx
             ]
         )
         assert (
             phase.algorithm_selectable_gpu_type_choices
-            == challenge_request.algorithm_selectable_gpu_type_choices
+            == challenge_request.budget.algorithm_selectable_gpu_type_choices
         )
         assert (
             phase.algorithm_maximum_settable_memory_gb
-            == challenge_request.algorithm_maximum_settable_memory_gb
+            == challenge_request.budget.algorithm_maximum_settable_memory_gb
         )
 
 

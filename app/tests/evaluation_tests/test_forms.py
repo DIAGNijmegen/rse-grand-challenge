@@ -1424,17 +1424,17 @@ def test_configure_algorithm_phases_form_challenge_request_multiple_tasks():
     )
     challenge_request = ChallengeRequestFactory(
         short_name=ch.short_name,
-        task_ids=[1, 2],
-        algorithm_maximum_settable_memory_gb=32,
-        algorithm_selectable_gpu_type_choices=["", "T4"],
-        average_size_test_case_mb_for_tasks=[592, 323],
-        average_size_job_output_mb_for_tasks=[1, 1],
-        inference_time_average_seconds_for_tasks=[1980, 720],
-        task_id_for_phases=[1, 1, 2, 2],
-        phase_ids=[1, 2, 3, 4],
-        number_of_submissions_per_team_for_phases=[7, 1, 7, 1],
-        number_of_teams_for_phases=[15, 15, 20, 20],
-        number_of_test_cases_for_phases=[3, 50, 3, 250],
+        budget_data__task_ids=[1, 2],
+        budget_data__algorithm_maximum_settable_memory_gb=32,
+        budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+        budget_data__average_size_test_case_mb_for_tasks=[592, 323],
+        budget_data__average_size_job_output_mb_for_tasks=[1, 1],
+        budget_data__inference_time_average_seconds_for_tasks=[1980, 720],
+        budget_data__task_id_for_phases=[1, 1, 2, 2],
+        budget_data__phase_ids=[1, 2, 3, 4],
+        budget_data__number_of_submissions_per_team_for_phases=[7, 1, 7, 1],
+        budget_data__number_of_teams_for_phases=[15, 15, 20, 20],
+        budget_data__number_of_test_cases_for_phases=[3, 50, 3, 250],
     )
 
     form_no_phase_id = ConfigureAlgorithmPhasesForm(

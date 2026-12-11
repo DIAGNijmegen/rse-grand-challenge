@@ -1029,7 +1029,9 @@ class ConfigureAlgorithmPhasesForm(SaveFormInitMixin, Form):
             if challenge_request:
                 self.fields[f"phase_id_{phase.pk}"] = forms.TypedChoiceField(
                     label=f"Phase ID used in the request form for {phase}",
-                    choices=[(i, i) for i in challenge_request.phase_ids],
+                    choices=[
+                        (i, i) for i in challenge_request.budget.phase_ids
+                    ],
                     coerce=int,
                     empty_value=None,
                     required=False,

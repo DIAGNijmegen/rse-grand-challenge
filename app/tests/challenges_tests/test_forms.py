@@ -134,11 +134,14 @@ def test_budget_update_form():
     form.save()
     challenge_request.refresh_from_db()
 
-    assert challenge_request.task_ids == [1, 2]
-    assert challenge_request.inference_time_average_seconds_for_tasks == [
-        300,
-        600,
-    ]
+    assert challenge_request.budget.task_ids == [1, 2]
+    assert (
+        challenge_request.budget.inference_time_average_seconds_for_tasks
+        == [
+            300,
+            600,
+        ]
+    )
 
 
 @pytest.mark.django_db
@@ -203,6 +206,45 @@ def test_budget_update_form_schema_errors_name_the_field():
     errors = form.errors["budget_data"]
     assert any(e.startswith("phase_ids: ") for e in errors)
     assert any(e.startswith("number_of_teams_for_phases.0: ") for e in errors)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "choices, expected_errors",
+    (
+        (
+            ["T4"],
+            ["algorithm_selectable_gpu_type_choices: must contain ''"],
+        ),
+        (
+            ["", "A10G"],
+            [
+                "algorithm_selectable_gpu_type_choices: must contain 'T4' "
+                "when it contains 'A10G'"
+            ],
+        ),
+        (
+            ["", "A100"],
+            [
+                "algorithm_selectable_gpu_type_choices: must contain 'A10G' "
+                "when it contains 'A100'",
+                "algorithm_selectable_gpu_type_choices: must contain 'T4' "
+                "when it contains 'A100'",
+            ],
+        ),
+    ),
+)
+def test_budget_update_form_gpu_type_choices_errors(choices, expected_errors):
+    form = ChallengeRequestBudgetUpdateForm(
+        data={
+            "budget_data": json.dumps(
+                _budget_data(algorithm_selectable_gpu_type_choices=choices)
+            )
+        },
+        instance=ChallengeRequestFactory(),
+    )
+    assert not form.is_valid()
+    assert list(form.errors["budget_data"]) == expected_errors
 
 
 @pytest.mark.parametrize(

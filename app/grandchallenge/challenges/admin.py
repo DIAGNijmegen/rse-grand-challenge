@@ -107,7 +107,8 @@ class ChallengeAdmin(ModelAdmin):
 
 @admin.register(ChallengeRequest)
 class ChallengeRequestAdmin(ModelAdmin):
-    readonly_fields = ("creator",)
+    readonly_fields = ("creator", "budget_data_json")
+    exclude = ("budget_data",)
     ordering = ("-created",)
     list_display = (
         "title",
@@ -123,6 +124,10 @@ class ChallengeRequestAdmin(ModelAdmin):
     @admin.display(description="Total price")
     def total_price(self, obj):
         return obj.total_challenge_price
+
+    @admin.display(description="Budget data")
+    def budget_data_json(self, obj):
+        return format_html("<pre>{}</pre>", obj.budget_data_json)
 
     @admin.action(description="Create challenge for this request")
     def create_challenge(self, request, queryset):

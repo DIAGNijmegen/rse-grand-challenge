@@ -367,7 +367,7 @@ class ChallengeRequestBudgetCalculator(
 
     def form_valid(self, form):
         challenge_request = ChallengeRequest(
-            **form.cleaned_data["budget_data"]
+            budget_data=form.cleaned_data["budget_data"]
         )  # unsaved instance
         return render(
             self.request,

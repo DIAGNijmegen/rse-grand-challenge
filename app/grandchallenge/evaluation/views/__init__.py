@@ -1335,14 +1335,14 @@ class ConfigureAlgorithmPhasesView(
 
         if self.challenge_request:
             phase.algorithm_selectable_gpu_type_choices = (
-                self.challenge_request.algorithm_selectable_gpu_type_choices
+                self.challenge_request.budget.algorithm_selectable_gpu_type_choices
             )
             phase.algorithm_maximum_settable_memory_gb = (
-                self.challenge_request.algorithm_maximum_settable_memory_gb
+                self.challenge_request.budget.algorithm_maximum_settable_memory_gb
             )
 
             if selected_phase.request_phase_id is not None:
-                phase_index = self.challenge_request.phase_ids.index(
+                phase_index = self.challenge_request.budget.phase_ids.index(
                     selected_phase.request_phase_id
                 )
             else:
@@ -1353,7 +1353,7 @@ class ConfigureAlgorithmPhasesView(
                     phase_index
                 ]
                 phase.use_batch_mode = (
-                    self.challenge_request.use_batch_mode_for_phases[
+                    self.challenge_request.budget.use_batch_mode_for_phases[
                         phase_index
                     ]
                 )
