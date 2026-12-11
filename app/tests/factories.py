@@ -120,6 +120,7 @@ class ChallengeRequestFactory(factory.django.DjangoModelFactory):
     challenge_setup = factory.fuzzy.FuzzyText(length=100)
     organizers = factory.fuzzy.FuzzyText(length=100)
     challenge_fee_agreement = True
+    data_license = True
     submitted_on = now()
 
     # Challenge Details

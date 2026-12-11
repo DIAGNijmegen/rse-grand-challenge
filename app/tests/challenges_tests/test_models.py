@@ -1167,15 +1167,16 @@ def test_should_be_open_but_is_over_budget_uses_total_budget(
 def test_challenge_request_algorithm_selectable_gpu_type_choices_validation(
     choices, should_raise
 ):
-    challenge_request = ChallengeRequest(
-        budget_data={"algorithm_selectable_gpu_type_choices": choices},
+    challenge_request = ChallengeRequestFactory.create()
+    challenge_request.budget_data["algorithm_selectable_gpu_type_choices"] = (
+        choices
     )
 
     if should_raise:
         with pytest.raises(ValidationError):
-            challenge_request.clean()
+            challenge_request.full_clean()
     else:
-        challenge_request.clean()
+        challenge_request.full_clean()
 
 
 @pytest.mark.django_db
