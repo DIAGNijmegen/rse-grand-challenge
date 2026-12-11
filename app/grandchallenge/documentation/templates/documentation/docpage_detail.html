@@ -39,11 +39,11 @@
         </nav>
         <div class="mt-4">
             {% if currentdocpage.is_faq %}
-                <a class="btn btn-info m-0" href="{% url 'documentation:home' %}">
+                <a class="btn btn-info" href="{% url 'documentation:home' %}">
                     <i class="fa fa-book me-2"></i>Documentation
                 </a>
             {% else %}
-                <a class="btn btn-info m-0" href="{% url 'documentation:detail' slug='faq' %}">
+                <a class="btn btn-info" href="{% url 'documentation:detail' slug='faq' %}">
                     <i class="fa fa-comments me-2"></i>FAQ
                 </a>
             {% endif %}

@@ -80,7 +80,7 @@
 
         {% if challenge.use_registration_page and not user_is_participant %}
             <div class="col-auto py-0 px-0 align-self-center">
-                <a class="btn btn-success my-0"
+                <a class="btn btn-success"
                    href="{% url 'participants:registration-create' challenge_short_name=challenge.short_name %}"
                    role="button">
                     Join
