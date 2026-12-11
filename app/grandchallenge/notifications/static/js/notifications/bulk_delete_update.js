@@ -1,5 +1,5 @@
 document
-    .getElementById("SelectCheckboxes")
+    .getElementById("select-checkboxes")
     .addEventListener("click", toggleCheckboxes);
 
 function toggleCheckboxes(source) {
@@ -8,9 +8,9 @@ function toggleCheckboxes(source) {
     });
     const nChecked = $('input[name="checkbox"]:checked').length;
     if (nChecked === 0) {
-        document.getElementById("LabelSelectAll").innerHTML = "Select all";
+        document.getElementById("label-select-all").innerHTML = "Select all";
     } else {
-        document.getElementById("LabelSelectAll").innerHTML =
+        document.getElementById("label-select-all").innerHTML =
             `${nChecked} selected`;
     }
 }

@@ -18,49 +18,51 @@
 
 {% block content %}
     {% include "grandchallenge/partials/filters.html" with filter=filter filters_applied=filters_applied %}
-    <div class="d-flex justify-content-between">
-        <h2>Notifications</h2>
-        <a class="btn btn-primary my-3" href="{% url 'notifications:follow-list' %}" role="button">Manage your subscriptions</a>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="mb-0">Notifications</h2>
+        <a class="btn btn-primary" href="{% url 'notifications:follow-list' %}">Manage your subscriptions</a>
     </div>
-        <div class="row">
-        <div class="col-6">
-            <input class="checkbox-inline ms-3 mt-3" type="checkbox" id="SelectCheckboxes"/>
-            <label class="form-check-label ms-1" id="LabelSelectAll" for="SelectCheckboxes">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <input class="checkbox-inline ms-3 me-2" type="checkbox" id="select-checkboxes"/>
+            <label class="form-check-label" id="label-select-all" for="select-checkboxes">
                 Select all
             </label>
         </div>
-        <div class="col-6 d-flex justify-content-end">
-            <button class="btn btn-xs btn-danger mx-1 mb-3 mt-1" name="delete" type="button" id="delete"> Delete selected</button>
-            <button class="btn btn-xs btn-primary mx-1 mb-3 mt-1" name="mark_read" type="button" id="mark_read"> Mark as read</button>
-            <button class="btn btn-xs btn-primary mx-1 mb-3 mt-1" name="mark_unread" type="button" id="mark_unread"> Mark as unread</button>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-danger" name="delete" type="button" id="delete"> Delete selected</button>
+            <button class="btn btn-primary" name="mark_read" type="button" id="mark_read"> Mark as read</button>
+            <button class="btn btn-primary" name="mark_unread" type="button" id="mark_unread"> Mark as unread</button>
         </div>
-        </div>
+    </div>
 
-        <ul class="list-group">
-            {% for object in object_list %}
-                <li class="list-group-item {% if object.context_class %}list-group-item-{{ object.context_class }}{% endif %} p-0">
-                    <div class="d-flex justify-content-between">
-                        <div class="py-2 ps-3">
-                            <input class="checkbox pe-1 me-1" name="checkbox" type="checkbox" id="{{ object.id }}"
-                                   value="{{ object.id }}" data-url="{% url 'api:notification-detail' pk=object.pk %}">
-                            {% if not object.read %}
-                                <span class="text-danger align-middle me-1"><i class="fa fa-circle ps-1"></i></span>
-                            {% endif %}
-                            {% print_notification notification=object user=request.user as current_notification %}
-                            {{ current_notification }}
-                        </div>
-                        <div class="py-2 pe-3 text-nowrap text-muted small align-self-center">
-                            <time datetime="{{ object.created|date:'c' }}" title="{{ object.created }}">
-                                {{ object.created|naturaltime }}
-                            </time>
-                        </div>
+    <ul class="list-group mb-3">
+        {% for object in object_list %}
+            <li class="list-group-item {% if object.context_class %}list-group-item-{{ object.context_class }}{% endif %} p-0">
+                <div class="d-flex justify-content-between">
+                    <div class="py-2 ps-3">
+                        <input class="checkbox pe-1 me-1" name="checkbox" type="checkbox" id="{{ object.id }}"
+                               value="{{ object.id }}" data-url="{% url 'api:notification-detail' pk=object.pk %}">
+                        {% if not object.read %}
+                            <span class="text-danger align-middle me-1"><i class="fa fa-circle ps-1"></i></span>
+                        {% endif %}
+                        {% print_notification notification=object user=request.user as current_notification %}
+                        {{ current_notification }}
                     </div>
-                </li>
-                {% empty %}
-                <li class="list-group-item">You have no notifications</li>
-            {% endfor %}
-        </ul>
-    <br>
+                    <div class="py-2 pe-3 text-nowrap text-muted small align-self-center">
+                        <time datetime="{{ object.created|date:'c' }}" title="{{ object.created }}">
+                            {{ object.created|naturaltime }}
+                        </time>
+                    </div>
+                </div>
+            </li>
+            {% empty %}
+            <li class="list-group-item">You have no notifications</li>
+        {% endfor %}
+    </ul>
+
     {% include "grandchallenge/partials/pagination.html"  %}
 {% endblock %}
 
