@@ -760,6 +760,25 @@ SELECTABLE_GPU_TYPES_SCHEMA = {
         "type": "string",
     },
     "uniqueItems": True,
+    "allOf": [
+        # CPU only ("") must be present
+        {"contains": {"const": GPUTypeChoices.NO_GPU}},
+        # A10G requires T4
+        {
+            "if": {"contains": {"const": GPUTypeChoices.A10G}},
+            "then": {"contains": {"const": GPUTypeChoices.T4}},
+        },
+        # A100 requires A10G and T4
+        {
+            "if": {"contains": {"const": GPUTypeChoices.A100}},
+            "then": {
+                "allOf": [
+                    {"contains": {"const": GPUTypeChoices.A10G}},
+                    {"contains": {"const": GPUTypeChoices.T4}},
+                ]
+            },
+        },
+    ],
 }
 
 

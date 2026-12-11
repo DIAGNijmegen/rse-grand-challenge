@@ -38,7 +38,7 @@ def copy_budget_fields_to_budget_data(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("challenges", "0084_challengerequest_budget_data"),
+        ("challenges", "0084_challengerequest_budget_data_and_more"),
     ]
 
     operations = [

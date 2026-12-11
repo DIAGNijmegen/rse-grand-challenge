@@ -409,6 +409,26 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
 BUDGET_DATA_VALIDATOR = Draft7Validator(BUDGET_DATA_SCHEMA)
 
 
+def _get_schema_error_message(error):
+    """Describe errors for which jsonschema's message is not informative"""
+    if error.validator == "contains" and "const" in error.validator_value:
+        message = f"must contain {str(error.validator_value['const'])!r}"
+
+        schema_path = list(error.absolute_schema_path)
+        if "then" in schema_path:
+            # Find the condition of the innermost enclosing if/then
+            then_index = len(schema_path) - 1 - schema_path[::-1].index("then")
+            node = BUDGET_DATA_SCHEMA
+            for key in schema_path[:then_index]:
+                node = node[key]
+            condition = node["if"]["contains"]["const"]
+            message += f" when it contains {str(condition)!r}"
+
+        return message
+
+    return error.message
+
+
 def validate_budget_data(value):
     errors = [
         ValidationError(
@@ -416,7 +436,7 @@ def validate_budget_data(value):
             params={
                 "location": ".".join(str(p) for p in e.absolute_path)
                 or "budget data",
-                "message": e.message,
+                "message": _get_schema_error_message(e),
             },
         )
         for e in sorted(
