@@ -25,26 +25,22 @@
 
 {% block extra_content %}
     {% if topic %}
-        <div class="h3 my-3" title="{% if topic.is_locked %}This topic is locked. You cannot reply to it.{% endif %}">
+        <h3 class="mb-3" {% if topic.is_locked %} title="This topic is locked. You cannot reply to it." {% endif %}>
             {% if topic.is_locked %}<i class="fas fa-lock me-2 fa-xs bg-dark p-2 rounded"></i>{% endif %}
             {{ topic.subject }}
-        </div>
+        </h3>
     {% else %}
         <h3>My posts</h3>
     {% endif %}
 
     {% if topic %}
         {% get_obj_perms request.user for topic as "user_perms" %}
-        <div class="row">
-            <div class="col-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2">
                 {% if 'create_topic_post' in user_perms %}
-                    {% if not page_obj.has_next %}
-                        <a href="#new-post-card" class="btn btn-primary btn-sm">
-                            <i class="fas fa-comment me-1"></i>Reply
-                        </a>
-                    {% else %}
-                        <a href="?page={{ topic.last_page_num }}#new-post-card" class="btn btn-primary btn-sm"><i class="fas fa-comment me-1"></i>Reply</a>
-                    {% endif %}
+                    <a href="{% if page_obj.has_next %}?page={{ topic.last_page_num }}{% endif %}#new-post-card" class="btn btn-primary btn-sm">
+                        <i class="fas fa-comment me-1"></i>Reply
+                    </a>
                 {% endif %}
                 {% if 'delete_forumtopic' in  user_perms %}
                     <a href="{% url 'discussion-forums:topic-delete' slug=topic.slug %}" class="btn btn-danger btn-sm">
@@ -58,7 +54,7 @@
                     >
                         {% csrf_token %}
                         <input type="hidden" name="is_locked" value="True">
-                        <button type="submit" class="btn btn-warning btn-sm btn-subscription"><i class="fas fa-lock me-1"></i>
+                        <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-lock me-1"></i>
                             Lock topic
                         </button>
                     </form>
@@ -69,15 +65,16 @@
                     >
                         {% csrf_token %}
                         <input type="hidden" name="is_locked" value="False">
-                        <button type="submit" class="btn btn-warning btn-sm btn-subscription"><i class="fas fa-lock-open me-1"></i>
+                        <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-lock-open me-1"></i>
                             Unlock topic
                         </button>
                     </form>
                 {% endif %}
             </div>
-            <div class="col-12 col-md-4 text-start text-md-end">
-                {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=topic %}
-            </div>
+
+{#        <div class="d-flex justify-content-end mb-3">#}
+            {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=topic %}
+{#        </div>#}
         </div>
     {% endif %}
 
@@ -93,7 +90,7 @@
 
     {% if topic and 'create_topic_post' in user_perms %}
         {% if not page_obj.has_next %}
-            <div class="card my-3" id="new-post-card">
+            <div class="card mb-3" id="new-post-card">
                 <div class="card-header bg-light d-flex justify-content-between align-items-center">
                     <h3 class="m-0 p-2 h5 card-title">Reply to topic</h3>
                 </div>
