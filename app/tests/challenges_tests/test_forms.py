@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from grandchallenge.challenges.forms import (
@@ -5,7 +7,10 @@ from grandchallenge.challenges.forms import (
     ChallengeRequestStatusUpdateForm,
     ChallengeRequestUpdateForm,
 )
-from grandchallenge.challenges.models import ChallengeRequest
+from grandchallenge.challenges.models import (
+    ChallengeRequest,
+    budget_field_names,
+)
 from tests.factories import ChallengeFactory, ChallengeRequestFactory
 
 
@@ -96,94 +101,152 @@ def test_challenge_request_update_form(
         assert "status" in form.errors
 
 
+def _budget_data(**overrides):
+    data = {
+        "task_ids": [1, 2],
+        "algorithm_maximum_settable_memory_gb": 32,
+        "algorithm_selectable_gpu_type_choices": ["", "T4"],
+        "average_size_test_case_mb_for_tasks": [10, 100],
+        "average_size_job_output_mb_for_tasks": [1, 1],
+        "inference_time_average_seconds_for_tasks": [300, 600],
+        "task_id_for_phases": [1, 1, 2, 2],
+        "phase_ids": [1, 2, 3, 4],
+        "number_of_teams_for_phases": [10, 10, 10, 10],
+        "number_of_submissions_per_team_for_phases": [10, 1, 10, 1],
+        "number_of_test_cases_for_phases": [3, 100, 3, 100],
+        "use_batch_mode_for_phases": [False, False, False, False],
+    }
+    data.update(overrides)
+    return data
+
+
 @pytest.mark.django_db
 def test_budget_update_form():
     challenge_request = ChallengeRequestFactory()
-    # all budget fields need to be filled
-    data = {
-        "task_ids": "[1, 2]",
-        "algorithm_maximum_settable_memory_gb": 32,
-        "algorithm_selectable_gpu_type_choices": '["", "T4"]',
-        "average_size_test_case_mb_for_tasks": "[10, 100]",
-        "average_size_job_output_mb_for_tasks": "[1, 1]",
-        "task_id_for_phases": "[1, 1, 2, 2]",
-        "phase_ids": "[1, 2, 3, 4]",
-        "number_of_teams_for_phases": "[500, 500, 500, 500]",
-        "number_of_submissions_per_team_for_phases": "[10, 1, 10, 1]",
-        "number_of_test_cases_for_phases": "[3, 100, 3, 100]",
-        "use_batch_mode_for_phases": "[false, false, false, false]",
-    }
+
     form = ChallengeRequestBudgetUpdateForm(
-        data=data, instance=challenge_request
+        data={"budget_data": json.dumps(_budget_data())},
+        instance=challenge_request,
+    )
+
+    assert form.is_valid(), form.errors
+
+    form.save()
+    challenge_request.refresh_from_db()
+
+    assert challenge_request.task_ids == [1, 2]
+    assert challenge_request.inference_time_average_seconds_for_tasks == [
+        300,
+        600,
+    ]
+
+
+@pytest.mark.django_db
+def test_budget_update_form_incomplete_data():
+    incomplete = _budget_data()
+    del incomplete["inference_time_average_seconds_for_tasks"]
+
+    form = ChallengeRequestBudgetUpdateForm(
+        data={"budget_data": json.dumps(incomplete)},
+        instance=ChallengeRequestFactory(),
+    )
+
+    assert not form.is_valid()
+    assert "budget_data" in form.errors
+    assert "inference_time_average_seconds_for_tasks" in str(form.errors)
+
+
+@pytest.mark.django_db
+def test_budget_update_form_initial():
+    form = ChallengeRequestBudgetUpdateForm(instance=ChallengeRequestFactory())
+
+    assert list(form.fields) == ["budget_data"]
+    for name in budget_field_names:
+        assert f"<code>{name}</code>" in form.fields["budget_data"].help_text
+    assert set(json.loads(form["budget_data"].value())) == set(
+        budget_field_names
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("raw", ["not json", "[1, 2]", ""])
+def test_budget_update_form_invalid_json(raw):
+    form = ChallengeRequestBudgetUpdateForm(
+        data={"budget_data": raw}, instance=ChallengeRequestFactory()
+    )
+
+    assert not form.is_valid()
+    assert "budget_data" in form.errors
+
+
+@pytest.mark.django_db
+def test_budget_update_form_unknown_field():
+    form = ChallengeRequestBudgetUpdateForm(
+        data={"budget_data": json.dumps(_budget_data(foo=1))},
+        instance=ChallengeRequestFactory(),
+    )
+
+    assert not form.is_valid()
+    assert "foo" in str(form.errors)
+
+
+@pytest.mark.django_db
+def test_budget_update_form_schema_errors_name_the_field():
+    data = _budget_data(
+        phase_ids=[1, 1, 2, 3], number_of_teams_for_phases=[0, 1, 1, 1]
+    )
+    form = ChallengeRequestBudgetUpdateForm(
+        data={"budget_data": json.dumps(data)},
+        instance=ChallengeRequestFactory(),
     )
     assert not form.is_valid()
-    assert "inference_time_average_seconds_for_tasks" in form.errors.keys()
-
-    data2 = {
-        "task_ids": "[1, 2]",
-        "algorithm_maximum_settable_memory_gb": 32,
-        "algorithm_selectable_gpu_type_choices": '["", "T4"]',
-        "average_size_test_case_mb_for_tasks": "[10, 100]",
-        "average_size_job_output_mb_for_tasks": "[1, 1]",
-        "inference_time_average_seconds_for_tasks": "[300, 600]",
-        "task_id_for_phases": "[1, 1, 2, 2]",
-        "phase_ids": "[1, 2, 3, 4]",
-        "number_of_teams_for_phases": "[500, 500, 500, 500]",
-        "number_of_submissions_per_team_for_phases": "[10, 1, 10, 1]",
-        "number_of_test_cases_for_phases": "[3, 100, 3, 100]",
-        "use_batch_mode_for_phases": "[false, false, false, false]",
-    }
-    form2 = ChallengeRequestBudgetUpdateForm(
-        data=data2, instance=challenge_request
-    )
-    assert form2.is_valid()
+    errors = form.errors["budget_data"]
+    assert any(e.startswith("phase_ids: ") for e in errors)
+    assert any(e.startswith("number_of_teams_for_phases.0: ") for e in errors)
 
 
 @pytest.mark.parametrize(
     "invalid_data, reason_invalid",
     [
-        ({"task_ids": "[1]"}, "not all task ids defined"),
-        ({"task_ids": "[1, 1]"}, "task ids are not unique"),
+        ({"task_ids": [1]}, "not all task ids defined"),
+        ({"task_ids": [1, 1]}, "task ids are not unique"),
         (
-            {"average_size_test_case_mb_for_tasks": "[10]"},
+            {"average_size_test_case_mb_for_tasks": [10]},
             "not all tasks defined",
         ),
         (
-            {"average_size_job_output_mb_for_tasks": "[1]"},
+            {"average_size_job_output_mb_for_tasks": [1]},
             "not all tasks defined",
         ),
         (
-            {"inference_time_average_seconds_for_tasks": "[600]"},
+            {"inference_time_average_seconds_for_tasks": [600]},
             "not all tasks defined",
         ),
-        ({"task_id_for_phases": "[1, 1]"}, "not all task ids used"),
-        ({"task_id_for_phases": "[1, 1, 2, 3]"}, "using undefined task id"),
+        ({"task_id_for_phases": [1, 1]}, "not all task ids used"),
+        ({"task_id_for_phases": [1, 1, 2, 3]}, "using undefined task id"),
         (
-            {"number_of_teams_for_phases": "[10, 10, 10]"},
+            {"number_of_teams_for_phases": [10, 10, 10]},
             "not all phases defined",
         ),
         (
-            {"number_of_submissions_per_team_for_phases": "[10, 1, 10]"},
+            {"number_of_submissions_per_team_for_phases": [10, 1, 10]},
             "not all phases defined",
         ),
         (
-            {"number_of_test_cases_for_phases": "[3, 100, 3]"},
+            {"number_of_test_cases_for_phases": [3, 100, 3]},
+            "not all phases defined",
+        ),
+        ({"phase_ids": [1, 2, 3]}, "not all phases defined"),
+        (
+            {"use_batch_mode_for_phases": [False, False, False]},
             "not all phases defined",
         ),
         (
-            {"phase_ids": "[1, 2, 3]"},
-            "not all phases defined",
-        ),
-        (
-            {"use_batch_mode_for_phases": "[false, false, false]"},
-            "not all phases defined",
-        ),
-        (
-            {"number_of_teams_for_phases": "[1, 10, 10, 10]"},
+            {"number_of_teams_for_phases": [1, 10, 10, 10]},
             "later phase has more teams",
         ),
         (
-            {"number_of_submissions_per_team_for_phases": "[1, 10, 10, 10]"},
+            {"number_of_submissions_per_team_for_phases": [1, 10, 10, 10]},
             "later phase has more submissions",
         ),
     ],
@@ -191,31 +254,17 @@ def test_budget_update_form():
 @pytest.mark.django_db
 def test_budget_update_form_invalid(invalid_data, reason_invalid):
     challenge_request = ChallengeRequestFactory()
-    data = {
-        "task_ids": "[1, 2]",
-        "algorithm_maximum_settable_memory_gb": 32,
-        "algorithm_selectable_gpu_type_choices": '["", "T4"]',
-        "average_size_test_case_mb_for_tasks": "[10, 100]",
-        "average_size_job_output_mb_for_tasks": "[1, 1]",
-        "inference_time_average_seconds_for_tasks": "[300, 600]",
-        "task_id_for_phases": "[1, 1, 2, 2]",
-        "phase_ids": "[1, 2, 3, 4]",
-        "number_of_teams_for_phases": "[10, 10, 10, 10]",
-        "number_of_submissions_per_team_for_phases": "[10, 1, 10, 1]",
-        "number_of_test_cases_for_phases": "[3, 100, 3, 100]",
-        "use_batch_mode_for_phases": "[false, false, false, false]",
-    }
+
     form = ChallengeRequestBudgetUpdateForm(
-        data=data, instance=challenge_request
+        data={"budget_data": json.dumps(_budget_data())},
+        instance=challenge_request,
     )
+    assert form.is_valid(), form.errors
 
-    assert form.is_valid()
-
-    data.update(invalid_data)
     form = ChallengeRequestBudgetUpdateForm(
-        data=data, instance=challenge_request
+        data={"budget_data": json.dumps(_budget_data(**invalid_data))},
+        instance=challenge_request,
     )
-
     assert not form.is_valid(), reason_invalid
 
 
