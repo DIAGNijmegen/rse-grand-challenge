@@ -163,7 +163,7 @@ def test_budget_update_form_initial():
     assert list(form.fields) == ["budget_data"]
     for name in budget_field_names:
         assert f"<code>{name}</code>" in form.fields["budget_data"].help_text
-    assert set(json.loads(form.initial["budget_data"])) == set(
+    assert set(json.loads(form["budget_data"].value())) == set(
         budget_field_names
     )
 
@@ -188,6 +188,21 @@ def test_budget_update_form_unknown_field():
 
     assert not form.is_valid()
     assert "foo" in str(form.errors)
+
+
+@pytest.mark.django_db
+def test_budget_update_form_schema_errors_name_the_field():
+    data = _budget_data(
+        phase_ids=[1, 1, 2, 3], number_of_teams_for_phases=[0, 1, 1, 1]
+    )
+    form = ChallengeRequestBudgetUpdateForm(
+        data={"budget_data": json.dumps(data)},
+        instance=ChallengeRequestFactory(),
+    )
+    assert not form.is_valid()
+    errors = form.errors["budget_data"]
+    assert any(e.startswith("phase_ids: ") for e in errors)
+    assert any(e.startswith("number_of_teams_for_phases.0: ") for e in errors)
 
 
 @pytest.mark.parametrize(

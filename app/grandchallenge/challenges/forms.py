@@ -1,5 +1,3 @@
-import json
-
 from crispy_forms.bootstrap import Tab, TabHolder
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import (
@@ -17,6 +15,7 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.text import format_lazy
 from django_select2.forms import Select2MultipleWidget
+from jsonschema import Draft7Validator
 
 from grandchallenge.challenges.models import (
     Challenge,
@@ -25,6 +24,7 @@ from grandchallenge.challenges.models import (
     format_budget_data,
 )
 from grandchallenge.core.forms import SaveFormInitMixin
+from grandchallenge.core.validators import JSONValidator
 from grandchallenge.core.widgets import MarkdownEditorInlineWidget
 from grandchallenge.subdomains.utils import reverse_lazy
 
@@ -407,8 +407,75 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
         return status
 
 
+def _get_budget_data_schema():
+    """Combine the schemas of the model fields into one object schema"""
+    properties = {}
+
+    for name in budget_field_names:
+        model_field = ChallengeRequest._meta.get_field(name)
+        field_schema = next(
+            (
+                v.schema
+                for v in model_field.validators
+                if isinstance(v, JSONValidator)
+            ),
+            None,
+        )
+
+        if field_schema is None:
+            # Not a JSON list field, a plain positive integer
+            properties[name] = {"type": "integer", "minimum": 0}
+        else:
+            properties[name] = {
+                **{k: v for k, v in field_schema.items() if k != "$schema"},
+                # Model fields are not blank, so lists cannot be empty
+                "minItems": 1,
+            }
+
+    return {
+        "$schema": "http://json-schema.org/draft-07/schema",
+        "type": "object",
+        "properties": properties,
+        "required": list(budget_field_names),
+        "additionalProperties": False,
+    }
+
+
+BUDGET_DATA_VALIDATOR = Draft7Validator(_get_budget_data_schema())
+
+
+def validate_budget_data(value):
+    errors = [
+        ValidationError(
+            "%(location)s: %(message)s",
+            params={
+                "location": ".".join(str(p) for p in e.absolute_path)
+                or "budget data",
+                "message": e.message,
+            },
+        )
+        for e in sorted(
+            BUDGET_DATA_VALIDATOR.iter_errors(value),
+            key=lambda e: [str(p) for p in e.absolute_path],
+        )
+    ]
+
+    if errors:
+        raise ValidationError(errors)
+
+
+class BudgetDataField(forms.JSONField):
+    """JSON field that renders a dict with one key per line"""
+
+    def prepare_value(self, value):
+        if isinstance(value, dict):
+            return format_budget_data(value)
+        return super().prepare_value(value)
+
+
 class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
-    budget_data = forms.CharField(
+    budget_data = BudgetDataField(
+        validators=[validate_budget_data],
         widget=Textarea(attrs={"rows": 16, "class": "font-monospace"}),
     )
 
@@ -425,8 +492,6 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
                 name: getattr(self.instance, name)
                 for name in budget_field_names
             }
-        if not isinstance(initial, str):
-            initial = format_budget_data(initial)
         self.initial["budget_data"] = initial
 
         self.fields["budget_data"].help_text = format_html(
@@ -460,58 +525,6 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
                 Submit("Save", "Save"),
             ),
         )
-
-    def clean_budget_data(self):
-        raw_data = self.cleaned_data["budget_data"]
-
-        try:
-            budget_data = json.loads(raw_data)
-        except json.JSONDecodeError as e:
-            raise ValidationError(f"Invalid JSON: {e}")
-
-        if not isinstance(budget_data, dict):
-            raise ValidationError("Budget data must be a JSON object.")
-
-        self._clean_budget_data_keys(budget_data)
-
-        errors = []
-        for name in budget_field_names:
-            try:
-                budget_data[name] = self.instance._meta.get_field(name).clean(
-                    budget_data[name], self.instance
-                )
-            except ValidationError as e:
-                for message in e.messages:
-                    errors.append(ValidationError(f"{name}: {message}"))
-
-        if errors:
-            raise ValidationError(errors)
-
-        return budget_data
-
-    @staticmethod
-    def _clean_budget_data_keys(budget_data):
-        missing = [n for n in budget_field_names if n not in budget_data]
-        unknown = [n for n in budget_data if n not in budget_field_names]
-        errors = []
-
-        if missing:
-            errors.append(
-                ValidationError(
-                    "Missing fields: %(names)s",
-                    params={"names": ", ".join(missing)},
-                )
-            )
-        if unknown:
-            errors.append(
-                ValidationError(
-                    "Unknown fields: %(names)s",
-                    params={"names": ", ".join(unknown)},
-                )
-            )
-
-        if errors:
-            raise ValidationError(errors)
 
     def clean(self):
         cleaned_data = super().clean()
