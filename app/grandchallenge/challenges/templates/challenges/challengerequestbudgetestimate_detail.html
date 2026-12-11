@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load url %}
+{% load guardian_tags %}
+
+{% block title %}
+    Budget estimate - {{ object.challenge_request.title }} - {{ block.super }}
+{% endblock %}
+
+{% block breadcrumbs %}
+    {% get_obj_perms request.user for object.challenge_request as "request_perms" %}
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'challenges:list' %}">Challenges</a></li>
+        {% if 'view_challengerequest' in request_perms %}
+            <li class="breadcrumb-item"><a href="{% url 'challenges:requests-list' %}">Challenge Requests</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'challenges:requests-detail' pk=object.challenge_request.pk %}">{{ object.challenge_request.title }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">Budget estimate</li>
+    </ol>
+{% endblock %}
+
+{% block content %}
+    <h2>Budget estimate{% if object.label %}: {{ object.label }}{% endif %}</h2>
+    <p class="text-muted">
+        For [{{ object.challenge_request.short_name }}] {{ object.challenge_request.title }},
+        created on {{ object.created|date:'F j, Y' }}.
+    </p>
+
+    <div class="alert alert-info">
+        <i class="fas fa-link me-1"></i>
+        Anyone with this link can view this estimate.
+    </div>
+
+    {% get_obj_perms request.user for object.challenge_request as "user_perms" %}
+    {% if 'review_challengerequest' in user_perms or perms.invoices.add_invoice %}
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            {% if 'review_challengerequest' in user_perms %}
+                <div class="flex-grow-1 bg-light rounded p-3">
+                    {% with invoices=object.invoices.all %}
+                        {% if invoices %}
+                            <p class="fw-bold">Linked to the following invoice(s):</p>
+                            <ul class="mb-0">
+                                {% for invoice in invoices %}
+                                    <li>
+                                        {% get_obj_perms request.user for invoice as "invoice_perms" %}
+                                        {% if 'view_invoice' in invoice_perms %}
+                                            <a href="{% url 'invoices:detail' challenge_short_name=invoice.challenge.short_name external_pk=invoice.external_pk %}">{{ invoice.pk }}</a>
+                                        {% else %}
+                                            {{ invoice.pk }}
+                                        {% endif %}
+                                        for {{ invoice.challenge.short_name }}
+                                        {{ invoice.get_status_badge }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            Not linked to an invoice.
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            {% endif %}
+
+            {% if perms.invoices.add_invoice %}
+                <a class="btn btn-primary ms-auto" href="{% url 'admin:invoices_invoice_add' %}?budget_estimate={{ object.pk }}&amp;support_reservation_euros={{ object.base_cost_euros }}&amp;capacity_reservation_euros={{ object.capacity_reservation_euros }}">
+                    <i class="fa fa-file-invoice me-1"></i>Create invoice from this estimate
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% include "challenges/partials/budget_table.html" with object=object num_support_years=object.storage_retention_years capacity_reservation_pack_size_in_euro=object.capacity_reservation_pack_size_euros %}
+{% endblock %}
