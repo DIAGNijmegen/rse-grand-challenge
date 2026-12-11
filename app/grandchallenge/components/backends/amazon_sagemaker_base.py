@@ -7,6 +7,9 @@ from django.conf import settings
 from django.utils.functional import cached_property
 
 from grandchallenge.components.backends.base import Executor
+from grandchallenge.components.backends.exceptions import (
+    NoSuitableInstanceTypeError,
+)
 from grandchallenge.components.schemas import GPUTypeChoices
 
 logger = logging.getLogger(__name__)
@@ -341,13 +344,14 @@ class AmazonSageMakerBaseExecutor(Executor, ABC):
         ]
 
         if not compatible_instances:
-            raise ValueError("No suitable instance types for job")
+            raise NoSuitableInstanceTypeError(
+                gpu_type=self._requires_gpu_type, memory_gb=self._memory_limit
+            )
 
-        # Get the lowest priced instance
-        compatible_instances.sort(
-            key=lambda x: x.usd_cents_per_hour_excluding_tax
+        return min(
+            compatible_instances,
+            key=lambda x: x.usd_cents_per_hour_excluding_tax,
         )
-        return compatible_instances[0]
 
     @property
     def usd_cents_per_hour(self):

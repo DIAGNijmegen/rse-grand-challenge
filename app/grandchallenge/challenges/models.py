@@ -43,6 +43,9 @@ from grandchallenge.challenges.emails import (
 )
 from grandchallenge.challenges.exceptions import InsufficientBudgetError
 from grandchallenge.challenges.utils import ChallengeTypeChoices
+from grandchallenge.components.backends.exceptions import (
+    NoSuitableInstanceTypeError,
+)
 from grandchallenge.components.models import APIMethodChoices
 from grandchallenge.components.schemas import (
     SELECTABLE_GPU_TYPES_SCHEMA,
@@ -1439,6 +1442,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         super().clean()
 
         self.clean_algorithm_selectable_gpu_type_choices()
+        self.clean_instance_type()
 
         if self.status == self.ChallengeRequestStatusChoices.PENDING:
             self.clean_for_submission()
@@ -1575,6 +1579,30 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             raise ValidationError(
                 {"algorithm_selectable_gpu_type_choices": errors}
             )
+
+    def clean_instance_type(self):
+        try:
+            for field_name in (
+                "algorithm_selectable_gpu_type_choices",
+                "algorithm_maximum_settable_memory_gb",
+            ):
+                self._meta.get_field(field_name).clean(
+                    getattr(self, field_name), self
+                )
+        except ValidationError:
+            # Invalid values are reported by clean_fields
+            return
+
+        try:
+            # Raises if any of the selectable gpu types has no instance type
+            _ = self.compute_costs_euros_per_hour
+        except NoSuitableInstanceTypeError as error:
+            raise ValidationError(
+                f"No instance type with at least {error.memory_gb} GB of "
+                f"memory is available for GPU type "
+                f"{GPUTypeChoices(error.gpu_type).label}. "
+                "Reduce the maximum memory or remove this GPU type."
+            ) from error
 
     def clean_for_acceptance(self):
         missing_fields = []
@@ -1919,7 +1947,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
     def total_data_and_docker_storage_bytes(self):
         return self.total_data_and_docker_storage_gb * settings.GIGABYTE
 
-    @cached_property
+    @property
     def compute_costs_euros_per_hour(self):
         Executor = import_string(  # noqa: N806
             settings.COMPONENTS_DEFAULT_BACKEND
