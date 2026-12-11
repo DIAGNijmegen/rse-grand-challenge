@@ -147,90 +147,107 @@ def test_is_active_until_set():
     [
         (
             dict(
-                task_ids=[1],
-                algorithm_maximum_settable_memory_gb=32,
-                algorithm_selectable_gpu_type_choices=["", "T4"],
-                average_size_test_case_mb_for_tasks=[10],
-                average_size_job_output_mb_for_tasks=[1],
-                inference_time_average_seconds_for_tasks=[600],
-                task_id_for_phases=[1],
-                phase_ids=[1],
-                number_of_teams_for_phases=[3],
-                number_of_submissions_per_team_for_phases=[10],
-                number_of_test_cases_for_phases=[100],
-                use_batch_mode_for_phases=[False],
+                budget_data__task_ids=[1],
+                budget_data__algorithm_maximum_settable_memory_gb=32,
+                budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+                budget_data__average_size_test_case_mb_for_tasks=[10],
+                budget_data__average_size_job_output_mb_for_tasks=[1],
+                budget_data__inference_time_average_seconds_for_tasks=[600],
+                budget_data__task_id_for_phases=[1],
+                budget_data__phase_ids=[1],
+                budget_data__number_of_teams_for_phases=[3],
+                budget_data__number_of_submissions_per_team_for_phases=[10],
+                budget_data__number_of_test_cases_for_phases=[100],
+                budget_data__use_batch_mode_for_phases=[False],
             ),
             1019.18,
             6500,
         ),
         (
             dict(
-                task_ids=[1],
-                algorithm_maximum_settable_memory_gb=32,
-                algorithm_selectable_gpu_type_choices=["", "T4"],
-                average_size_test_case_mb_for_tasks=[10],
-                average_size_job_output_mb_for_tasks=[1],
-                inference_time_average_seconds_for_tasks=[600],
-                task_id_for_phases=[1],
-                phase_ids=[1],
-                number_of_teams_for_phases=[10],
-                number_of_submissions_per_team_for_phases=[10],
-                number_of_test_cases_for_phases=[100],
-                use_batch_mode_for_phases=[False],
+                budget_data__task_ids=[1],
+                budget_data__algorithm_maximum_settable_memory_gb=32,
+                budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+                budget_data__average_size_test_case_mb_for_tasks=[10],
+                budget_data__average_size_job_output_mb_for_tasks=[1],
+                budget_data__inference_time_average_seconds_for_tasks=[600],
+                budget_data__task_id_for_phases=[1],
+                budget_data__phase_ids=[1],
+                budget_data__number_of_teams_for_phases=[10],
+                budget_data__number_of_submissions_per_team_for_phases=[10],
+                budget_data__number_of_test_cases_for_phases=[100],
+                budget_data__use_batch_mode_for_phases=[False],
             ),
             3395.47,
             8500,
         ),
         (
             dict(
-                task_ids=[1],
-                algorithm_maximum_settable_memory_gb=32,
-                algorithm_selectable_gpu_type_choices=["", "A10G", "T4"],
-                average_size_test_case_mb_for_tasks=[10],
-                average_size_job_output_mb_for_tasks=[1],
-                inference_time_average_seconds_for_tasks=[600],
-                task_id_for_phases=[1],
-                phase_ids=[1],
-                number_of_teams_for_phases=[10],
-                number_of_submissions_per_team_for_phases=[10],
-                number_of_test_cases_for_phases=[100],
-                use_batch_mode_for_phases=[False],
+                budget_data__task_ids=[1],
+                budget_data__algorithm_maximum_settable_memory_gb=32,
+                budget_data__algorithm_selectable_gpu_type_choices=[
+                    "",
+                    "A10G",
+                    "T4",
+                ],
+                budget_data__average_size_test_case_mb_for_tasks=[10],
+                budget_data__average_size_job_output_mb_for_tasks=[1],
+                budget_data__inference_time_average_seconds_for_tasks=[600],
+                budget_data__task_id_for_phases=[1],
+                budget_data__phase_ids=[1],
+                budget_data__number_of_teams_for_phases=[10],
+                budget_data__number_of_submissions_per_team_for_phases=[10],
+                budget_data__number_of_test_cases_for_phases=[100],
+                budget_data__use_batch_mode_for_phases=[False],
             ),
             5195.47,
             10500,
         ),
         (
             dict(
-                task_ids=[1, 2],
-                algorithm_maximum_settable_memory_gb=32,
-                algorithm_selectable_gpu_type_choices=["", "T4"],
-                average_size_test_case_mb_for_tasks=[10, 100],
-                average_size_job_output_mb_for_tasks=[1, 1],
-                inference_time_average_seconds_for_tasks=[300, 600],
-                task_id_for_phases=[1, 1, 2, 2],
-                phase_ids=[1, 2, 3, 4],
-                number_of_submissions_per_team_for_phases=[10, 1, 10, 1],
-                number_of_teams_for_phases=[3, 3, 3, 3],
-                number_of_test_cases_for_phases=[3, 100, 3, 100],
-                use_batch_mode_for_phases=[False, False, False, False],
+                budget_data__task_ids=[1, 2],
+                budget_data__algorithm_maximum_settable_memory_gb=32,
+                budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+                budget_data__average_size_test_case_mb_for_tasks=[10, 100],
+                budget_data__average_size_job_output_mb_for_tasks=[1, 1],
+                budget_data__inference_time_average_seconds_for_tasks=[
+                    300,
+                    600,
+                ],
+                budget_data__task_id_for_phases=[1, 1, 2, 2],
+                budget_data__phase_ids=[1, 2, 3, 4],
+                budget_data__number_of_submissions_per_team_for_phases=[
+                    10,
+                    1,
+                    10,
+                    1,
+                ],
+                budget_data__number_of_teams_for_phases=[3, 3, 3, 3],
+                budget_data__number_of_test_cases_for_phases=[3, 100, 3, 100],
+                budget_data__use_batch_mode_for_phases=[
+                    False,
+                    False,
+                    False,
+                    False,
+                ],
             ),
             475.21,
             6000,
         ),
         (  # High output storage costs
             dict(
-                task_ids=[1],
-                algorithm_maximum_settable_memory_gb=32,
-                algorithm_selectable_gpu_type_choices=["", "T4"],
-                average_size_test_case_mb_for_tasks=[100],
-                average_size_job_output_mb_for_tasks=[10000],
-                inference_time_average_seconds_for_tasks=[300],
-                task_id_for_phases=[1],
-                phase_ids=[1],
-                number_of_teams_for_phases=[3],
-                number_of_submissions_per_team_for_phases=[10],
-                number_of_test_cases_for_phases=[100],
-                use_batch_mode_for_phases=[False],
+                budget_data__task_ids=[1],
+                budget_data__algorithm_maximum_settable_memory_gb=32,
+                budget_data__algorithm_selectable_gpu_type_choices=["", "T4"],
+                budget_data__average_size_test_case_mb_for_tasks=[100],
+                budget_data__average_size_job_output_mb_for_tasks=[10000],
+                budget_data__inference_time_average_seconds_for_tasks=[300],
+                budget_data__task_id_for_phases=[1],
+                budget_data__phase_ids=[1],
+                budget_data__number_of_teams_for_phases=[3],
+                budget_data__number_of_submissions_per_team_for_phases=[10],
+                budget_data__number_of_test_cases_for_phases=[100],
+                budget_data__use_batch_mode_for_phases=[False],
             ),
             23289.99,
             28500,
@@ -283,18 +300,20 @@ def test_total_challenge_price_user_exempt_from_base_cost():
 def test_challenge_request_budget_calculation(settings):
     settings.COMPONENTS_DEFAULT_BACKEND = "grandchallenge.components.backends.amazon_sagemaker_training.AmazonSageMakerTrainingExecutor"
     challenge_request = ChallengeRequest(
-        task_ids=[1],
-        algorithm_maximum_settable_memory_gb=32,
-        algorithm_selectable_gpu_type_choices=["", "T4"],
-        average_size_test_case_mb_for_tasks=[100],
-        average_size_job_output_mb_for_tasks=[10],
-        inference_time_average_seconds_for_tasks=[600],
-        task_id_for_phases=[1, 1],
-        phase_ids=[1, 2],
-        use_batch_mode_for_phases=[False, False],
-        number_of_teams_for_phases=[10, 10],
-        number_of_submissions_per_team_for_phases=[100, 10],
-        number_of_test_cases_for_phases=[100, 500],
+        budget_data={
+            "task_ids": [1],
+            "algorithm_maximum_settable_memory_gb": 32,
+            "algorithm_selectable_gpu_type_choices": ["", "T4"],
+            "average_size_test_case_mb_for_tasks": [100],
+            "average_size_job_output_mb_for_tasks": [10],
+            "inference_time_average_seconds_for_tasks": [600],
+            "task_id_for_phases": [1, 1],
+            "phase_ids": [1, 2],
+            "use_batch_mode_for_phases": [False, False],
+            "number_of_teams_for_phases": [10, 10],
+            "number_of_submissions_per_team_for_phases": [100, 10],
+            "number_of_test_cases_for_phases": [100, 500],
+        },
     )
 
     costs_for_phases = [
@@ -402,16 +421,16 @@ def test_batch_mode_archive_items_per_job(settings):
     settings.COMPONENTS_JOB_SETUP_DURATION = 5 * 60
 
     challenge_request = ChallengeRequestFactory(
-        task_ids=[1, 2],
+        budget_data__task_ids=[1, 2],
         # 300s average -> 600s phase time limit (2x). The usable batch window
         # is 3600 - 300 = 3300s, so 3300 // 600 = 5 cases fit per batch job.
-        inference_time_average_seconds_for_tasks=[300, 300],
-        task_id_for_phases=[1, 2],
-        phase_ids=[1, 2],
-        number_of_teams_for_phases=[1, 1],
-        number_of_submissions_per_team_for_phases=[1, 1],
-        number_of_test_cases_for_phases=[100, 100],
-        use_batch_mode_for_phases=[True, False],
+        budget_data__inference_time_average_seconds_for_tasks=[300, 300],
+        budget_data__task_id_for_phases=[1, 2],
+        budget_data__phase_ids=[1, 2],
+        budget_data__number_of_teams_for_phases=[1, 1],
+        budget_data__number_of_submissions_per_team_for_phases=[1, 1],
+        budget_data__number_of_test_cases_for_phases=[100, 100],
+        budget_data__use_batch_mode_for_phases=[True, False],
     )
 
     # Batch phase packs 5 cases per job; non-batch phase is one case per job.
@@ -424,14 +443,14 @@ def test_batch_mode_reduces_number_of_jobs(settings):
     settings.COMPONENTS_JOB_SETUP_DURATION = 5 * 60
 
     challenge_request = ChallengeRequestFactory(
-        task_ids=[1, 2],
-        inference_time_average_seconds_for_tasks=[300, 300],
-        task_id_for_phases=[1, 2],
-        phase_ids=[1, 2],
-        number_of_teams_for_phases=[2, 2],
-        number_of_submissions_per_team_for_phases=[3, 3],
-        number_of_test_cases_for_phases=[100, 100],
-        use_batch_mode_for_phases=[True, False],
+        budget_data__task_ids=[1, 2],
+        budget_data__inference_time_average_seconds_for_tasks=[300, 300],
+        budget_data__task_id_for_phases=[1, 2],
+        budget_data__phase_ids=[1, 2],
+        budget_data__number_of_teams_for_phases=[2, 2],
+        budget_data__number_of_submissions_per_team_for_phases=[3, 3],
+        budget_data__number_of_test_cases_for_phases=[100, 100],
+        budget_data__use_batch_mode_for_phases=[True, False],
     )
 
     # 6 submissions per phase. Batch: ceil(100 / 5) = 20 jobs per submission.
@@ -453,14 +472,14 @@ def test_batch_mode_compute_seconds_per_job(settings):
     settings.COMPONENTS_JOB_SETUP_DURATION = 5 * 60
 
     challenge_request = ChallengeRequestFactory(
-        task_ids=[1, 2],
-        inference_time_average_seconds_for_tasks=[300, 300],
-        task_id_for_phases=[1, 2],
-        phase_ids=[1, 2],
-        number_of_teams_for_phases=[1, 1],
-        number_of_submissions_per_team_for_phases=[1, 1],
-        number_of_test_cases_for_phases=[100, 100],
-        use_batch_mode_for_phases=[True, False],
+        budget_data__task_ids=[1, 2],
+        budget_data__inference_time_average_seconds_for_tasks=[300, 300],
+        budget_data__task_id_for_phases=[1, 2],
+        budget_data__phase_ids=[1, 2],
+        budget_data__number_of_teams_for_phases=[1, 1],
+        budget_data__number_of_submissions_per_team_for_phases=[1, 1],
+        budget_data__number_of_test_cases_for_phases=[100, 100],
+        budget_data__use_batch_mode_for_phases=[True, False],
     )
 
     # Batch: 300s per case * 5 cases + 300s set-up = 1800s.
@@ -474,19 +493,19 @@ def test_consider_batching_ignores_phases_already_batching(settings):
     settings.COMPONENTS_JOB_SETUP_DURATION = 5 * 60
 
     challenge_request = ChallengeRequestFactory(
-        task_ids=[1, 2],
-        inference_time_average_seconds_for_tasks=[300, 300],
-        task_id_for_phases=[1, 2],
-        phase_ids=[1, 2],
-        number_of_teams_for_phases=[1, 1],
-        number_of_submissions_per_team_for_phases=[1, 1],
-        number_of_test_cases_for_phases=[2000, 2000],
-        use_batch_mode_for_phases=[True, False],
+        budget_data__task_ids=[1, 2],
+        budget_data__inference_time_average_seconds_for_tasks=[300, 300],
+        budget_data__task_id_for_phases=[1, 2],
+        budget_data__phase_ids=[1, 2],
+        budget_data__number_of_teams_for_phases=[1, 1],
+        budget_data__number_of_submissions_per_team_for_phases=[1, 1],
+        budget_data__number_of_test_cases_for_phases=[2000, 2000],
+        budget_data__use_batch_mode_for_phases=[True, False],
     )
 
     assert challenge_request.consider_batching is True
 
-    challenge_request.use_batch_mode_for_phases = [True, True]
+    challenge_request.budget_data["use_batch_mode_for_phases"] = [True, True]
     assert challenge_request.consider_batching is False
 
 
@@ -496,18 +515,18 @@ def test_batch_mode_without_benefit(settings):
     settings.COMPONENTS_JOB_SETUP_DURATION = 5 * 60
 
     challenge_request = ChallengeRequestFactory(
-        task_ids=[1],
-        average_size_test_case_mb_for_tasks=[10],
-        average_size_job_output_mb_for_tasks=[1],
+        budget_data__task_ids=[1],
+        budget_data__average_size_test_case_mb_for_tasks=[10],
+        budget_data__average_size_job_output_mb_for_tasks=[1],
         # 1800s average -> 3600s phase time limit (2x), which exceeds the
         # 3300s usable batch window, so only one case fits per job.
-        inference_time_average_seconds_for_tasks=[1800],
-        task_id_for_phases=[1],
-        phase_ids=[1],
-        number_of_teams_for_phases=[1],
-        number_of_submissions_per_team_for_phases=[1],
-        number_of_test_cases_for_phases=[100],
-        use_batch_mode_for_phases=[True],
+        budget_data__inference_time_average_seconds_for_tasks=[1800],
+        budget_data__task_id_for_phases=[1],
+        budget_data__phase_ids=[1],
+        budget_data__number_of_teams_for_phases=[1],
+        budget_data__number_of_submissions_per_team_for_phases=[1],
+        budget_data__number_of_test_cases_for_phases=[100],
+        budget_data__use_batch_mode_for_phases=[True],
     )
 
     assert challenge_request.archive_items_per_job_for_phases == [1]
@@ -866,7 +885,7 @@ def test_challenge_request_accept_cleaning(data, expected_error):
         challenge_fee_agreement=True,
         status=ChallengeRequest.ChallengeRequestStatusChoices.PENDING,
         submitted_on=now(),
-        **data,
+        budget_data=data,
     )
 
     challenge_request.status = (
@@ -1149,7 +1168,7 @@ def test_challenge_request_algorithm_selectable_gpu_type_choices_validation(
     choices, should_raise
 ):
     challenge_request = ChallengeRequest(
-        algorithm_selectable_gpu_type_choices=choices,
+        budget_data={"algorithm_selectable_gpu_type_choices": choices},
     )
 
     if should_raise:

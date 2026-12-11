@@ -39,7 +39,7 @@
                 <li><span class="fw-bold">{{ field|capfirst }}</span>: {{ value }}</li>
             {% endfor %}
         </ul>
-        {% if challenge_request.task_ids|length > 1 %}
+        {% if challenge_request.budget.task_ids|length > 1 %}
             <p>
                 This challenge request defines multiple tasks. Please provide the corresponding task id for each selected phase.
             </p>

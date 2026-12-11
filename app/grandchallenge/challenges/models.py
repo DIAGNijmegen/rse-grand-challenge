@@ -2,6 +2,7 @@ import datetime
 import json
 import logging
 import math
+from types import SimpleNamespace
 
 from actstream.actions import follow, unfollow
 from dateutil.relativedelta import relativedelta
@@ -1018,24 +1019,146 @@ class ChallengeRequestStatusChoices(models.TextChoices):
     CANCELLED = "CNCL", _("Cancelled")
 
 
-budget_field_names = (
-    "task_ids",
-    "algorithm_selectable_gpu_type_choices",
-    "algorithm_maximum_settable_memory_gb",
-    "average_size_test_case_mb_for_tasks",
-    "average_size_job_output_mb_for_tasks",
-    "inference_time_average_seconds_for_tasks",
-    "task_id_for_phases",
-    "phase_ids",
-    "number_of_teams_for_phases",
-    "number_of_submissions_per_team_for_phases",
-    "number_of_test_cases_for_phases",
-    "use_batch_mode_for_phases",
-)
-
-
 def default_selectable_gpu_types():
     return [GPUTypeChoices.NO_GPU, GPUTypeChoices.T4]
+
+
+BUDGET_DATA_SCHEMA = {
+    "$schema": "http://json-schema.org/draft-07/schema",
+    "type": "object",
+    "properties": {
+        "task_ids": {
+            "type": "array",
+            "description": "List the task id's, e.g. [1, 2, 3].",
+            "items": {"type": "integer"},
+            "minItems": 1,
+            "uniqueItems": True,
+        },
+        "algorithm_selectable_gpu_type_choices": {
+            **{
+                k: v
+                for k, v in SELECTABLE_GPU_TYPES_SCHEMA.items()
+                if k not in {"$schema", "title"}
+            },
+            "description": (
+                "The GPU type choices that participants will be able to "
+                "select for their algorithm inference jobs. Options are "
+                f"{GPUTypeChoices.values}.".replace("'", '"')
+            ),
+            "minItems": 1,
+        },
+        "algorithm_maximum_settable_memory_gb": {
+            "type": "integer",
+            "minimum": 0,
+            "description": (
+                "Maximum amount of main memory (DRAM) that participants will "
+                "be allowed to assign to algorithm inference jobs for "
+                "submission."
+            ),
+        },
+        "average_size_test_case_mb_for_tasks": {
+            "type": "array",
+            "description": "Average size of a test case in MB, for each task.",
+            "items": {"type": "integer", "minimum": 1, "maximum": 10000},
+            "minItems": 1,
+        },
+        "average_size_job_output_mb_for_tasks": {
+            "type": "array",
+            "description": (
+                "Average size of the output per job in MB, for each task."
+            ),
+            "items": {"type": "integer", "minimum": 0, "maximum": 10000},
+            "minItems": 1,
+        },
+        "inference_time_average_seconds_for_tasks": {
+            "type": "array",
+            "description": (
+                "Average run time per algorithm job in seconds, for each task."
+            ),
+            "items": {"type": "integer", "minimum": 1, "maximum": 60 * 60},
+            "minItems": 1,
+        },
+        "task_id_for_phases": {
+            "type": "array",
+            "description": (
+                "Indicate which phase belongs to which task, e.g. "
+                "[1, 1, 2, 2] means the first two phases below to task 1, "
+                "the last two phases below to task 2."
+            ),
+            "items": {"type": "integer"},
+            "minItems": 1,
+        },
+        "phase_ids": {
+            "type": "array",
+            "description": "List the phase id's, e.g. [1, 2, 3].",
+            "items": {"type": "integer"},
+            "minItems": 1,
+            "uniqueItems": True,
+        },
+        "number_of_teams_for_phases": {
+            "type": "array",
+            "description": "Number of teams for each phase",
+            "items": {"type": "integer", "minimum": 1},
+            "minItems": 1,
+        },
+        "number_of_submissions_per_team_for_phases": {
+            "type": "array",
+            "description": "Number of submissions per team for each phase",
+            "items": {"type": "integer", "minimum": 1},
+            "minItems": 1,
+        },
+        "number_of_test_cases_for_phases": {
+            "type": "array",
+            "description": "Number of test cases for each phase.",
+            "items": {"type": "integer", "minimum": 1},
+            "minItems": 1,
+        },
+        "use_batch_mode_for_phases": {
+            "type": "array",
+            "description": (
+                "Whether algorithm inference runs in batch mode, for each "
+                "phase, e.g. [false, false, true, true]."
+            ),
+            "items": {"type": "boolean"},
+            "minItems": 1,
+        },
+    },
+    "required": [
+        "task_ids",
+        "algorithm_selectable_gpu_type_choices",
+        "algorithm_maximum_settable_memory_gb",
+        "average_size_test_case_mb_for_tasks",
+        "average_size_job_output_mb_for_tasks",
+        "inference_time_average_seconds_for_tasks",
+        "task_id_for_phases",
+        "phase_ids",
+        "number_of_teams_for_phases",
+        "number_of_submissions_per_team_for_phases",
+        "number_of_test_cases_for_phases",
+        "use_batch_mode_for_phases",
+    ],
+    "additionalProperties": False,
+}
+
+budget_field_names = tuple(BUDGET_DATA_SCHEMA["properties"])
+
+
+def default_budget_data_values():
+    """The values used for budget data that has not been set yet"""
+    return {
+        "task_ids": [],
+        "algorithm_selectable_gpu_type_choices": default_selectable_gpu_types(),
+        "algorithm_maximum_settable_memory_gb": 32,
+        "average_size_test_case_mb_for_tasks": [],
+        "average_size_job_output_mb_for_tasks": [],
+        "inference_time_average_seconds_for_tasks": [],
+        "task_id_for_phases": [],
+        "phase_ids": [],
+        "number_of_teams_for_phases": [],
+        "number_of_submissions_per_team_for_phases": [],
+        "number_of_test_cases_for_phases": [],
+        "use_batch_mode_for_phases": [],
+    }
 
 
 def format_budget_data(budget_data):
@@ -1153,46 +1276,55 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         "link it to their algorithm</a> on Grand Challenge.",
         blank=True,
     )
-    number_of_teams_for_phases = models.JSONField(
-        help_text="Number of teams for each phase",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "minimum": 1,
-                    },
-                }
-            )
-        ],
+    number_of_teams_for_phases = deprecate_field(
+        models.JSONField(
+            help_text="Number of teams for each phase",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
     )
     average_algorithm_container_size_in_gb = models.PositiveIntegerField(
         default=6,
         help_text="Average algorithm container size in GB.",
         validators=[MinValueValidator(limit_value=1)],
     )
-    algorithm_selectable_gpu_type_choices = models.JSONField(
-        default=default_selectable_gpu_types,
-        help_text=(
-            "The GPU type choices that participants will be able to select for their "
-            "algorithm inference jobs. Options are "
-            f"{GPUTypeChoices.values}.".replace("'", '"')
+    algorithm_selectable_gpu_type_choices = deprecate_field(
+        models.JSONField(
+            default=default_selectable_gpu_types,
+            help_text=(
+                "The GPU type choices that participants will be able to select for their "
+                "algorithm inference jobs. Options are "
+                f"{GPUTypeChoices.values}.".replace("'", '"')
+            ),
+            validators=[
+                JSONValidator(
+                    schema=SELECTABLE_GPU_TYPES_SCHEMA,
+                )
+            ],
         ),
-        validators=[
-            JSONValidator(
-                schema=SELECTABLE_GPU_TYPES_SCHEMA,
-            )
-        ],
+        raise_on_access=True,
     )
-    algorithm_maximum_settable_memory_gb = models.PositiveIntegerField(
-        default=32,
-        help_text=(
-            "Maximum amount of main memory (DRAM) that participants will be allowed to "
-            "assign to algorithm inference jobs for submission."
+    algorithm_maximum_settable_memory_gb = deprecate_field(
+        models.PositiveIntegerField(
+            default=32,
+            help_text=(
+                "Maximum amount of main memory (DRAM) that participants will be allowed to "
+                "assign to algorithm inference jobs for submission."
+            ),
         ),
+        raise_on_access=True,
     )
     inference_time_average_minutes_for_tasks = deprecate_field(
         models.JSONField(
@@ -1214,153 +1346,189 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         ),
         raise_on_access=True,
     )
-    inference_time_average_seconds_for_tasks = models.JSONField(
-        help_text="Average run time per algorithm job in seconds, for each task.",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 60 * 60,
-                    },
-                }
-            )
-        ],
-    )
-    average_size_test_case_mb_for_tasks = models.JSONField(
-        help_text="Average size of a test case in MB, for each task.",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 10000,
-                    },
-                }
-            )
-        ],
-    )
-    average_size_job_output_mb_for_tasks = models.JSONField(
-        help_text="Average size of the output per job in MB, for each task.",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 10000,
-                    },
-                }
-            )
-        ],
-    )
-    number_of_submissions_per_team_for_phases = models.JSONField(
-        help_text="Number of submissions per team for each phase",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "minimum": 1,
-                    },
-                }
-            )
-        ],
-    )
-    number_of_test_cases_for_phases = models.JSONField(
-        help_text="Number of test cases for each phase.",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                        "minimum": 1,
-                    },
-                }
-            )
-        ],
-    )
-    use_batch_mode_for_phases = models.JSONField(
-        help_text=(
-            "Whether algorithm inference runs in batch mode, for each phase, "
-            "e.g. [false, false, true, true]."
+    inference_time_average_seconds_for_tasks = deprecate_field(
+        models.JSONField(
+            help_text="Average run time per algorithm job in seconds, for each task.",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 60 * 60,
+                        },
+                    }
+                )
+            ],
         ),
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "boolean",
-                    },
-                }
-            )
-        ],
+        raise_on_access=True,
     )
-    task_ids = models.JSONField(
-        help_text="List the task id's, e.g. [1, 2, 3].",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                    },
-                    "uniqueItems": True,
-                }
-            )
-        ],
+    average_size_test_case_mb_for_tasks = deprecate_field(
+        models.JSONField(
+            help_text="Average size of a test case in MB, for each task.",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10000,
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
     )
-    task_id_for_phases = models.JSONField(
-        help_text="Indicate which phase belongs to which task, e.g. [1, 1, 2, 2] means the first two phases below to task 1, the last two phases below to task 2.",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                    },
-                }
-            )
-        ],
+    average_size_job_output_mb_for_tasks = deprecate_field(
+        models.JSONField(
+            help_text="Average size of the output per job in MB, for each task.",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000,
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
     )
-    phase_ids = models.JSONField(
-        help_text="List the phase id's, e.g. [1, 2, 3].",
-        default=list,
-        validators=[
-            JSONValidator(
-                schema={
-                    "$schema": "http://json-schema.org/draft-07/schema",
-                    "type": "array",
-                    "items": {
-                        "type": "integer",
-                    },
-                    "uniqueItems": True,
-                }
-            )
-        ],
+    number_of_submissions_per_team_for_phases = deprecate_field(
+        models.JSONField(
+            help_text="Number of submissions per team for each phase",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
+    )
+    number_of_test_cases_for_phases = deprecate_field(
+        models.JSONField(
+            help_text="Number of test cases for each phase.",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
+    )
+    use_batch_mode_for_phases = deprecate_field(
+        models.JSONField(
+            help_text=(
+                "Whether algorithm inference runs in batch mode, for each phase, "
+                "e.g. [false, false, true, true]."
+            ),
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "boolean",
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
+    )
+    task_ids = deprecate_field(
+        models.JSONField(
+            help_text="List the task id's, e.g. [1, 2, 3].",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                        },
+                        "uniqueItems": True,
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
+    )
+    task_id_for_phases = deprecate_field(
+        models.JSONField(
+            help_text="Indicate which phase belongs to which task, e.g. [1, 1, 2, 2] means the first two phases below to task 1, the last two phases below to task 2.",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
+    )
+    phase_ids = deprecate_field(
+        models.JSONField(
+            help_text="List the phase id's, e.g. [1, 2, 3].",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                        },
+                        "uniqueItems": True,
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
+    )
+    budget_data = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "The data used to calculate the budget of this challenge request, "
+            "see the schema for the required keys."
+        ),
+        validators=[JSONValidator(schema=BUDGET_DATA_SCHEMA)],
     )
     data_license = models.BooleanField(
         default=None,
@@ -1552,7 +1720,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 )
 
     def clean_algorithm_selectable_gpu_type_choices(self):
-        choices = set(self.algorithm_selectable_gpu_type_choices)
+        choices = set(self.budget.algorithm_selectable_gpu_type_choices)
 
         if not choices:
             return
@@ -1572,22 +1740,21 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 errors.append("A100 requires T4 to also be present.")
 
         if errors:
-            raise ValidationError(
-                {"algorithm_selectable_gpu_type_choices": errors}
-            )
+            raise ValidationError({"budget_data": errors})
 
     def clean_for_acceptance(self):
-        missing_fields = []
-
-        for field_name in budget_field_names:
-            if not getattr(self, field_name):
-                missing_fields.append(self._meta.get_field(field_name))
+        missing_fields = [
+            field_name
+            for field_name in budget_field_names
+            if not getattr(self.budget, field_name)
+        ]
 
         if missing_fields:
             raise ValidationError(
                 "The following fields are required to accept a challenge request: "
                 + ", ".join(
-                    field.verbose_name.title() for field in missing_fields
+                    field_name.replace("_", " ").title()
+                    for field_name in missing_fields
                 ),
             )
 
@@ -1661,46 +1828,50 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return challenge
 
     @property
+    def budget(self):
+        """Attribute access to the budget data, with defaults for unset keys"""
+        return SimpleNamespace(
+            **{**default_budget_data_values(), **self.budget_data}
+        )
+
+    @property
     def budget_fields(self):
-        budget_fields = {}
-        for field_name in budget_field_names:
-            field = self._meta.get_field(field_name)
-            budget_fields[field.verbose_name] = field.value_to_string(self)
-        return budget_fields
+        return {
+            field_name.replace("_", " "): json.dumps(
+                getattr(self.budget, field_name)
+            )
+            for field_name in budget_field_names
+        }
 
     @property
     def budget_data_json(self):
-        return format_budget_data(
-            {
-                field_name: getattr(self, field_name)
-                for field_name in budget_field_names
-            }
-        )
+        return format_budget_data(vars(self.budget))
 
     @cached_property
     def task_index_for_phases(self):
         return [
-            self.task_ids.index(task_id) for task_id in self.task_id_for_phases
+            self.budget.task_ids.index(task_id)
+            for task_id in self.budget.task_id_for_phases
         ]
 
     @cached_property
     def inference_time_average_seconds_for_phases(self):
         return [
-            self.inference_time_average_seconds_for_tasks[task_index]
+            self.budget.inference_time_average_seconds_for_tasks[task_index]
             for task_index in self.task_index_for_phases
         ]
 
     @cached_property
     def average_size_test_case_mb_for_phases(self):
         return [
-            self.average_size_test_case_mb_for_tasks[task_index]
+            self.budget.average_size_test_case_mb_for_tasks[task_index]
             for task_index in self.task_index_for_phases
         ]
 
     @property
     def average_size_job_output_mb_for_phases(self):
         return [
-            self.average_size_job_output_mb_for_tasks[task_index]
+            self.budget.average_size_job_output_mb_for_tasks[task_index]
             for task_index in self.task_index_for_phases
         ]
 
@@ -1709,8 +1880,8 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return [
             n_submissions * n_teams
             for n_submissions, n_teams in zip(
-                self.number_of_submissions_per_team_for_phases,
-                self.number_of_teams_for_phases,
+                self.budget.number_of_submissions_per_team_for_phases,
+                self.budget.number_of_teams_for_phases,
                 strict=True,
             )
         ]
@@ -1720,8 +1891,8 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return any(
             n_test_cases > 1000 and not use_batch_mode
             for n_test_cases, use_batch_mode in zip(
-                self.number_of_test_cases_for_phases,
-                self.use_batch_mode_for_phases,
+                self.budget.number_of_test_cases_for_phases,
+                self.budget.use_batch_mode_for_phases,
                 strict=True,
             )
         )
@@ -1731,7 +1902,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return any(
             use_batch_mode and items_per_job <= 1
             for use_batch_mode, items_per_job in zip(
-                self.use_batch_mode_for_phases,
+                self.budget.use_batch_mode_for_phases,
                 self.archive_items_per_job_for_phases,
                 strict=True,
             )
@@ -1766,7 +1937,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 else 1
             )
             for use_batch_mode, time_limit_seconds in zip(
-                self.use_batch_mode_for_phases,
+                self.budget.use_batch_mode_for_phases,
                 self.algorithm_time_limit_seconds_for_phases,
                 strict=True,
             )
@@ -1778,7 +1949,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             n_submissions * math.ceil(n_images / items_per_job)
             for n_submissions, n_images, items_per_job in zip(
                 self.number_of_submissions_for_phases,
-                self.number_of_test_cases_for_phases,
+                self.budget.number_of_test_cases_for_phases,
                 self.archive_items_per_job_for_phases,
                 strict=True,
             )
@@ -1822,7 +1993,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             n_submissions * n_images
             for n_submissions, n_images in zip(
                 self.number_of_submissions_for_phases,
-                self.number_of_test_cases_for_phases,
+                self.budget.number_of_test_cases_for_phases,
                 strict=True,
             )
         ]
@@ -1832,7 +2003,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         input_size_mb_for_phases = [
             n_images * input_mb
             for n_images, input_mb in zip(
-                self.number_of_test_cases_for_phases,
+                self.budget.number_of_test_cases_for_phases,
                 self.average_size_test_case_mb_for_phases,
                 strict=True,
             )
@@ -1862,19 +2033,19 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
     def number_of_docker_images_per_team_for_tasks(self):
         # A docker image for a later phase should also be submitted to an earlier one.
         return [
-            self.number_of_submissions_per_team_for_phases[
-                self.task_id_for_phases.index(task_id)
+            self.budget.number_of_submissions_per_team_for_phases[
+                self.budget.task_id_for_phases.index(task_id)
             ]
-            for task_id in self.task_ids
+            for task_id in self.budget.task_ids
         ]
 
     @property
     def number_of_teams_for_tasks(self):
         return [
-            self.number_of_teams_for_phases[
-                self.task_id_for_phases.index(task_id)
+            self.budget.number_of_teams_for_phases[
+                self.budget.task_id_for_phases.index(task_id)
             ]
-            for task_id in self.task_ids
+            for task_id in self.budget.task_ids
         ]
 
     @property
@@ -1882,9 +2053,9 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         # A docker image for a later phase should also be submitted to an earlier one.
         return [
             self.number_of_submissions_for_phases[
-                self.task_id_for_phases.index(task_id)
+                self.budget.task_id_for_phases.index(task_id)
             ]
-            for task_id in self.task_ids
+            for task_id in self.budget.task_ids
         ]
 
     @property
@@ -1928,13 +2099,13 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             Executor(
                 job_id="",
                 exec_image_repo_tag="",
-                memory_limit=self.algorithm_maximum_settable_memory_gb,
+                memory_limit=self.budget.algorithm_maximum_settable_memory_gb,
                 requires_gpu_type=gpu_type,
                 use_warm_pool=False,
                 signing_key=b"",
                 api_method=APIMethodChoices.EXEC,
             )
-            for gpu_type in self.algorithm_selectable_gpu_type_choices
+            for gpu_type in self.budget.algorithm_selectable_gpu_type_choices
         ]
         usd_cents_per_hour = max(
             executor.usd_cents_per_hour for executor in executors
@@ -1985,12 +2156,12 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 [
                     self.compute_costs_euros_for_phases[phase_index]
                     for phase_index, task_id_phase in enumerate(
-                        self.task_id_for_phases
+                        self.budget.task_id_for_phases
                     )
                     if task_id_phase == task_id
                 ]
             )
-            for task_id in self.task_ids
+            for task_id in self.budget.task_ids
         ]
 
     @property
@@ -2000,12 +2171,12 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 [
                     self.data_storage_costs_euros_for_phases[phase_index]
                     for phase_index, task_id_phase in enumerate(
-                        self.task_id_for_phases
+                        self.budget.task_id_for_phases
                     )
                     if task_id_phase == task_id
                 ]
             )
-            for task_id in self.task_ids
+            for task_id in self.budget.task_ids
         ]
 
     @property
@@ -2106,14 +2277,14 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 "docker_storage_costs_euros": self.docker_storage_costs_euros_for_tasks[
                     task_index
                 ],
-                "inference_time_average_seconds": self.inference_time_average_seconds_for_tasks[
+                "inference_time_average_seconds": self.budget.inference_time_average_seconds_for_tasks[
                     task_index
                 ],
                 "compute_costs_euros_per_hour": self.compute_costs_euros_per_hour,
-                "average_size_test_case_mb": self.average_size_test_case_mb_for_tasks[
+                "average_size_test_case_mb": self.budget.average_size_test_case_mb_for_tasks[
                     task_index
                 ],
-                "average_size_job_output_mb": self.average_size_job_output_mb_for_tasks[
+                "average_size_job_output_mb": self.budget.average_size_job_output_mb_for_tasks[
                     task_index
                 ],
                 "compute_costs_euros": self.compute_costs_euros_for_tasks[
@@ -2126,24 +2297,24 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                     task_index
                 ],
             }
-            for task_index, task_id in enumerate(self.task_ids)
+            for task_index, task_id in enumerate(self.budget.task_ids)
         ]
 
     def get_costs_for_phases_in_task(self, task_id):
         phase_indices = [
             idx
-            for idx, val in enumerate(self.task_id_for_phases)
+            for idx, val in enumerate(self.budget.task_id_for_phases)
             if val == task_id
         ]
         return [
             {
-                "number_of_submissions_per_team": self.number_of_submissions_per_team_for_phases[
+                "number_of_submissions_per_team": self.budget.number_of_submissions_per_team_for_phases[
                     phase_index
                 ],
-                "number_of_teams": self.number_of_teams_for_phases[
+                "number_of_teams": self.budget.number_of_teams_for_phases[
                     phase_index
                 ],
-                "number_of_test_cases": self.number_of_test_cases_for_phases[
+                "number_of_test_cases": self.budget.number_of_test_cases_for_phases[
                     phase_index
                 ],
                 "compute_time_hours": self.compute_time_hours_for_phases[
@@ -2155,7 +2326,9 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 "number_of_jobs": self.number_of_algorithm_jobs_for_phases[
                     phase_index
                 ],
-                "use_batch_mode": self.use_batch_mode_for_phases[phase_index],
+                "use_batch_mode": self.budget.use_batch_mode_for_phases[
+                    phase_index
+                ],
                 "archive_items_per_job": self.archive_items_per_job_for_phases[
                     phase_index
                 ],

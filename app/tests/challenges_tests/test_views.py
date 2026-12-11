@@ -313,9 +313,14 @@ def test_challenge_card_status(
 @pytest.mark.django_db
 def test_budget_field_update(client, challenge_reviewer):
     challenge_request = ChallengeRequestFactory(
-        number_of_teams_for_phases=[10, 10, 10, 10],
+        budget_data__number_of_teams_for_phases=[10, 10, 10, 10],
     )
-    assert challenge_request.number_of_teams_for_phases == [10, 10, 10, 10]
+    assert challenge_request.budget.number_of_teams_for_phases == [
+        10,
+        10,
+        10,
+        10,
+    ]
     response = get_view_for_user(
         client=client,
         method=client.post,
@@ -348,7 +353,12 @@ def test_budget_field_update(client, challenge_reviewer):
     )
     assert response.status_code == 200
     challenge_request.refresh_from_db()
-    assert challenge_request.number_of_teams_for_phases == [500, 500, 500, 500]
+    assert challenge_request.budget.number_of_teams_for_phases == [
+        500,
+        500,
+        500,
+        500,
+    ]
 
 
 @pytest.mark.django_db
@@ -601,8 +611,8 @@ def test_budget_calculator_is_staff_only(client):
 @pytest.mark.django_db
 def test_challenge_request_zerodivision(client, challenge_reviewer):
     challenge_request = ChallengeRequestFactory(
-        number_of_submissions_per_team_for_phases=[0, 0, 0, 0],
-        number_of_test_cases_for_phases=[0, 0, 0, 0],
+        budget_data__number_of_submissions_per_team_for_phases=[0, 0, 0, 0],
+        budget_data__number_of_test_cases_for_phases=[0, 0, 0, 0],
     )
     assert challenge_request.total_compute_and_storage_costs_euros == 0
 

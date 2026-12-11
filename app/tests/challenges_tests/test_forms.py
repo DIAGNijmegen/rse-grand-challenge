@@ -134,11 +134,14 @@ def test_budget_update_form():
     form.save()
     challenge_request.refresh_from_db()
 
-    assert challenge_request.task_ids == [1, 2]
-    assert challenge_request.inference_time_average_seconds_for_tasks == [
-        300,
-        600,
-    ]
+    assert challenge_request.budget.task_ids == [1, 2]
+    assert (
+        challenge_request.budget.inference_time_average_seconds_for_tasks
+        == [
+            300,
+            600,
+        ]
+    )
 
 
 @pytest.mark.django_db

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from grandchallenge.challenges.models import ChallengeRequest, OnboardingTask
@@ -245,18 +247,27 @@ def test_challenge_request_reviewer_can_access_all(client, challenge_reviewer):
         reverse_kwargs={"pk": challenge_request.pk},
         user=challenge_reviewer,
         data={
-            "task_ids": "[1, 2]",
-            "algorithm_maximum_settable_memory_gb": 32,
-            "algorithm_selectable_gpu_type_choices": '["", "T4"]',
-            "average_size_test_case_mb_for_tasks": "[10, 100]",
-            "average_size_job_output_mb_for_tasks": "[1, 1]",
-            "inference_time_average_seconds_for_tasks": "[300, 600]",
-            "task_id_for_phases": "[1, 1, 2, 2]",
-            "phase_ids": "[1, 2, 3, 4]",
-            "number_of_teams_for_phases": "[500, 500, 500, 500]",
-            "number_of_submissions_per_team_for_phases": "[10, 1, 10, 1]",
-            "number_of_test_cases_for_phases": "[3, 100, 3, 100]",
-            "use_batch_mode_for_phases": "[false, false, false, false]",
+            "budget_data": json.dumps(
+                {
+                    "task_ids": [1, 2],
+                    "algorithm_maximum_settable_memory_gb": 32,
+                    "algorithm_selectable_gpu_type_choices": ["", "T4"],
+                    "average_size_test_case_mb_for_tasks": [10, 100],
+                    "average_size_job_output_mb_for_tasks": [1, 1],
+                    "inference_time_average_seconds_for_tasks": [300, 600],
+                    "task_id_for_phases": [1, 1, 2, 2],
+                    "phase_ids": [1, 2, 3, 4],
+                    "number_of_teams_for_phases": [500, 500, 500, 500],
+                    "number_of_submissions_per_team_for_phases": [
+                        10,
+                        1,
+                        10,
+                        1,
+                    ],
+                    "number_of_test_cases_for_phases": [3, 100, 3, 100],
+                    "use_batch_mode_for_phases": [False] * 4,
+                }
+            )
         },
     )
     assert response.status_code == 200

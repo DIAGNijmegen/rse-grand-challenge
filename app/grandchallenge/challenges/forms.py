@@ -18,13 +18,12 @@ from django_select2.forms import Select2MultipleWidget
 from jsonschema import Draft7Validator
 
 from grandchallenge.challenges.models import (
+    BUDGET_DATA_SCHEMA,
     Challenge,
     ChallengeRequest,
-    budget_field_names,
     format_budget_data,
 )
 from grandchallenge.core.forms import SaveFormInitMixin
-from grandchallenge.core.validators import JSONValidator
 from grandchallenge.core.widgets import MarkdownEditorInlineWidget
 from grandchallenge.subdomains.utils import reverse_lazy
 
@@ -407,41 +406,7 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
         return status
 
 
-def _get_budget_data_schema():
-    """Combine the schemas of the model fields into one object schema"""
-    properties = {}
-
-    for name in budget_field_names:
-        model_field = ChallengeRequest._meta.get_field(name)
-        field_schema = next(
-            (
-                v.schema
-                for v in model_field.validators
-                if isinstance(v, JSONValidator)
-            ),
-            None,
-        )
-
-        if field_schema is None:
-            # Not a JSON list field, a plain positive integer
-            properties[name] = {"type": "integer", "minimum": 0}
-        else:
-            properties[name] = {
-                **{k: v for k, v in field_schema.items() if k != "$schema"},
-                # Model fields are not blank, so lists cannot be empty
-                "minItems": 1,
-            }
-
-    return {
-        "$schema": "http://json-schema.org/draft-07/schema",
-        "type": "object",
-        "properties": properties,
-        "required": list(budget_field_names),
-        "additionalProperties": False,
-    }
-
-
-BUDGET_DATA_VALIDATOR = Draft7Validator(_get_budget_data_schema())
+BUDGET_DATA_VALIDATOR = Draft7Validator(BUDGET_DATA_SCHEMA)
 
 
 def validate_budget_data(value):
@@ -481,18 +446,13 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
 
     class Meta:
         model = ChallengeRequest
-        fields = ()
+        fields = ("budget_data",)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        initial = self.initial.get("budget_data")
-        if initial is None:
-            initial = {
-                name: getattr(self.instance, name)
-                for name in budget_field_names
-            }
-        self.initial["budget_data"] = initial
+        if not self.initial.get("budget_data"):
+            self.initial["budget_data"] = vars(self.instance.budget)
 
         self.fields["budget_data"].help_text = format_html(
             "A JSON object containing all of the following keys:<ul>{}</ul>",
@@ -500,8 +460,10 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
                 "",
                 "<li><code>{}</code>: {}</li>",
                 (
-                    (name, ChallengeRequest._meta.get_field(name).help_text)
-                    for name in budget_field_names
+                    (name, schema["description"])
+                    for name, schema in BUDGET_DATA_SCHEMA[
+                        "properties"
+                    ].items()
                 ),
             ),
         )
@@ -544,13 +506,6 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
             )
 
         return cleaned_data
-
-    def _post_clean(self):
-        budget_data = self.cleaned_data.get("budget_data")
-        if budget_data is not None:
-            for name, value in budget_data.items():
-                setattr(self.instance, name, value)
-        super()._post_clean()
 
     def _add_budget_error(self, field_name, message):
         self.add_error("budget_data", f"{field_name}: {message}")

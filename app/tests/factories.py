@@ -125,19 +125,23 @@ class ChallengeRequestFactory(factory.django.DjangoModelFactory):
     # Challenge Details
     structured_challenge_submission_doi = "10.5281/zenodo.6362337"
 
-    # Budget fields
-    task_ids = [1, 2]
-    algorithm_maximum_settable_memory_gb = 32
-    algorithm_selectable_gpu_type_choices = ["", "T4"]
-    average_size_test_case_mb_for_tasks = [10, 100]
-    average_size_job_output_mb_for_tasks = [1, 1]
-    inference_time_average_seconds_for_tasks = [300, 600]
-    task_id_for_phases = [1, 1, 2, 2]
-    phase_ids = [1, 2, 3, 4]
-    use_batch_mode_for_phases = [False, False, False, False]
-    number_of_submissions_per_team_for_phases = [10, 1, 10, 1]
-    number_of_teams_for_phases = [10, 10, 10, 10]
-    number_of_test_cases_for_phases = [3, 100, 3, 100]
+    # Budget data, override single keys with budget_data__<key>=...
+    budget_data = factory.Dict(
+        {
+            "task_ids": [1, 2],
+            "algorithm_maximum_settable_memory_gb": 32,
+            "algorithm_selectable_gpu_type_choices": ["", "T4"],
+            "average_size_test_case_mb_for_tasks": [10, 100],
+            "average_size_job_output_mb_for_tasks": [1, 1],
+            "inference_time_average_seconds_for_tasks": [300, 600],
+            "task_id_for_phases": [1, 1, 2, 2],
+            "phase_ids": [1, 2, 3, 4],
+            "use_batch_mode_for_phases": [False, False, False, False],
+            "number_of_submissions_per_team_for_phases": [10, 1, 10, 1],
+            "number_of_teams_for_phases": [10, 10, 10, 10],
+            "number_of_test_cases_for_phases": [3, 100, 3, 100],
+        }
+    )
 
 
 class PageFactory(factory.django.DjangoModelFactory):
