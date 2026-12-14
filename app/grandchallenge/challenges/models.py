@@ -1927,7 +1927,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
     def total_data_and_docker_storage_bytes(self):
         return self.total_data_and_docker_storage_gb * settings.GIGABYTE
 
-    @property
+    @cached_property
     def compute_costs_euros_per_hour(self):
         Executor = import_string(  # noqa: N806
             settings.COMPONENTS_DEFAULT_BACKEND
