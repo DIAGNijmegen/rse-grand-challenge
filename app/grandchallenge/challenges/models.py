@@ -1023,7 +1023,7 @@ def default_selectable_gpu_types():
     return [GPUTypeChoices.NO_GPU, GPUTypeChoices.T4]
 
 
-BUDGET_DATA_SCHEMA = {
+BUDGET_DATA_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema",
     "type": "object",
     "properties": {
