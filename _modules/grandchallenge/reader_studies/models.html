@@ -37,7 +37,9 @@
           <div class="body" role="main">
             
   <h1>Source code for grandchallenge.reader_studies.models</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django.conf</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">MappingProxyType</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.conf</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_user_model</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Group</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObjectDoesNotExist</span><span class="p">,</span> <span class="n">ValidationError</span>
@@ -229,7 +231,7 @@
 <span class="s2">"""</span>
 
 
-<span class="n">CASE_TEXT_SCHEMA</span> <span class="o">=</span> <span class="p">{</span>
+<span class="n">CASE_TEXT_SCHEMA</span> <span class="o">=</span> <span class="p">{</span>  <span class="c1"># noqa: B916</span>
     <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
     <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{},</span>
     <span class="s2">"additionalProperties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">},</span>
@@ -1355,44 +1357,46 @@
 
 
 
-<span class="n">ANSWER_TYPE_TO_INTERFACE_KIND_MAP</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">STRING</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BOOL</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">,</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">INTEGER</span><span class="p">,</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">HEADING</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">TWO_D_BOUNDING_BOX</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_TWO_D_BOUNDING_BOXES</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POINT</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">LINE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PANIMG_SEGMENTATION</span><span class="p">,</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span>
-    <span class="p">],</span>
-<span class="p">}</span>
+<span class="n">ANSWER_TYPE_TO_INTERFACE_KIND_MAP</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">STRING</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BOOL</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">,</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">INTEGER</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">HEADING</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">TWO_D_BOUNDING_BOX</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_TWO_D_BOUNDING_BOXES</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POINT</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">LINE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PANIMG_SEGMENTATION</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="p">[</span><span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span>
+        <span class="p">],</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="QuestionWidgetKindChoices">
@@ -1413,110 +1417,124 @@
 
 
 
-<span class="n">ANSWER_TYPE_TO_QUESTION_WIDGET</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">TEXT_INPUT</span><span class="p">,</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">TEXT_AREA</span><span class="p">,</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">NUMBER_INPUT</span><span class="p">,</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">NUMBER_RANGE</span><span class="p">,</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">HEADING</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">RADIO_SELECT</span><span class="p">,</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">SELECT</span><span class="p">,</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">CHECKBOX_SELECT_MULTIPLE</span><span class="p">,</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">SELECT_MULTIPLE</span><span class="p">,</span>
-    <span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="p">[</span>
-        <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
-    <span class="p">],</span>
-<span class="p">}</span>
+<span class="n">ANSWER_TYPE_TO_QUESTION_WIDGET</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">TEXT_INPUT</span><span class="p">,</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">TEXT_AREA</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">NUMBER_INPUT</span><span class="p">,</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">NUMBER_RANGE</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">HEADING</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">RADIO_SELECT</span><span class="p">,</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">SELECT</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">CHECKBOX_SELECT_MULTIPLE</span><span class="p">,</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">SELECT_MULTIPLE</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="p">[</span><span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
+        <span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">QuestionWidgetKindChoices</span><span class="o">.</span><span class="n">ACCEPT_REJECT</span>
+        <span class="p">],</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-<span class="n">ANSWER_TYPE_TO_QUESTION_WIDGET_CHOICES</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">answer_type</span><span class="p">:</span> <span class="p">[(</span><span class="n">option</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">answer_type</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="n">ANSWER_TYPE_TO_QUESTION_WIDGET</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-<span class="p">}</span>
+<span class="n">ANSWER_TYPE_TO_QUESTION_WIDGET_CHOICES</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">answer_type</span><span class="p">:</span> <span class="p">[(</span><span class="n">option</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">answer_type</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="n">ANSWER_TYPE_TO_QUESTION_WIDGET</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-<span class="n">EMPTY_ANSWER_VALUES</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">}</span>
+<span class="n">EMPTY_ANSWER_VALUES</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-<span class="n">ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">HEADING</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="p">[</span><span class="n">InteractiveAlgorithmLambdaChoices</span><span class="o">.</span><span class="n">ULS23_BASELINE</span><span class="p">],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="p">[],</span>
-<span class="p">}</span>
+<span class="n">ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">HEADING</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">TEXT</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">NUMBER</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">BOUNDING_BOX_2D</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_2D_BOUNDING_BOXES</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MASK</span><span class="p">:</span> <span class="p">[</span><span class="n">InteractiveAlgorithmLambdaChoices</span><span class="o">.</span><span class="n">ULS23_BASELINE</span><span class="p">],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="n">AnswerType</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-<span class="n">ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM_CHOICES</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">answer_type</span><span class="p">:</span> <span class="p">[(</span><span class="n">option</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">answer_type</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="n">ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-<span class="p">}</span>
+<span class="n">ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM_CHOICES</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">answer_type</span><span class="p">:</span> <span class="p">[(</span><span class="n">option</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">option</span><span class="o">.</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">answer_type</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="n">ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="ImagePort">
@@ -1546,28 +1564,30 @@
 
 
 <span class="c1"># This was redefined in the hanging protocol app and not unified</span>
-<span class="n">IMAGE_PORT_TO_VIEWPORT_NAME</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">MAIN</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">main</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">SECONDARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">secondary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">TERTIARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">tertiary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUATERNARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quaternary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUINARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quinary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">SENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">senary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">SEPTENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">septenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">OCTONARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">octonary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">NONARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">nonary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">DENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">denary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">UNDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">undenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">DUODENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">duodenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">TREDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">tredenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUATTUORDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quattuordenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUINDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quindenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">SEXDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">sexdenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">SEPTENDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">septendenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">OCTODENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">octodenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">NOVEMDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">novemdenary</span><span class="p">,</span>
-    <span class="n">ImagePort</span><span class="o">.</span><span class="n">VIGINTENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">vigintenary</span><span class="p">,</span>
-<span class="p">}</span>
+<span class="n">IMAGE_PORT_TO_VIEWPORT_NAME</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">MAIN</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">main</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">SECONDARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">secondary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">TERTIARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">tertiary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUATERNARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quaternary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUINARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quinary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">SENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">senary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">SEPTENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">septenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">OCTONARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">octonary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">NONARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">nonary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">DENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">denary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">UNDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">undenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">DUODENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">duodenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">TREDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">tredenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUATTUORDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quattuordenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">QUINDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">quindenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">SEXDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">sexdenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">SEPTENDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">septendenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">OCTODENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">octodenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">NOVEMDENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">novemdenary</span><span class="p">,</span>
+        <span class="n">ImagePort</span><span class="o">.</span><span class="n">VIGINTENARY</span><span class="p">:</span> <span class="n">ViewportNames</span><span class="o">.</span><span class="n">vigintenary</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="ReaderStudyAlgorithm">

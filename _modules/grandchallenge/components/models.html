@@ -46,6 +46,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">json</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONDecodeError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTemporaryFile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">MappingProxyType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">django</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
@@ -144,13 +145,15 @@
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 
-<span class="n">RESERVED_SOCKET_SLUGS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"predictions-csv-file"</span><span class="p">,</span>
-    <span class="s2">"predictions-json-file"</span><span class="p">,</span>
-    <span class="s2">"predictions-zip-file"</span><span class="p">,</span>
-    <span class="s2">"metrics-json-file"</span><span class="p">,</span>
-    <span class="s2">"results-json-file"</span><span class="p">,</span>
-<span class="p">}</span>
+<span class="n">RESERVED_SOCKET_SLUGS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"predictions-csv-file"</span><span class="p">,</span>
+        <span class="s2">"predictions-json-file"</span><span class="p">,</span>
+        <span class="s2">"predictions-zip-file"</span><span class="p">,</span>
+        <span class="s2">"metrics-json-file"</span><span class="p">,</span>
+        <span class="s2">"results-json-file"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="SourceChoices">
@@ -1006,516 +1009,522 @@
 
 
 
-<span class="n">INTERFACE_KIND_JSON_EXAMPLES</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">STRING</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="s2">"Example String"</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">INTEGER</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mi">42</span><span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">42.0</span><span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ANY</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"None"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CHART</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"$schema"</span><span class="p">:</span> <span class="s2">"https://vega.github.io/schema/vega-lite/v5.json"</span><span class="p">,</span>
-            <span class="s2">"width"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
-            <span class="s2">"height"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
-            <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"values"</span><span class="p">:</span> <span class="p">[</span>
+<span class="n">INTERFACE_KIND_JSON_EXAMPLES</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">STRING</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="s2">"Example String"</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">INTEGER</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mi">42</span><span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">42.0</span><span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BOOL</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ANY</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"None"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CHART</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"$schema"</span><span class="p">:</span> <span class="s2">"https://vega.github.io/schema/vega-lite/v5.json"</span><span class="p">,</span>
+                <span class="s2">"width"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+                <span class="s2">"height"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"values"</span><span class="p">:</span> <span class="p">[</span>
+                        <span class="p">{</span>
+                            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
+                            <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
+                            <span class="s2">"value"</span><span class="p">:</span> <span class="mi">198</span><span class="p">,</span>
+                        <span class="p">},</span>
+                        <span class="p">{</span>
+                            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
+                            <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
+                            <span class="s2">"value"</span><span class="p">:</span> <span class="mi">9</span><span class="p">,</span>
+                        <span class="p">},</span>
+                        <span class="p">{</span>
+                            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
+                            <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
+                            <span class="s2">"value"</span><span class="p">:</span> <span class="mi">159</span><span class="p">,</span>
+                        <span class="p">},</span>
+                        <span class="p">{</span>
+                            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
+                            <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
+                            <span class="s2">"value"</span><span class="p">:</span> <span class="mi">376</span><span class="p">,</span>
+                        <span class="p">},</span>
+                    <span class="p">],</span>
+                    <span class="s2">"format"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"json"</span><span class="p">},</span>
+                <span class="p">},</span>
+                <span class="s2">"layer"</span><span class="p">:</span> <span class="p">[</span>
                     <span class="p">{</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
-                        <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
-                        <span class="s2">"value"</span><span class="p">:</span> <span class="mi">198</span><span class="p">,</span>
+                        <span class="s2">"mark"</span><span class="p">:</span> <span class="s2">"rect"</span><span class="p">,</span>
+                        <span class="s2">"encoding"</span><span class="p">:</span> <span class="p">{</span>
+                            <span class="s2">"y"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"target"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
+                            <span class="s2">"x"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"prediction"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
+                            <span class="s2">"color"</span><span class="p">:</span> <span class="p">{</span>
+                                <span class="s2">"field"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span>
+                                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"quantitative"</span><span class="p">,</span>
+                                <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Count of Records"</span><span class="p">,</span>
+                                <span class="s2">"legend"</span><span class="p">:</span> <span class="p">{</span>
+                                    <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"vertical"</span><span class="p">,</span>
+                                    <span class="s2">"gradientLength"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+                                <span class="p">},</span>
+                            <span class="p">},</span>
+                        <span class="p">},</span>
                     <span class="p">},</span>
                     <span class="p">{</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
-                        <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
-                        <span class="s2">"value"</span><span class="p">:</span> <span class="mi">9</span><span class="p">,</span>
-                    <span class="p">},</span>
-                    <span class="p">{</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
-                        <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Negative"</span><span class="p">,</span>
-                        <span class="s2">"value"</span><span class="p">:</span> <span class="mi">159</span><span class="p">,</span>
-                    <span class="p">},</span>
-                    <span class="p">{</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
-                        <span class="s2">"prediction"</span><span class="p">:</span> <span class="s2">"Positive"</span><span class="p">,</span>
-                        <span class="s2">"value"</span><span class="p">:</span> <span class="mi">376</span><span class="p">,</span>
+                        <span class="s2">"mark"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
+                        <span class="s2">"encoding"</span><span class="p">:</span> <span class="p">{</span>
+                            <span class="s2">"y"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"target"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
+                            <span class="s2">"x"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"prediction"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
+                            <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"quantitative"</span><span class="p">},</span>
+                            <span class="s2">"color"</span><span class="p">:</span> <span class="p">{</span>
+                                <span class="s2">"condition"</span><span class="p">:</span> <span class="p">{</span>
+                                    <span class="s2">"test"</span><span class="p">:</span> <span class="s2">"datum['value'] &lt; 40"</span><span class="p">,</span>
+                                    <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span>
+                                <span class="p">},</span>
+                                <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"white"</span><span class="p">,</span>
+                            <span class="p">},</span>
+                        <span class="p">},</span>
                     <span class="p">},</span>
                 <span class="p">],</span>
-                <span class="s2">"format"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"json"</span><span class="p">},</span>
+                <span class="s2">"config"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"axis"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"grid"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"tickBand"</span><span class="p">:</span> <span class="s2">"extent"</span><span class="p">}},</span>
             <span class="p">},</span>
-            <span class="s2">"layer"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"mark"</span><span class="p">:</span> <span class="s2">"rect"</span><span class="p">,</span>
-                    <span class="s2">"encoding"</span><span class="p">:</span> <span class="p">{</span>
-                        <span class="s2">"y"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"target"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
-                        <span class="s2">"x"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"prediction"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
-                        <span class="s2">"color"</span><span class="p">:</span> <span class="p">{</span>
-                            <span class="s2">"field"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span>
-                            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"quantitative"</span><span class="p">,</span>
-                            <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Count of Records"</span><span class="p">,</span>
-                            <span class="s2">"legend"</span><span class="p">:</span> <span class="p">{</span>
-                                <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"vertical"</span><span class="p">,</span>
-                                <span class="s2">"gradientLength"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
-                            <span class="p">},</span>
-                        <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s2">"For more examples, see https://vega.github.io/vega-lite/examples/"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">TWO_D_BOUNDING_BOX</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Region of interest"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"2D bounding box"</span><span class="p">,</span>
+                <span class="s2">"corners"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">[</span><span class="mf">130.8</span><span class="p">,</span> <span class="mf">148.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mf">69.7</span><span class="p">,</span> <span class="mf">148.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mf">69.7</span><span class="p">,</span> <span class="mf">73.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mf">130.8</span><span class="p">,</span> <span class="mf">73.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                <span class="p">],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.95</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_TWO_D_BOUNDING_BOXES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Regions of interest"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple 2D bounding boxes"</span><span class="p">,</span>
+                <span class="s2">"boxes"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"ROI 1"</span><span class="p">,</span>
+                        <span class="s2">"corners"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.95</span><span class="p">,</span>
                     <span class="p">},</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"mark"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span>
-                    <span class="s2">"encoding"</span><span class="p">:</span> <span class="p">{</span>
-                        <span class="s2">"y"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"target"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
-                        <span class="s2">"x"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"prediction"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ordinal"</span><span class="p">},</span>
-                        <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"field"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"quantitative"</span><span class="p">},</span>
-                        <span class="s2">"color"</span><span class="p">:</span> <span class="p">{</span>
-                            <span class="s2">"condition"</span><span class="p">:</span> <span class="p">{</span>
-                                <span class="s2">"test"</span><span class="p">:</span> <span class="s2">"datum['value'] &lt; 40"</span><span class="p">,</span>
-                                <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span>
-                            <span class="p">},</span>
-                            <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"white"</span><span class="p">,</span>
-                        <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"ROI 2"</span><span class="p">,</span>
+                        <span class="s2">"corners"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
                     <span class="p">},</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"config"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"axis"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"grid"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"tickBand"</span><span class="p">:</span> <span class="s2">"extent"</span><span class="p">}},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s2">"For more examples, see https://vega.github.io/vega-lite/examples/"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">TWO_D_BOUNDING_BOX</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Region of interest"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"2D bounding box"</span><span class="p">,</span>
-            <span class="s2">"corners"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">[</span><span class="mf">130.8</span><span class="p">,</span> <span class="mf">148.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                <span class="p">[</span><span class="mf">69.7</span><span class="p">,</span> <span class="mf">148.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                <span class="p">[</span><span class="mf">69.7</span><span class="p">,</span> <span class="mf">73.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                <span class="p">[</span><span class="mf">130.8</span><span class="p">,</span> <span class="mf">73.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-            <span class="p">],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.95</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_TWO_D_BOUNDING_BOXES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Regions of interest"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple 2D bounding boxes"</span><span class="p">,</span>
-            <span class="s2">"boxes"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"ROI 1"</span><span class="p">,</span>
-                    <span class="s2">"corners"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.95</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"ROI 2"</span><span class="p">,</span>
-                    <span class="s2">"corners"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">136.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">54.8</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">92.6</span><span class="p">,</span> <span class="mf">95.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distance between areas"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Distance measurement"</span><span class="p">,</span>
-            <span class="s2">"start"</span><span class="p">:</span> <span class="p">[</span><span class="mf">59.8</span><span class="p">,</span> <span class="mf">78.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-            <span class="s2">"end"</span><span class="p">:</span> <span class="p">[</span><span class="mf">69.4</span><span class="p">,</span> <span class="mf">143.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distances between areas"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple distance measurements"</span><span class="p">,</span>
-            <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distance 1"</span><span class="p">,</span>
-                    <span class="s2">"start"</span><span class="p">:</span> <span class="p">[</span><span class="mf">49.7</span><span class="p">,</span> <span class="mf">103.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"end"</span><span class="p">:</span> <span class="p">[</span><span class="mf">55.1</span><span class="p">,</span> <span class="mf">139.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distance 2"</span><span class="p">,</span>
-                    <span class="s2">"start"</span><span class="p">:</span> <span class="p">[</span><span class="mf">49.7</span><span class="p">,</span> <span class="mf">103.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"end"</span><span class="p">:</span> <span class="p">[</span><span class="mf">55.1</span><span class="p">,</span> <span class="mf">139.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Point of interest"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Point"</span><span class="p">,</span>
-            <span class="s2">"point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">152.1</span><span class="p">,</span> <span class="mf">111.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Points of interest"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple points"</span><span class="p">,</span>
-            <span class="s2">"points"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Point 1"</span><span class="p">,</span>
-                    <span class="s2">"point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">96.0</span><span class="p">,</span> <span class="mf">79.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Point 2"</span><span class="p">,</span>
-                    <span class="s2">"point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">130.1</span><span class="p">,</span> <span class="mf">115.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Area of interest"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Polygon"</span><span class="p">,</span>
-            <span class="s2">"seed_point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">76.4</span><span class="p">,</span> <span class="mf">124.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-            <span class="s2">"path_points"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">[</span><span class="mf">76.41</span><span class="p">,</span> <span class="mf">124.01</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                <span class="p">[</span><span class="mf">76.41</span><span class="p">,</span> <span class="mf">124.05</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                <span class="p">[</span><span class="mf">76.42</span><span class="p">,</span> <span class="mf">124.08</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-            <span class="p">],</span>
-            <span class="s2">"sub_type"</span><span class="p">:</span> <span class="s2">"brush"</span><span class="p">,</span>
-            <span class="s2">"groups"</span><span class="p">:</span> <span class="p">[],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Areas of interest"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple polygons"</span><span class="p">,</span>
-            <span class="s2">"polygons"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Area 1"</span><span class="p">,</span>
-                    <span class="s2">"seed_point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">55.82</span><span class="p">,</span> <span class="mf">90.46</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"path_points"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[</span><span class="mf">55.82</span><span class="p">,</span> <span class="mf">90.46</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">55.93</span><span class="p">,</span> <span class="mf">90.88</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">56.24</span><span class="p">,</span> <span class="mf">91.19</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">56.66</span><span class="p">,</span> <span class="mf">91.30</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"sub_type"</span><span class="p">:</span> <span class="s2">"brush"</span><span class="p">,</span>
-                    <span class="s2">"groups"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"manual"</span><span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.67</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Area 2"</span><span class="p">,</span>
-                    <span class="s2">"seed_point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">90.22</span><span class="p">,</span> <span class="mf">96.06</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="s2">"path_points"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[</span><span class="mf">90.22</span><span class="p">,</span> <span class="mf">96.06</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">90.33</span><span class="p">,</span> <span class="mf">96.48</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mf">90.64</span><span class="p">,</span> <span class="mf">96.79</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"sub_type"</span><span class="p">:</span> <span class="s2">"brush"</span><span class="p">,</span>
-                    <span class="s2">"groups"</span><span class="p">:</span> <span class="p">[],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some annotation"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Line"</span><span class="p">,</span>
-            <span class="s2">"seed_points"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
-            <span class="s2">"path_point_lists"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
-                <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
-            <span class="p">],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some annotations"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple lines"</span><span class="p">,</span>
-            <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Annotation 1"</span><span class="p">,</span>
-                    <span class="s2">"seed_points"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
-                    <span class="s2">"path_point_lists"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
-                        <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.78</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Annotation 2"</span><span class="p">,</span>
-                    <span class="s2">"seed_points"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
-                    <span class="s2">"path_point_lists"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
-                        <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some angle"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Angle"</span><span class="p">,</span>
-            <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">[[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">190</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                <span class="p">[[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">190</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-            <span class="p">],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some angles"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple angles"</span><span class="p">,</span>
-            <span class="s2">"angles"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"First angle"</span><span class="p">,</span>
-                    <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[[</span><span class="mi">110</span><span class="p">,</span> <span class="mi">135</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">60</span><span class="p">,</span> <span class="mi">165</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                        <span class="p">[[</span><span class="mi">70</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">85</span><span class="p">,</span> <span class="mi">65</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.82</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Second angle"</span><span class="p">,</span>
-                    <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[[</span><span class="mi">130</span><span class="p">,</span> <span class="mi">210</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">160</span><span class="p">,</span> <span class="mi">130</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                        <span class="p">[[</span><span class="mi">140</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.52</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Third angle"</span><span class="p">,</span>
-                    <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                        <span class="p">[[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">210</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.98</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some ellipse"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Ellipse"</span><span class="p">,</span>
-            <span class="s2">"major_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="mi">606</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">39</span><span class="p">,</span> <span class="mi">559</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-            <span class="s2">"minor_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">570</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">26</span><span class="p">,</span> <span class="mi">595</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some ellipse"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple ellipses"</span><span class="p">,</span>
-            <span class="s2">"ellipses"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"major_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">44</span><span class="p">,</span> <span class="mi">535</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">112</span><span class="p">,</span> <span class="mi">494</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="s2">"minor_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">88</span><span class="p">,</span> <span class="mi">532</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">68</span><span class="p">,</span> <span class="mi">497</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.69</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"major_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">17</span><span class="p">,</span> <span class="mi">459</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">94</span><span class="p">,</span> <span class="mi">436</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="s2">"minor_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">61</span><span class="p">,</span> <span class="mi">467</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">50</span><span class="p">,</span> <span class="mi">428</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some 3-point angle"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Three-point angle"</span><span class="p">,</span>
-            <span class="s2">"angle"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">177</span><span class="p">,</span> <span class="mi">493</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">22</span><span class="p">,</span> <span class="mi">489</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">112</span><span class="p">,</span> <span class="mi">353</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
-            <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.003</span><span class="p">,</span>
-            <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Multiple 3-point angles"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple three-point angles"</span><span class="p">,</span>
-            <span class="s2">"angles"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"first"</span><span class="p">,</span>
-                    <span class="s2">"angle"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[</span><span class="mi">300</span><span class="p">,</span> <span class="mi">237</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mi">263</span><span class="p">,</span> <span class="mi">282</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mi">334</span><span class="p">,</span> <span class="mi">281</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
-                    <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"second"</span><span class="p">,</span>
-                    <span class="s2">"angle"</span><span class="p">:</span> <span class="p">[</span>
-                        <span class="p">[</span><span class="mi">413</span><span class="p">,</span> <span class="mi">237</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">160</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                        <span class="p">[</span><span class="mi">367</span><span class="p">,</span> <span class="mi">293</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                    <span class="p">],</span>
-                    <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.69</span><span class="p">,</span>
-                <span class="p">},</span>
-            <span class="p">],</span>
-            <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">AFFINE_TRANSFORM_REGISTRATION</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"3d_affine_transform"</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
-                <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
-                <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
-                <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
-            <span class="p">]</span>
-        <span class="p">},</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="s2">"Choice 1"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
-        <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="s2">"Choice 1"</span><span class="p">,</span> <span class="s2">"Choice 2"</span><span class="p">],</span>
-    <span class="p">),</span>
-<span class="p">}</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">DISTANCE_MEASUREMENT</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distance between areas"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Distance measurement"</span><span class="p">,</span>
+                <span class="s2">"start"</span><span class="p">:</span> <span class="p">[</span><span class="mf">59.8</span><span class="p">,</span> <span class="mf">78.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                <span class="s2">"end"</span><span class="p">:</span> <span class="p">[</span><span class="mf">69.4</span><span class="p">,</span> <span class="mf">143.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_DISTANCE_MEASUREMENTS</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distances between areas"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple distance measurements"</span><span class="p">,</span>
+                <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distance 1"</span><span class="p">,</span>
+                        <span class="s2">"start"</span><span class="p">:</span> <span class="p">[</span><span class="mf">49.7</span><span class="p">,</span> <span class="mf">103.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"end"</span><span class="p">:</span> <span class="p">[</span><span class="mf">55.1</span><span class="p">,</span> <span class="mf">139.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Distance 2"</span><span class="p">,</span>
+                        <span class="s2">"start"</span><span class="p">:</span> <span class="p">[</span><span class="mf">49.7</span><span class="p">,</span> <span class="mf">103.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"end"</span><span class="p">:</span> <span class="p">[</span><span class="mf">55.1</span><span class="p">,</span> <span class="mf">139.3</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POINT</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Point of interest"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Point"</span><span class="p">,</span>
+                <span class="s2">"point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">152.1</span><span class="p">,</span> <span class="mf">111.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POINTS</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Points of interest"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple points"</span><span class="p">,</span>
+                <span class="s2">"points"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Point 1"</span><span class="p">,</span>
+                        <span class="s2">"point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">96.0</span><span class="p">,</span> <span class="mf">79.8</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Point 2"</span><span class="p">,</span>
+                        <span class="s2">"point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">130.1</span><span class="p">,</span> <span class="mf">115.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">POLYGON</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Area of interest"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Polygon"</span><span class="p">,</span>
+                <span class="s2">"seed_point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">76.4</span><span class="p">,</span> <span class="mf">124.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                <span class="s2">"path_points"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">[</span><span class="mf">76.41</span><span class="p">,</span> <span class="mf">124.01</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mf">76.41</span><span class="p">,</span> <span class="mf">124.05</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mf">76.42</span><span class="p">,</span> <span class="mf">124.08</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                <span class="p">],</span>
+                <span class="s2">"sub_type"</span><span class="p">:</span> <span class="s2">"brush"</span><span class="p">,</span>
+                <span class="s2">"groups"</span><span class="p">:</span> <span class="p">[],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_POLYGONS</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Areas of interest"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple polygons"</span><span class="p">,</span>
+                <span class="s2">"polygons"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Area 1"</span><span class="p">,</span>
+                        <span class="s2">"seed_point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">55.82</span><span class="p">,</span> <span class="mf">90.46</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"path_points"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[</span><span class="mf">55.82</span><span class="p">,</span> <span class="mf">90.46</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">55.93</span><span class="p">,</span> <span class="mf">90.88</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">56.24</span><span class="p">,</span> <span class="mf">91.19</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">56.66</span><span class="p">,</span> <span class="mf">91.30</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"sub_type"</span><span class="p">:</span> <span class="s2">"brush"</span><span class="p">,</span>
+                        <span class="s2">"groups"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"manual"</span><span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.67</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Area 2"</span><span class="p">,</span>
+                        <span class="s2">"seed_point"</span><span class="p">:</span> <span class="p">[</span><span class="mf">90.22</span><span class="p">,</span> <span class="mf">96.06</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="s2">"path_points"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[</span><span class="mf">90.22</span><span class="p">,</span> <span class="mf">96.06</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">90.33</span><span class="p">,</span> <span class="mf">96.48</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mf">90.64</span><span class="p">,</span> <span class="mf">96.79</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"sub_type"</span><span class="p">:</span> <span class="s2">"brush"</span><span class="p">,</span>
+                        <span class="s2">"groups"</span><span class="p">:</span> <span class="p">[],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">LINE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some annotation"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Line"</span><span class="p">,</span>
+                <span class="s2">"seed_points"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
+                <span class="s2">"path_point_lists"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
+                    <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
+                <span class="p">],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_LINES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some annotations"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple lines"</span><span class="p">,</span>
+                <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Annotation 1"</span><span class="p">,</span>
+                        <span class="s2">"seed_points"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
+                        <span class="s2">"path_point_lists"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
+                            <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.78</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Annotation 2"</span><span class="p">,</span>
+                        <span class="s2">"seed_points"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
+                        <span class="s2">"path_point_lists"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
+                            <span class="p">[[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">],</span> <span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">]],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ANGLE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some angle"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Angle"</span><span class="p">,</span>
+                <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">[[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">190</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                    <span class="p">[[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">190</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                <span class="p">],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ANGLES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some angles"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple angles"</span><span class="p">,</span>
+                <span class="s2">"angles"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"First angle"</span><span class="p">,</span>
+                        <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[[</span><span class="mi">110</span><span class="p">,</span> <span class="mi">135</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">60</span><span class="p">,</span> <span class="mi">165</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                            <span class="p">[[</span><span class="mi">70</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">85</span><span class="p">,</span> <span class="mi">65</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.82</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Second angle"</span><span class="p">,</span>
+                        <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[[</span><span class="mi">130</span><span class="p">,</span> <span class="mi">210</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">160</span><span class="p">,</span> <span class="mi">130</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                            <span class="p">[[</span><span class="mi">140</span><span class="p">,</span> <span class="mi">40</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">75</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.52</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Third angle"</span><span class="p">,</span>
+                        <span class="s2">"lines"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                            <span class="p">[[</span><span class="mi">180</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">210</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.98</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ELLIPSE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some ellipse"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Ellipse"</span><span class="p">,</span>
+                <span class="s2">"major_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">10</span><span class="p">,</span> <span class="mi">606</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">39</span><span class="p">,</span> <span class="mi">559</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                <span class="s2">"minor_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">570</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">26</span><span class="p">,</span> <span class="mi">595</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_ELLIPSES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some ellipse"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple ellipses"</span><span class="p">,</span>
+                <span class="s2">"ellipses"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"major_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">44</span><span class="p">,</span> <span class="mi">535</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">112</span><span class="p">,</span> <span class="mi">494</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="s2">"minor_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">88</span><span class="p">,</span> <span class="mi">532</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">68</span><span class="p">,</span> <span class="mi">497</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.69</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"major_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">17</span><span class="p">,</span> <span class="mi">459</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">94</span><span class="p">,</span> <span class="mi">436</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="s2">"minor_axis"</span><span class="p">:</span> <span class="p">[[</span><span class="o">-</span><span class="mi">61</span><span class="p">,</span> <span class="mi">467</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mi">50</span><span class="p">,</span> <span class="mi">428</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THREE_POINT_ANGLE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Some 3-point angle"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Three-point angle"</span><span class="p">,</span>
+                <span class="s2">"angle"</span><span class="p">:</span> <span class="p">[[</span><span class="mi">177</span><span class="p">,</span> <span class="mi">493</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">22</span><span class="p">,</span> <span class="mi">489</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">112</span><span class="p">,</span> <span class="mi">353</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]],</span>
+                <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.003</span><span class="p">,</span>
+                <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_THREE_POINT_ANGLES</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Multiple 3-point angles"</span><span class="p">,</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"Multiple three-point angles"</span><span class="p">,</span>
+                <span class="s2">"angles"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"first"</span><span class="p">,</span>
+                        <span class="s2">"angle"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[</span><span class="mi">300</span><span class="p">,</span> <span class="mi">237</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mi">263</span><span class="p">,</span> <span class="mi">282</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mi">334</span><span class="p">,</span> <span class="mi">281</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">,</span>
+                        <span class="s2">"time_index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"second"</span><span class="p">,</span>
+                        <span class="s2">"angle"</span><span class="p">:</span> <span class="p">[</span>
+                            <span class="p">[</span><span class="mi">413</span><span class="p">,</span> <span class="mi">237</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">160</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                            <span class="p">[</span><span class="mi">367</span><span class="p">,</span> <span class="mi">293</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+                        <span class="p">],</span>
+                        <span class="s2">"probability"</span><span class="p">:</span> <span class="mf">0.69</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">],</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"major"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">extra_info</span><span class="o">=</span><span class="s1">'Optional fields: "name", "probability", and "time_index"'</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">AFFINE_TRANSFORM_REGISTRATION</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"3d_affine_transform"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+                    <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+                <span class="p">]</span>
+            <span class="p">},</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CHOICE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="s2">"Choice 1"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MULTIPLE_CHOICE</span><span class="p">:</span> <span class="n">ComponentInterfaceExampleValue</span><span class="p">(</span>
+            <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="s2">"Choice 1"</span><span class="p">,</span> <span class="s2">"Choice 2"</span><span class="p">],</span>
+        <span class="p">),</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
-<span class="n">INTERFACE_KIND_TO_ALLOWED_FILE_TYPES</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="c1"># Can contain:</span>
-    <span class="c1"># - file extensions (e.g. '.jpg')</span>
-    <span class="c1"># - subtype MIME type (e.g. 'text/plain')</span>
-    <span class="c1"># - maintype MIME type (wildcard, e.g. 'text/*')</span>
-    <span class="c1"># See: https://uppy.io/docs/uppy/#restrictions.</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CSV</span><span class="p">:</span> <span class="p">(</span>
-        <span class="s2">"application/csv"</span><span class="p">,</span>
-        <span class="s2">"application/vnd.ms-excel"</span><span class="p">,</span>
-        <span class="s2">"text/csv"</span><span class="p">,</span>
-        <span class="s2">"text/plain"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ZIP</span><span class="p">:</span> <span class="p">(</span>
-        <span class="s2">"application/zip"</span><span class="p">,</span>
-        <span class="s2">"application/x-zip-compressed"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PDF</span><span class="p">:</span> <span class="p">(</span><span class="s2">"application/pdf"</span><span class="p">,),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_JPG</span><span class="p">:</span> <span class="p">(</span><span class="s2">"image/jpeg"</span><span class="p">,),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_PNG</span><span class="p">:</span> <span class="p">(</span><span class="s2">"image/png"</span><span class="p">,),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">SQREG</span><span class="p">:</span> <span class="p">(</span>
-        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
-        <span class="s2">"application/x-sqlite3"</span><span class="p">,</span>
-        <span class="s2">"application/vnd.sqlite3"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MP4</span><span class="p">:</span> <span class="p">(</span><span class="s2">"video/mp4"</span><span class="p">,),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span> <span class="p">(</span>
-        <span class="c1"># MIME types</span>
-        <span class="s2">"text/x-nh"</span><span class="p">,</span>
-        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
-        <span class="c1"># File extensions</span>
-        <span class="s2">".newick"</span><span class="p">,</span>
-        <span class="s2">".nwk"</span><span class="p">,</span>
-        <span class="s2">".tree"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span> <span class="p">(</span>
-        <span class="c1"># MIME type</span>
-        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
-        <span class="c1"># File extension</span>
-        <span class="s2">".biom"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span> <span class="p">(</span>
-        <span class="c1"># MIME types</span>
-        <span class="s2">"application/vnd.apache.parquet"</span><span class="p">,</span>
-        <span class="s2">"application/x-parquet"</span><span class="p">,</span>
-        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
-        <span class="c1"># File extension</span>
-        <span class="s2">".parquet"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">OBJ</span><span class="p">:</span> <span class="p">(</span>
-        <span class="s2">"text/plain"</span><span class="p">,</span>
-        <span class="s2">"application/octet-stream"</span><span class="p">,</span>
-    <span class="p">),</span>
-    <span class="o">**</span><span class="p">{</span>
-        <span class="n">kind</span><span class="p">:</span> <span class="p">(</span>
+<span class="n">INTERFACE_KIND_TO_ALLOWED_FILE_TYPES</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="c1"># Can contain:</span>
+        <span class="c1"># - file extensions (e.g. '.jpg')</span>
+        <span class="c1"># - subtype MIME type (e.g. 'text/plain')</span>
+        <span class="c1"># - maintype MIME type (wildcard, e.g. 'text/*')</span>
+        <span class="c1"># See: https://uppy.io/docs/uppy/#restrictions.</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CSV</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"application/csv"</span><span class="p">,</span>
+            <span class="s2">"application/vnd.ms-excel"</span><span class="p">,</span>
+            <span class="s2">"text/csv"</span><span class="p">,</span>
             <span class="s2">"text/plain"</span><span class="p">,</span>
-            <span class="s2">"application/json"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">InterfaceKinds</span><span class="o">.</span><span class="n">json</span>
-    <span class="p">},</span>
-<span class="p">}</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ZIP</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"application/zip"</span><span class="p">,</span>
+            <span class="s2">"application/x-zip-compressed"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PDF</span><span class="p">:</span> <span class="p">(</span><span class="s2">"application/pdf"</span><span class="p">,),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_JPG</span><span class="p">:</span> <span class="p">(</span><span class="s2">"image/jpeg"</span><span class="p">,),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_PNG</span><span class="p">:</span> <span class="p">(</span><span class="s2">"image/png"</span><span class="p">,),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">SQREG</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+            <span class="s2">"application/x-sqlite3"</span><span class="p">,</span>
+            <span class="s2">"application/vnd.sqlite3"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MP4</span><span class="p">:</span> <span class="p">(</span><span class="s2">"video/mp4"</span><span class="p">,),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span> <span class="p">(</span>
+            <span class="c1"># MIME types</span>
+            <span class="s2">"text/x-nh"</span><span class="p">,</span>
+            <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+            <span class="c1"># File extensions</span>
+            <span class="s2">".newick"</span><span class="p">,</span>
+            <span class="s2">".nwk"</span><span class="p">,</span>
+            <span class="s2">".tree"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span> <span class="p">(</span>
+            <span class="c1"># MIME type</span>
+            <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+            <span class="c1"># File extension</span>
+            <span class="s2">".biom"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span> <span class="p">(</span>
+            <span class="c1"># MIME types</span>
+            <span class="s2">"application/vnd.apache.parquet"</span><span class="p">,</span>
+            <span class="s2">"application/x-parquet"</span><span class="p">,</span>
+            <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+            <span class="c1"># File extension</span>
+            <span class="s2">".parquet"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">OBJ</span><span class="p">:</span> <span class="p">(</span>
+            <span class="s2">"text/plain"</span><span class="p">,</span>
+            <span class="s2">"application/octet-stream"</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="o">**</span><span class="p">{</span>
+            <span class="n">kind</span><span class="p">:</span> <span class="p">(</span>
+                <span class="s2">"text/plain"</span><span class="p">,</span>
+                <span class="s2">"application/json"</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">InterfaceKinds</span><span class="o">.</span><span class="n">json</span>
+        <span class="p">},</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
 
-<span class="n">INTERFACE_KIND_TO_FILE_EXTENSION</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CSV</span><span class="p">:</span> <span class="s2">".csv"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ZIP</span><span class="p">:</span> <span class="s2">".zip"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PDF</span><span class="p">:</span> <span class="s2">".pdf"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">SQREG</span><span class="p">:</span> <span class="s2">".sqreg"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_JPG</span><span class="p">:</span> <span class="s2">".jpeg"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_PNG</span><span class="p">:</span> <span class="s2">".png"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">OBJ</span><span class="p">:</span> <span class="s2">".obj"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MP4</span><span class="p">:</span> <span class="s2">".mp4"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span> <span class="s2">".newick"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span> <span class="s2">".biom"</span><span class="p">,</span>
-    <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span> <span class="s2">".parquet"</span><span class="p">,</span>
-    <span class="o">**</span><span class="p">{</span><span class="n">kind</span><span class="p">:</span> <span class="s2">".json"</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">InterfaceKinds</span><span class="o">.</span><span class="n">json</span><span class="p">},</span>
-<span class="p">}</span>
+<span class="n">INTERFACE_KIND_TO_FILE_EXTENSION</span> <span class="o">=</span> <span class="n">MappingProxyType</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">CSV</span><span class="p">:</span> <span class="s2">".csv"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">ZIP</span><span class="p">:</span> <span class="s2">".zip"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PDF</span><span class="p">:</span> <span class="s2">".pdf"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">SQREG</span><span class="p">:</span> <span class="s2">".sqreg"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_JPG</span><span class="p">:</span> <span class="s2">".jpeg"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">THUMBNAIL_PNG</span><span class="p">:</span> <span class="s2">".png"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">OBJ</span><span class="p">:</span> <span class="s2">".obj"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">MP4</span><span class="p">:</span> <span class="s2">".mp4"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">NEWICK</span><span class="p">:</span> <span class="s2">".newick"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">BIOM</span><span class="p">:</span> <span class="s2">".biom"</span><span class="p">,</span>
+        <span class="n">InterfaceKindChoices</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span> <span class="s2">".parquet"</span><span class="p">,</span>
+        <span class="o">**</span><span class="p">{</span><span class="n">kind</span><span class="p">:</span> <span class="s2">".json"</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">InterfaceKinds</span><span class="o">.</span><span class="n">json</span><span class="p">},</span>
+    <span class="p">}</span>
+<span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">component_interface_value_path</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
