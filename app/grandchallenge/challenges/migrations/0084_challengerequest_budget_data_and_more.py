@@ -36,13 +36,17 @@ class Migration(migrations.Migration):
                                 },
                                 "algorithm_selectable_gpu_type_choices": {
                                     "allOf": [
-                                        {"contains": {"const": ""}},
+                                        {
+                                            "contains": {"const": ""},
+                                            "description": "must contain ''",
+                                        },
                                         {
                                             "if": {
                                                 "contains": {"const": "A10G"}
                                             },
                                             "then": {
-                                                "contains": {"const": "T4"}
+                                                "contains": {"const": "T4"},
+                                                "description": "must contain 'T4' when it contains 'A10G'",
                                             },
                                         },
                                         {
@@ -54,12 +58,14 @@ class Migration(migrations.Migration):
                                                     {
                                                         "contains": {
                                                             "const": "A10G"
-                                                        }
+                                                        },
+                                                        "description": "must contain 'A10G' when it contains 'A100'",
                                                     },
                                                     {
                                                         "contains": {
                                                             "const": "T4"
-                                                        }
+                                                        },
+                                                        "description": "must contain 'T4' when it contains 'A100'",
                                                     },
                                                 ]
                                             },
@@ -197,17 +203,29 @@ class Migration(migrations.Migration):
                         schema={
                             "$schema": "http://json-schema.org/draft-07/schema",
                             "allOf": [
-                                {"contains": {"const": ""}},
+                                {
+                                    "contains": {"const": ""},
+                                    "description": "must contain ''",
+                                },
                                 {
                                     "if": {"contains": {"const": "A10G"}},
-                                    "then": {"contains": {"const": "T4"}},
+                                    "then": {
+                                        "contains": {"const": "T4"},
+                                        "description": "must contain 'T4' when it contains 'A10G'",
+                                    },
                                 },
                                 {
                                     "if": {"contains": {"const": "A100"}},
                                     "then": {
                                         "allOf": [
-                                            {"contains": {"const": "A10G"}},
-                                            {"contains": {"const": "T4"}},
+                                            {
+                                                "contains": {"const": "A10G"},
+                                                "description": "must contain 'A10G' when it contains 'A100'",
+                                            },
+                                            {
+                                                "contains": {"const": "T4"},
+                                                "description": "must contain 'T4' when it contains 'A100'",
+                                            },
                                         ]
                                     },
                                 },
