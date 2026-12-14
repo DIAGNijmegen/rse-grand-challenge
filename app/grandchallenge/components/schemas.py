@@ -762,19 +762,40 @@ SELECTABLE_GPU_TYPES_SCHEMA = {
     "uniqueItems": True,
     "allOf": [
         # CPU only ("") must be present
-        {"contains": {"const": GPUTypeChoices.NO_GPU}},
+        {
+            "description": f"must contain {GPUTypeChoices.NO_GPU.value!r}",
+            "contains": {"const": GPUTypeChoices.NO_GPU},
+        },
         # A10G requires T4
         {
             "if": {"contains": {"const": GPUTypeChoices.A10G}},
-            "then": {"contains": {"const": GPUTypeChoices.T4}},
+            "then": {
+                "description": (
+                    f"must contain {GPUTypeChoices.T4.value!r} "
+                    f"when it contains {GPUTypeChoices.A10G.value!r}"
+                ),
+                "contains": {"const": GPUTypeChoices.T4},
+            },
         },
         # A100 requires A10G and T4
         {
             "if": {"contains": {"const": GPUTypeChoices.A100}},
             "then": {
                 "allOf": [
-                    {"contains": {"const": GPUTypeChoices.A10G}},
-                    {"contains": {"const": GPUTypeChoices.T4}},
+                    {
+                        "description": (
+                            f"must contain {GPUTypeChoices.A10G.value!r} "
+                            f"when it contains {GPUTypeChoices.A100.value!r}"
+                        ),
+                        "contains": {"const": GPUTypeChoices.A10G},
+                    },
+                    {
+                        "description": (
+                            f"must contain {GPUTypeChoices.T4.value!r} "
+                            f"when it contains {GPUTypeChoices.A100.value!r}"
+                        ),
+                        "contains": {"const": GPUTypeChoices.T4},
+                    },
                 ]
             },
         },
