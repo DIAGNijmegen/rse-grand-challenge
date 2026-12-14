@@ -6,7 +6,7 @@ from django.utils import timezone
 from grandchallenge.github.models import GitHubUserToken, GitHubWebhookMessage
 from tests.factories import UserFactory
 
-PAYLOAD = {
+PAYLOAD = {  # noqa: B916
     "description": None,
     "master_branch": "main",
     "pusher_type": "user",

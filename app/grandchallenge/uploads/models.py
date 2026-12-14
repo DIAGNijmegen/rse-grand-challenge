@@ -1,4 +1,5 @@
 import os
+from types import MappingProxyType
 
 import boto3
 from botocore.config import Config
@@ -32,10 +33,12 @@ def public_media_filepath(instance, filename):
     )
 
 
-_S3_CLIENT_KWARGS = {
-    "endpoint_url": settings.AWS_S3_ENDPOINT_URL,
-    "region_name": settings.AWS_S3_REGION_NAME,
-}
+_S3_CLIENT_KWARGS = MappingProxyType(
+    {
+        "endpoint_url": settings.AWS_S3_ENDPOINT_URL,
+        "region_name": settings.AWS_S3_REGION_NAME,
+    }
+)
 _UPLOADS_CLIENT = boto3.client("s3", **_S3_CLIENT_KWARGS)
 _ACCELERATED_UPLOADS_CLIENT = boto3.client(
     "s3",

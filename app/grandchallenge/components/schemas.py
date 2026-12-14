@@ -5,7 +5,7 @@ from grandchallenge.components.parquet import PARQUET_COLUMN_TYPES
 
 # The schema for ComponentInterface.parquet_schema. Each property
 # corresponds to a check in grandchallenge.components.parquet
-PARQUET_SCHEMA_SCHEMA = {
+PARQUET_SCHEMA_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "properties": {
@@ -31,7 +31,7 @@ PARQUET_SCHEMA_SCHEMA = {
     "additionalProperties": False,
 }
 
-ANSWER_TYPE_SCHEMA = {
+ANSWER_TYPE_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema#",
     "definitions": {
         "null": {"type": "null"},
@@ -664,12 +664,12 @@ ANSWER_TYPE_SCHEMA = {
     ],
 }
 
-VEGA_LITE_SCHEMA = {
+VEGA_LITE_SCHEMA = {  # noqa: B916
     "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
     "$ref": "https://vega.github.io/schema/vega-lite/v5.json",
 }
 
-AFFINE_TRANSFORM_REGISTRATION_SCHEMA = {
+AFFINE_TRANSFORM_REGISTRATION_SCHEMA = {  # noqa: B916
     "type": "object",
     "properties": {
         "3d_affine_transform": {
@@ -687,7 +687,7 @@ AFFINE_TRANSFORM_REGISTRATION_SCHEMA = {
     "required": ["3d_affine_transform"],
 }
 
-INTERFACE_VALUE_SCHEMA = {
+INTERFACE_VALUE_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema#",
     "definitions": {
         "STR": {"type": "string"},
@@ -751,7 +751,7 @@ def get_default_gpu_type_choices():
     return [GPUTypeChoices.NO_GPU, GPUTypeChoices.T4]
 
 
-SELECTABLE_GPU_TYPES_SCHEMA = {
+SELECTABLE_GPU_TYPES_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema",
     "type": "array",
     "title": "The Selectable GPU Types Schema",

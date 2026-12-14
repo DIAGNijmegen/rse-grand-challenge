@@ -8,12 +8,12 @@ from tests.factories import ChallengeFactory
 from tests.reader_studies_tests.factories import ReaderStudyFactory
 
 ARXIV_IDENTIFIER = "1234.56789"
-ARXIV_CSL = {
+ARXIV_CSL = {  # noqa: B916
     "type": "manuscript",
     "title": "arXiv title",
     "DOI": "10.1234/s123new.doi",
 }
-DOI_CSL = {
+DOI_CSL = {  # noqa: B916
     "type": "journal-article",
     "title": "doi title",
 }

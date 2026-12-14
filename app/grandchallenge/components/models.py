@@ -7,6 +7,7 @@ from enum import Enum, StrEnum
 from json import JSONDecodeError
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from types import MappingProxyType
 from urllib.parse import quote
 
 from django import forms
@@ -105,13 +106,15 @@ from grandchallenge.workstation_configs.models import (
 logger = logging.getLogger(__name__)
 
 
-RESERVED_SOCKET_SLUGS = {
-    "predictions-csv-file",
-    "predictions-json-file",
-    "predictions-zip-file",
-    "metrics-json-file",
-    "results-json-file",
-}
+RESERVED_SOCKET_SLUGS = frozenset(
+    {
+        "predictions-csv-file",
+        "predictions-json-file",
+        "predictions-zip-file",
+        "metrics-json-file",
+        "results-json-file",
+    }
+)
 
 
 class SourceChoices(StrEnum):
@@ -934,516 +937,522 @@ class ComponentInterfaceExampleValue(UUIDModel):
             )
 
 
-INTERFACE_KIND_JSON_EXAMPLES = {
-    InterfaceKindChoices.STRING: ComponentInterfaceExampleValue(
-        value="Example String"
-    ),
-    InterfaceKindChoices.INTEGER: ComponentInterfaceExampleValue(value=42),
-    InterfaceKindChoices.FLOAT: ComponentInterfaceExampleValue(value=42.0),
-    InterfaceKindChoices.BOOL: ComponentInterfaceExampleValue(value=True),
-    InterfaceKindChoices.ANY: ComponentInterfaceExampleValue(
-        value={"key": "value", "None": None}
-    ),
-    InterfaceKindChoices.CHART: ComponentInterfaceExampleValue(
-        value={
-            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-            "width": 300,
-            "height": 300,
-            "data": {
-                "values": [
+INTERFACE_KIND_JSON_EXAMPLES = MappingProxyType(
+    {
+        InterfaceKindChoices.STRING: ComponentInterfaceExampleValue(
+            value="Example String"
+        ),
+        InterfaceKindChoices.INTEGER: ComponentInterfaceExampleValue(value=42),
+        InterfaceKindChoices.FLOAT: ComponentInterfaceExampleValue(value=42.0),
+        InterfaceKindChoices.BOOL: ComponentInterfaceExampleValue(value=True),
+        InterfaceKindChoices.ANY: ComponentInterfaceExampleValue(
+            value={"key": "value", "None": None}
+        ),
+        InterfaceKindChoices.CHART: ComponentInterfaceExampleValue(
+            value={
+                "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+                "width": 300,
+                "height": 300,
+                "data": {
+                    "values": [
+                        {
+                            "target": "Negative",
+                            "prediction": "Negative",
+                            "value": 198,
+                        },
+                        {
+                            "target": "Negative",
+                            "prediction": "Positive",
+                            "value": 9,
+                        },
+                        {
+                            "target": "Positive",
+                            "prediction": "Negative",
+                            "value": 159,
+                        },
+                        {
+                            "target": "Positive",
+                            "prediction": "Positive",
+                            "value": 376,
+                        },
+                    ],
+                    "format": {"type": "json"},
+                },
+                "layer": [
                     {
-                        "target": "Negative",
-                        "prediction": "Negative",
-                        "value": 198,
+                        "mark": "rect",
+                        "encoding": {
+                            "y": {"field": "target", "type": "ordinal"},
+                            "x": {"field": "prediction", "type": "ordinal"},
+                            "color": {
+                                "field": "value",
+                                "type": "quantitative",
+                                "title": "Count of Records",
+                                "legend": {
+                                    "direction": "vertical",
+                                    "gradientLength": 300,
+                                },
+                            },
+                        },
                     },
                     {
-                        "target": "Negative",
-                        "prediction": "Positive",
-                        "value": 9,
-                    },
-                    {
-                        "target": "Positive",
-                        "prediction": "Negative",
-                        "value": 159,
-                    },
-                    {
-                        "target": "Positive",
-                        "prediction": "Positive",
-                        "value": 376,
+                        "mark": "text",
+                        "encoding": {
+                            "y": {"field": "target", "type": "ordinal"},
+                            "x": {"field": "prediction", "type": "ordinal"},
+                            "text": {"field": "value", "type": "quantitative"},
+                            "color": {
+                                "condition": {
+                                    "test": "datum['value'] < 40",
+                                    "value": "black",
+                                },
+                                "value": "white",
+                            },
+                        },
                     },
                 ],
-                "format": {"type": "json"},
+                "config": {"axis": {"grid": True, "tickBand": "extent"}},
             },
-            "layer": [
-                {
-                    "mark": "rect",
-                    "encoding": {
-                        "y": {"field": "target", "type": "ordinal"},
-                        "x": {"field": "prediction", "type": "ordinal"},
-                        "color": {
-                            "field": "value",
-                            "type": "quantitative",
-                            "title": "Count of Records",
-                            "legend": {
-                                "direction": "vertical",
-                                "gradientLength": 300,
-                            },
-                        },
+            extra_info="For more examples, see https://vega.github.io/vega-lite/examples/",
+        ),
+        InterfaceKindChoices.TWO_D_BOUNDING_BOX: ComponentInterfaceExampleValue(
+            value={
+                "name": "Region of interest",
+                "type": "2D bounding box",
+                "corners": [
+                    [130.8, 148.8, 0.5],
+                    [69.7, 148.8, 0.5],
+                    [69.7, 73.1, 0.5],
+                    [130.8, 73.1, 0.5],
+                ],
+                "probability": 0.95,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_TWO_D_BOUNDING_BOXES: ComponentInterfaceExampleValue(
+            value={
+                "name": "Regions of interest",
+                "type": "Multiple 2D bounding boxes",
+                "boxes": [
+                    {
+                        "name": "ROI 1",
+                        "corners": [
+                            [92.6, 136.0, 0.5],
+                            [54.8, 136.0, 0.5],
+                            [54.8, 95.5, 0.5],
+                            [92.6, 95.5, 0.5],
+                        ],
+                        "probability": 0.95,
                     },
-                },
-                {
-                    "mark": "text",
-                    "encoding": {
-                        "y": {"field": "target", "type": "ordinal"},
-                        "x": {"field": "prediction", "type": "ordinal"},
-                        "text": {"field": "value", "type": "quantitative"},
-                        "color": {
-                            "condition": {
-                                "test": "datum['value'] < 40",
-                                "value": "black",
-                            },
-                            "value": "white",
-                        },
+                    {
+                        "name": "ROI 2",
+                        "corners": [
+                            [92.6, 136.0, 0.5],
+                            [54.8, 136.0, 0.5],
+                            [54.8, 95.5, 0.5],
+                            [92.6, 95.5, 0.5],
+                        ],
+                        "probability": 0.92,
+                        "time_index": 0,
                     },
-                },
-            ],
-            "config": {"axis": {"grid": True, "tickBand": "extent"}},
-        },
-        extra_info="For more examples, see https://vega.github.io/vega-lite/examples/",
-    ),
-    InterfaceKindChoices.TWO_D_BOUNDING_BOX: ComponentInterfaceExampleValue(
-        value={
-            "name": "Region of interest",
-            "type": "2D bounding box",
-            "corners": [
-                [130.8, 148.8, 0.5],
-                [69.7, 148.8, 0.5],
-                [69.7, 73.1, 0.5],
-                [130.8, 73.1, 0.5],
-            ],
-            "probability": 0.95,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_TWO_D_BOUNDING_BOXES: ComponentInterfaceExampleValue(
-        value={
-            "name": "Regions of interest",
-            "type": "Multiple 2D bounding boxes",
-            "boxes": [
-                {
-                    "name": "ROI 1",
-                    "corners": [
-                        [92.6, 136.0, 0.5],
-                        [54.8, 136.0, 0.5],
-                        [54.8, 95.5, 0.5],
-                        [92.6, 95.5, 0.5],
-                    ],
-                    "probability": 0.95,
-                },
-                {
-                    "name": "ROI 2",
-                    "corners": [
-                        [92.6, 136.0, 0.5],
-                        [54.8, 136.0, 0.5],
-                        [54.8, 95.5, 0.5],
-                        [92.6, 95.5, 0.5],
-                    ],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.DISTANCE_MEASUREMENT: ComponentInterfaceExampleValue(
-        value={
-            "name": "Distance between areas",
-            "type": "Distance measurement",
-            "start": [59.8, 78.8, 0.5],
-            "end": [69.4, 143.8, 0.5],
-            "probability": 0.92,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_DISTANCE_MEASUREMENTS: ComponentInterfaceExampleValue(
-        value={
-            "name": "Distances between areas",
-            "type": "Multiple distance measurements",
-            "lines": [
-                {
-                    "name": "Distance 1",
-                    "start": [49.7, 103.3, 0.5],
-                    "end": [55.1, 139.3, 0.5],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-                {
-                    "name": "Distance 2",
-                    "start": [49.7, 103.3, 0.5],
-                    "end": [55.1, 139.3, 0.5],
-                    "probability": 0.92,
-                    "time_index": 1,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.POINT: ComponentInterfaceExampleValue(
-        value={
-            "name": "Point of interest",
-            "type": "Point",
-            "point": [152.1, 111.0, 0.5],
-            "probability": 0.92,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_POINTS: ComponentInterfaceExampleValue(
-        value={
-            "name": "Points of interest",
-            "type": "Multiple points",
-            "points": [
-                {
-                    "name": "Point 1",
-                    "point": [96.0, 79.8, 0.5],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-                {
-                    "name": "Point 2",
-                    "point": [130.1, 115.5, 0.5],
-                    "probability": 0.92,
-                    "time_index": 3,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.POLYGON: ComponentInterfaceExampleValue(
-        value={
-            "name": "Area of interest",
-            "type": "Polygon",
-            "seed_point": [76.4, 124.0, 0.5],
-            "path_points": [
-                [76.41, 124.01, 0.5],
-                [76.41, 124.05, 0.5],
-                [76.42, 124.08, 0.5],
-            ],
-            "sub_type": "brush",
-            "groups": [],
-            "probability": 0.92,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_POLYGONS: ComponentInterfaceExampleValue(
-        value={
-            "name": "Areas of interest",
-            "type": "Multiple polygons",
-            "polygons": [
-                {
-                    "name": "Area 1",
-                    "seed_point": [55.82, 90.46, 0.5],
-                    "path_points": [
-                        [55.82, 90.46, 0.5],
-                        [55.93, 90.88, 0.5],
-                        [56.24, 91.19, 0.5],
-                        [56.66, 91.30, 0.5],
-                    ],
-                    "sub_type": "brush",
-                    "groups": ["manual"],
-                    "probability": 0.67,
-                },
-                {
-                    "name": "Area 2",
-                    "seed_point": [90.22, 96.06, 0.5],
-                    "path_points": [
-                        [90.22, 96.06, 0.5],
-                        [90.33, 96.48, 0.5],
-                        [90.64, 96.79, 0.5],
-                    ],
-                    "sub_type": "brush",
-                    "groups": [],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.LINE: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some annotation",
-            "type": "Line",
-            "seed_points": [[1, 2, 3], [1, 2, 3]],
-            "path_point_lists": [
-                [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
-                [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
-            ],
-            "probability": 0.92,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_LINES: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some annotations",
-            "type": "Multiple lines",
-            "lines": [
-                {
-                    "name": "Annotation 1",
-                    "seed_points": [[1, 2, 3], [1, 2, 3]],
-                    "path_point_lists": [
-                        [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
-                        [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
-                    ],
-                    "probability": 0.78,
-                },
-                {
-                    "name": "Annotation 2",
-                    "seed_points": [[1, 2, 3], [1, 2, 3]],
-                    "path_point_lists": [
-                        [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
-                        [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
-                    ],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.ANGLE: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some angle",
-            "type": "Angle",
-            "lines": [
-                [[180, 10, 0.5], [190, 10, 0.5]],
-                [[180, 25, 0.5], [190, 15, 0.5]],
-            ],
-            "probability": 0.92,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_ANGLES: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some angles",
-            "type": "Multiple angles",
-            "angles": [
-                {
-                    "name": "First angle",
-                    "lines": [
-                        [[110, 135, 0.5], [60, 165, 0.5]],
-                        [[70, 25, 0.5], [85, 65, 0.5]],
-                    ],
-                    "probability": 0.82,
-                    "time_index": 0,
-                },
-                {
-                    "name": "Second angle",
-                    "lines": [
-                        [[130, 210, 0.5], [160, 130, 0.5]],
-                        [[140, 40, 0.5], [180, 75, 0.5]],
-                    ],
-                    "probability": 0.52,
-                    "time_index": 1,
-                },
-                {
-                    "name": "Third angle",
-                    "lines": [
-                        [[20, 30, 0.5], [20, 100, 0.5]],
-                        [[180, 200, 0.5], [210, 200, 0.5]],
-                    ],
-                    "probability": 0.98,
-                    "time_index": 4,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.ELLIPSE: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some ellipse",
-            "type": "Ellipse",
-            "major_axis": [[-10, 606, 0.5], [39, 559, 0.5]],
-            "minor_axis": [[2, 570, 0.5], [26, 595, 0.5]],
-            "probability": 0.92,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_ELLIPSES: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some ellipse",
-            "type": "Multiple ellipses",
-            "ellipses": [
-                {
-                    "major_axis": [[-44, 535, 0.5], [-112, 494, 0.5]],
-                    "minor_axis": [[-88, 532, 0.5], [-68, 497, 0.5]],
-                    "probability": 0.69,
-                    "time_index": 2,
-                },
-                {
-                    "major_axis": [[-17, 459, 0.5], [-94, 436, 0.5]],
-                    "minor_axis": [[-61, 467, 0.5], [-50, 428, 0.5]],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.THREE_POINT_ANGLE: ComponentInterfaceExampleValue(
-        value={
-            "name": "Some 3-point angle",
-            "type": "Three-point angle",
-            "angle": [[177, 493, 0.5], [22, 489, 0.5], [112, 353, 0.5]],
-            "probability": 0.003,
-            "time_index": 0,
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.MULTIPLE_THREE_POINT_ANGLES: ComponentInterfaceExampleValue(
-        value={
-            "name": "Multiple 3-point angles",
-            "type": "Multiple three-point angles",
-            "angles": [
-                {
-                    "name": "first",
-                    "angle": [
-                        [300, 237, 0.5],
-                        [263, 282, 0.5],
-                        [334, 281, 0.5],
-                    ],
-                    "probability": 0.92,
-                    "time_index": 0,
-                },
-                {
-                    "name": "second",
-                    "angle": [
-                        [413, 237, 0.5],
-                        [35, 160, 0.5],
-                        [367, 293, 0.5],
-                    ],
-                    "probability": 0.69,
-                },
-            ],
-            "version": {"major": 1, "minor": 0},
-        },
-        extra_info='Optional fields: "name", "probability", and "time_index"',
-    ),
-    InterfaceKindChoices.AFFINE_TRANSFORM_REGISTRATION: ComponentInterfaceExampleValue(
-        value={
-            "3d_affine_transform": [
-                [1, 0, 0, 0],
-                [0, 1, 0, 0],
-                [0, 0, 1, 0],
-                [0, 0, 0, 1],
-            ]
-        },
-    ),
-    InterfaceKindChoices.CHOICE: ComponentInterfaceExampleValue(
-        value="Choice 1",
-    ),
-    InterfaceKindChoices.MULTIPLE_CHOICE: ComponentInterfaceExampleValue(
-        value=["Choice 1", "Choice 2"],
-    ),
-}
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.DISTANCE_MEASUREMENT: ComponentInterfaceExampleValue(
+            value={
+                "name": "Distance between areas",
+                "type": "Distance measurement",
+                "start": [59.8, 78.8, 0.5],
+                "end": [69.4, 143.8, 0.5],
+                "probability": 0.92,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_DISTANCE_MEASUREMENTS: ComponentInterfaceExampleValue(
+            value={
+                "name": "Distances between areas",
+                "type": "Multiple distance measurements",
+                "lines": [
+                    {
+                        "name": "Distance 1",
+                        "start": [49.7, 103.3, 0.5],
+                        "end": [55.1, 139.3, 0.5],
+                        "probability": 0.92,
+                        "time_index": 0,
+                    },
+                    {
+                        "name": "Distance 2",
+                        "start": [49.7, 103.3, 0.5],
+                        "end": [55.1, 139.3, 0.5],
+                        "probability": 0.92,
+                        "time_index": 1,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.POINT: ComponentInterfaceExampleValue(
+            value={
+                "name": "Point of interest",
+                "type": "Point",
+                "point": [152.1, 111.0, 0.5],
+                "probability": 0.92,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_POINTS: ComponentInterfaceExampleValue(
+            value={
+                "name": "Points of interest",
+                "type": "Multiple points",
+                "points": [
+                    {
+                        "name": "Point 1",
+                        "point": [96.0, 79.8, 0.5],
+                        "probability": 0.92,
+                        "time_index": 0,
+                    },
+                    {
+                        "name": "Point 2",
+                        "point": [130.1, 115.5, 0.5],
+                        "probability": 0.92,
+                        "time_index": 3,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.POLYGON: ComponentInterfaceExampleValue(
+            value={
+                "name": "Area of interest",
+                "type": "Polygon",
+                "seed_point": [76.4, 124.0, 0.5],
+                "path_points": [
+                    [76.41, 124.01, 0.5],
+                    [76.41, 124.05, 0.5],
+                    [76.42, 124.08, 0.5],
+                ],
+                "sub_type": "brush",
+                "groups": [],
+                "probability": 0.92,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_POLYGONS: ComponentInterfaceExampleValue(
+            value={
+                "name": "Areas of interest",
+                "type": "Multiple polygons",
+                "polygons": [
+                    {
+                        "name": "Area 1",
+                        "seed_point": [55.82, 90.46, 0.5],
+                        "path_points": [
+                            [55.82, 90.46, 0.5],
+                            [55.93, 90.88, 0.5],
+                            [56.24, 91.19, 0.5],
+                            [56.66, 91.30, 0.5],
+                        ],
+                        "sub_type": "brush",
+                        "groups": ["manual"],
+                        "probability": 0.67,
+                    },
+                    {
+                        "name": "Area 2",
+                        "seed_point": [90.22, 96.06, 0.5],
+                        "path_points": [
+                            [90.22, 96.06, 0.5],
+                            [90.33, 96.48, 0.5],
+                            [90.64, 96.79, 0.5],
+                        ],
+                        "sub_type": "brush",
+                        "groups": [],
+                        "probability": 0.92,
+                        "time_index": 0,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.LINE: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some annotation",
+                "type": "Line",
+                "seed_points": [[1, 2, 3], [1, 2, 3]],
+                "path_point_lists": [
+                    [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
+                    [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
+                ],
+                "probability": 0.92,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_LINES: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some annotations",
+                "type": "Multiple lines",
+                "lines": [
+                    {
+                        "name": "Annotation 1",
+                        "seed_points": [[1, 2, 3], [1, 2, 3]],
+                        "path_point_lists": [
+                            [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
+                            [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
+                        ],
+                        "probability": 0.78,
+                    },
+                    {
+                        "name": "Annotation 2",
+                        "seed_points": [[1, 2, 3], [1, 2, 3]],
+                        "path_point_lists": [
+                            [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
+                            [[5, 6, 7], [8, 9, 10], [1, 0, 10], [2, 4, 2]],
+                        ],
+                        "probability": 0.92,
+                        "time_index": 0,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.ANGLE: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some angle",
+                "type": "Angle",
+                "lines": [
+                    [[180, 10, 0.5], [190, 10, 0.5]],
+                    [[180, 25, 0.5], [190, 15, 0.5]],
+                ],
+                "probability": 0.92,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_ANGLES: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some angles",
+                "type": "Multiple angles",
+                "angles": [
+                    {
+                        "name": "First angle",
+                        "lines": [
+                            [[110, 135, 0.5], [60, 165, 0.5]],
+                            [[70, 25, 0.5], [85, 65, 0.5]],
+                        ],
+                        "probability": 0.82,
+                        "time_index": 0,
+                    },
+                    {
+                        "name": "Second angle",
+                        "lines": [
+                            [[130, 210, 0.5], [160, 130, 0.5]],
+                            [[140, 40, 0.5], [180, 75, 0.5]],
+                        ],
+                        "probability": 0.52,
+                        "time_index": 1,
+                    },
+                    {
+                        "name": "Third angle",
+                        "lines": [
+                            [[20, 30, 0.5], [20, 100, 0.5]],
+                            [[180, 200, 0.5], [210, 200, 0.5]],
+                        ],
+                        "probability": 0.98,
+                        "time_index": 4,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.ELLIPSE: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some ellipse",
+                "type": "Ellipse",
+                "major_axis": [[-10, 606, 0.5], [39, 559, 0.5]],
+                "minor_axis": [[2, 570, 0.5], [26, 595, 0.5]],
+                "probability": 0.92,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_ELLIPSES: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some ellipse",
+                "type": "Multiple ellipses",
+                "ellipses": [
+                    {
+                        "major_axis": [[-44, 535, 0.5], [-112, 494, 0.5]],
+                        "minor_axis": [[-88, 532, 0.5], [-68, 497, 0.5]],
+                        "probability": 0.69,
+                        "time_index": 2,
+                    },
+                    {
+                        "major_axis": [[-17, 459, 0.5], [-94, 436, 0.5]],
+                        "minor_axis": [[-61, 467, 0.5], [-50, 428, 0.5]],
+                        "probability": 0.92,
+                        "time_index": 0,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.THREE_POINT_ANGLE: ComponentInterfaceExampleValue(
+            value={
+                "name": "Some 3-point angle",
+                "type": "Three-point angle",
+                "angle": [[177, 493, 0.5], [22, 489, 0.5], [112, 353, 0.5]],
+                "probability": 0.003,
+                "time_index": 0,
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.MULTIPLE_THREE_POINT_ANGLES: ComponentInterfaceExampleValue(
+            value={
+                "name": "Multiple 3-point angles",
+                "type": "Multiple three-point angles",
+                "angles": [
+                    {
+                        "name": "first",
+                        "angle": [
+                            [300, 237, 0.5],
+                            [263, 282, 0.5],
+                            [334, 281, 0.5],
+                        ],
+                        "probability": 0.92,
+                        "time_index": 0,
+                    },
+                    {
+                        "name": "second",
+                        "angle": [
+                            [413, 237, 0.5],
+                            [35, 160, 0.5],
+                            [367, 293, 0.5],
+                        ],
+                        "probability": 0.69,
+                    },
+                ],
+                "version": {"major": 1, "minor": 0},
+            },
+            extra_info='Optional fields: "name", "probability", and "time_index"',
+        ),
+        InterfaceKindChoices.AFFINE_TRANSFORM_REGISTRATION: ComponentInterfaceExampleValue(
+            value={
+                "3d_affine_transform": [
+                    [1, 0, 0, 0],
+                    [0, 1, 0, 0],
+                    [0, 0, 1, 0],
+                    [0, 0, 0, 1],
+                ]
+            },
+        ),
+        InterfaceKindChoices.CHOICE: ComponentInterfaceExampleValue(
+            value="Choice 1",
+        ),
+        InterfaceKindChoices.MULTIPLE_CHOICE: ComponentInterfaceExampleValue(
+            value=["Choice 1", "Choice 2"],
+        ),
+    }
+)
 
-INTERFACE_KIND_TO_ALLOWED_FILE_TYPES = {
-    # Can contain:
-    # - file extensions (e.g. '.jpg')
-    # - subtype MIME type (e.g. 'text/plain')
-    # - maintype MIME type (wildcard, e.g. 'text/*')
-    # See: https://uppy.io/docs/uppy/#restrictions.
-    InterfaceKindChoices.CSV: (
-        "application/csv",
-        "application/vnd.ms-excel",
-        "text/csv",
-        "text/plain",
-    ),
-    InterfaceKindChoices.ZIP: (
-        "application/zip",
-        "application/x-zip-compressed",
-    ),
-    InterfaceKindChoices.PDF: ("application/pdf",),
-    InterfaceKindChoices.THUMBNAIL_JPG: ("image/jpeg",),
-    InterfaceKindChoices.THUMBNAIL_PNG: ("image/png",),
-    InterfaceKindChoices.SQREG: (
-        "application/octet-stream",
-        "application/x-sqlite3",
-        "application/vnd.sqlite3",
-    ),
-    InterfaceKindChoices.MP4: ("video/mp4",),
-    InterfaceKindChoices.NEWICK: (
-        # MIME types
-        "text/x-nh",
-        "application/octet-stream",
-        # File extensions
-        ".newick",
-        ".nwk",
-        ".tree",
-    ),
-    InterfaceKindChoices.BIOM: (
-        # MIME type
-        "application/octet-stream",
-        # File extension
-        ".biom",
-    ),
-    InterfaceKindChoices.PARQUET: (
-        # MIME types
-        "application/vnd.apache.parquet",
-        "application/x-parquet",
-        "application/octet-stream",
-        # File extension
-        ".parquet",
-    ),
-    InterfaceKindChoices.OBJ: (
-        "text/plain",
-        "application/octet-stream",
-    ),
-    **{
-        kind: (
+INTERFACE_KIND_TO_ALLOWED_FILE_TYPES = MappingProxyType(
+    {
+        # Can contain:
+        # - file extensions (e.g. '.jpg')
+        # - subtype MIME type (e.g. 'text/plain')
+        # - maintype MIME type (wildcard, e.g. 'text/*')
+        # See: https://uppy.io/docs/uppy/#restrictions.
+        InterfaceKindChoices.CSV: (
+            "application/csv",
+            "application/vnd.ms-excel",
+            "text/csv",
             "text/plain",
-            "application/json",
-        )
-        for kind in InterfaceKinds.json
-    },
-}
+        ),
+        InterfaceKindChoices.ZIP: (
+            "application/zip",
+            "application/x-zip-compressed",
+        ),
+        InterfaceKindChoices.PDF: ("application/pdf",),
+        InterfaceKindChoices.THUMBNAIL_JPG: ("image/jpeg",),
+        InterfaceKindChoices.THUMBNAIL_PNG: ("image/png",),
+        InterfaceKindChoices.SQREG: (
+            "application/octet-stream",
+            "application/x-sqlite3",
+            "application/vnd.sqlite3",
+        ),
+        InterfaceKindChoices.MP4: ("video/mp4",),
+        InterfaceKindChoices.NEWICK: (
+            # MIME types
+            "text/x-nh",
+            "application/octet-stream",
+            # File extensions
+            ".newick",
+            ".nwk",
+            ".tree",
+        ),
+        InterfaceKindChoices.BIOM: (
+            # MIME type
+            "application/octet-stream",
+            # File extension
+            ".biom",
+        ),
+        InterfaceKindChoices.PARQUET: (
+            # MIME types
+            "application/vnd.apache.parquet",
+            "application/x-parquet",
+            "application/octet-stream",
+            # File extension
+            ".parquet",
+        ),
+        InterfaceKindChoices.OBJ: (
+            "text/plain",
+            "application/octet-stream",
+        ),
+        **{
+            kind: (
+                "text/plain",
+                "application/json",
+            )
+            for kind in InterfaceKinds.json
+        },
+    }
+)
 
 
-INTERFACE_KIND_TO_FILE_EXTENSION = {
-    InterfaceKindChoices.CSV: ".csv",
-    InterfaceKindChoices.ZIP: ".zip",
-    InterfaceKindChoices.PDF: ".pdf",
-    InterfaceKindChoices.SQREG: ".sqreg",
-    InterfaceKindChoices.THUMBNAIL_JPG: ".jpeg",
-    InterfaceKindChoices.THUMBNAIL_PNG: ".png",
-    InterfaceKindChoices.OBJ: ".obj",
-    InterfaceKindChoices.MP4: ".mp4",
-    InterfaceKindChoices.NEWICK: ".newick",
-    InterfaceKindChoices.BIOM: ".biom",
-    InterfaceKindChoices.PARQUET: ".parquet",
-    **{kind: ".json" for kind in InterfaceKinds.json},
-}
+INTERFACE_KIND_TO_FILE_EXTENSION = MappingProxyType(
+    {
+        InterfaceKindChoices.CSV: ".csv",
+        InterfaceKindChoices.ZIP: ".zip",
+        InterfaceKindChoices.PDF: ".pdf",
+        InterfaceKindChoices.SQREG: ".sqreg",
+        InterfaceKindChoices.THUMBNAIL_JPG: ".jpeg",
+        InterfaceKindChoices.THUMBNAIL_PNG: ".png",
+        InterfaceKindChoices.OBJ: ".obj",
+        InterfaceKindChoices.MP4: ".mp4",
+        InterfaceKindChoices.NEWICK: ".newick",
+        InterfaceKindChoices.BIOM: ".biom",
+        InterfaceKindChoices.PARQUET: ".parquet",
+        **{kind: ".json" for kind in InterfaceKinds.json},
+    }
+)
 
 
 def component_interface_value_path(instance, filename):

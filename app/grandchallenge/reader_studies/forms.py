@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import logging
+from types import MappingProxyType
 
 from crispy_forms.bootstrap import FormActions
 from crispy_forms.helper import FormHelper
@@ -83,41 +84,43 @@ from grandchallenge.workstation_configs.models import OVERLAY_SEGMENTS_SCHEMA
 
 logger = logging.getLogger(__name__)
 
-READER_STUDY_HELP_TEXTS = {
-    "title": "The title of this reader study.",
-    "logo": "The logo for this reader study.",
-    "social_image": "An image for this reader study which is displayed when posting the reader study link on social media. Should have a resolution of 640x320 px (1280x640 px for best display).",
-    "description": "Describe what this reader study is for.",
-    "workstation": (
-        "Which viewer should be used for this reader study? "
-        "Note that in order to add a viewer you must be a member "
-        "of that viewers users group. "
-        "If you do not see the viewer that you want to use, "
-        "please contact the admin for that viewer."
-    ),
-    "workstation_config": format_lazy(
-        (
-            "The viewer configuration to use for this reader study. "
-            "If a suitable configuration does not exist you can "
-            '<a href="{}">create a new one</a>. For a list of existing '
-            'configurations, go <a href="{}">here</a>.'
+READER_STUDY_HELP_TEXTS = MappingProxyType(
+    {
+        "title": "The title of this reader study.",
+        "logo": "The logo for this reader study.",
+        "social_image": "An image for this reader study which is displayed when posting the reader study link on social media. Should have a resolution of 640x320 px (1280x640 px for best display).",
+        "description": "Describe what this reader study is for.",
+        "workstation": (
+            "Which viewer should be used for this reader study? "
+            "Note that in order to add a viewer you must be a member "
+            "of that viewers users group. "
+            "If you do not see the viewer that you want to use, "
+            "please contact the admin for that viewer."
         ),
-        reverse_lazy("workstation-configs:create"),
-        reverse_lazy("workstation-configs:list"),
-    ),
-    "help_text_markdown": (
-        "Extra information that will be presented to the reader in the help "
-        "text modal and on the reader study detail page."
-    ),
-    "publications": format_lazy(
-        (
-            "The publications associated with this reader study. "
-            'If your publication is missing click <a href="{}">here</a> to add it '
-            "and then refresh this page."
+        "workstation_config": format_lazy(
+            (
+                "The viewer configuration to use for this reader study. "
+                "If a suitable configuration does not exist you can "
+                '<a href="{}">create a new one</a>. For a list of existing '
+                'configurations, go <a href="{}">here</a>.'
+            ),
+            reverse_lazy("workstation-configs:create"),
+            reverse_lazy("workstation-configs:list"),
         ),
-        reverse_lazy("publications:create"),
-    ),
-}
+        "help_text_markdown": (
+            "Extra information that will be presented to the reader in the help "
+            "text modal and on the reader study detail page."
+        ),
+        "publications": format_lazy(
+            (
+                "The publications associated with this reader study. "
+                'If your publication is missing click <a href="{}">here</a> to add it '
+                "and then refresh this page."
+            ),
+            reverse_lazy("publications:create"),
+        ),
+    }
+)
 
 
 class ReaderStudyCreateForm(
