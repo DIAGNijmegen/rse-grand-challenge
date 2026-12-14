@@ -56,7 +56,7 @@ from grandchallenge.uploads.models import UserUpload
 logger = logging.getLogger(__name__)
 
 
-SEGMENTS_SCHEMA = {
+SEGMENTS_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema",
     "type": "array",
     "title": "The Segments Schema",
@@ -68,7 +68,7 @@ SEGMENTS_SCHEMA = {
     "uniqueItems": True,
 }
 
-IMPORT_JOB_FAILURE_NDJSON_SCHEMA = {
+IMPORT_JOB_FAILURE_NDJSON_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-07/schema",
     "type": "array",
     "items": {

@@ -149,7 +149,11 @@
                     <a class="btn btn-primary" hx-get="{% url 'challenges:requests-budget-update' pk=object.pk %}" hx-swap="innerHTML" hx-target="#budget"><i class="fa fa-edit me-1"></i>Edit Budget Estimate</a>
                 </div>
             </div>
-        {% include "challenges/partials/budget_table.html" with object=object %}
+            <p>
+                Based on the following information:
+            </p>
+            <pre><code>{{ object.budget_data_json }}</code></pre>
+            {% include "challenges/partials/budget_table.html" with object=object %}
         </div>
     </div>
     {% endif %}

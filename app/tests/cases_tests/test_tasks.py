@@ -49,7 +49,7 @@ from tests.components_tests.factories import ComponentInterfaceFactory
 from tests.factories import ImageFactory
 from tests.utils import create_raw_upload_image_session
 
-LOCAL_LINKED_TASK_CALLED = {}
+LOCAL_LINKED_TASK_CALLED = {}  # noqa: B916
 
 
 @lambda_task

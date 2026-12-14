@@ -310,7 +310,7 @@ class WorkstationImageGroupObjectPermission(GroupObjectPermissionBase):
     )
 
 
-ENV_VARS_SCHEMA = {
+ENV_VARS_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-06/schema",
     "type": "array",
     "title": "The Environment Variables Schema",

@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from types import MappingProxyType
 
 import pytest
 from guardian.shortcuts import assign_perm
@@ -30,232 +31,244 @@ from tests.components_tests.factories import (
 from tests.factories import ImageFactory, UploadSessionFactory, UserFactory
 from tests.uploads_tests.factories import UserUploadFactory
 
-TEST_DATA = {
-    "STR": "test",
-    "INT": 12345,
-    "BOOL": True,
-    "FLT": 1.2,
-    "2DBB": {
-        "version": {"major": 1, "minor": 0},
-        "type": "2D bounding box",
-        "name": "test_name",
-        "corners": [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]],
-        "probability": 0.2,
-    },
-    "M2DB": {
-        "type": "Multiple 2D bounding boxes",
-        "boxes": [
-            {
-                "name": "foo",
-                "corners": [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]],
-            },
-            {
-                "corners": [[0, 0, 0], [10, 0, 0], [10, 20, 0], [0, 20, 0]],
-                "probability": 0.2,
-            },
-        ],
-        "version": {"major": 1, "minor": 0},
-    },
-    "DIST": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Distance measurement",
-        "name": "test_name",
-        "start": [0, 0, 0],
-        "end": [10, 0, 0],
-        "probability": 1.0,
-    },
-    "MDIS": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Multiple distance measurements",
-        "name": "test_name",
-        "lines": [
-            {"name": "segment1", "start": [0, 0, 0], "end": [10, 0, 0]},
-            {"start": [0, 0, 0], "end": [10, 0, 0], "probability": 0.5},
-        ],
-    },
-    "POIN": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Point",
-        "name": "test_name",
-        "point": [0, 0, 0],
-        "probability": 0.41,
-    },
-    "MPOI": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Multiple points",
-        "name": "test_name",
-        "points": [
-            {"point": [0, 0, 0]},
-            {"point": [0, 0, 0], "probability": 0.2},
-        ],
-    },
-    "POLY": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Polygon",
-        "name": "test_name",
-        "seed_point": [0, 0, 0],
-        "path_points": [[0, 0, 0], [0, 0, 0]],
-        "sub_type": "poly",
-        "groups": ["a", "b"],
-        "probability": 0.3,
-    },
-    "MPOL": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Multiple polygons",
-        "name": "test_name",
-        "polygons": [
-            {
-                "name": "test_name",
-                "seed_point": [0, 0, 0],
-                "path_points": [[0, 0, 0], [0, 0, 0]],
-                "sub_type": "poly",
-                "groups": ["a", "b"],
-            },
-            {
-                "name": "test_name",
-                "seed_point": [0, 0, 0],
-                "path_points": [[0, 0, 0], [0, 0, 0]],
-                "sub_type": "poly",
-                "groups": ["a", "b"],
-                "probability": 0.54,
-            },
-        ],
-    },
-    "LINE": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Line",
-        "name": "test_name",
-        "seed_points": [[0, 0, 0], [0, 0, 0]],
-        "path_point_lists": [
-            [[0, 0, 0], [0, 0, 0]],
-            [[1, 1, 1], [1, 1, 1]],
-        ],
-        "probability": 0.3,
-    },
-    "MLIN": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Multiple lines",
-        "name": "test_name",
-        "lines": [
-            {
-                "name": "test_name",
-                "seed_points": [[0, 0, 0], [0, 0, 0]],
-                "path_point_lists": [
-                    [[0, 0, 0], [0, 0, 0]],
-                    [[1, 1, 1], [1, 1, 1]],
-                ],
-                "probability": 0.54,
-            },
-            {
-                "name": "test_name",
-                "seed_points": [[0, 0, 0], [0, 0, 0]],
-                "path_point_lists": [
-                    [[0, 0, 0], [0, 0, 0]],
-                    [[1, 1, 1], [1, 1, 1]],
-                ],
-                "probability": 0.54,
-            },
-        ],
-    },
-    "ANGL": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Angle",
-        "name": "test_name",
-        "lines": [
-            [[0, 0, 0], [0, 0, 0]],
-            [[1, 1, 1], [1, 1, 1]],
-        ],
-        "probability": 0.3,
-    },
-    "MANG": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Multiple angles",
-        "name": "test_name",
-        "angles": [
-            {
-                "name": "test_name",
-                "lines": [
-                    [[0, 0, 0], [0, 0, 0]],
-                    [[1, 1, 1], [1, 1, 1]],
-                ],
-                "probability": 0.54,
-            },
-            {
-                "name": "test_name",
-                "lines": [
-                    [[0, 0, 0], [0, 0, 0]],
-                    [[1, 1, 1], [1, 1, 1]],
-                ],
-                "probability": 0.54,
-            },
-        ],
-    },
-    "ELLI": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Ellipse",
-        "name": "test_name",
-        "major_axis": [[0, 0, 0], [0, 0, 0]],
-        "minor_axis": [[1, 1, 1], [1, 1, 1]],
-        "probability": 0.3,
-    },
-    "MELL": {
-        "version": {"major": 1, "minor": 0},
-        "type": "Multiple ellipses",
-        "name": "test_name",
-        "ellipses": [
-            {
-                "name": "test_name",
-                "major_axis": [[0, 0, 0], [0, 0, 0]],
-                "minor_axis": [[1, 1, 1], [1, 1, 1]],
-                "probability": 0.54,
-            },
-            {
-                "name": "test_name",
-                "major_axis": [[0, 0, 0], [0, 0, 0]],
-                "minor_axis": [[1, 1, 1], [1, 1, 1]],
-                "probability": 0.54,
-            },
-        ],
-    },
-    "3ANG": {
-        "version": {"major": 1, "minor": 0},
-        "name": "Some annotation",
-        "type": "Three-point angle",
-        "angle": [
-            [78.29, -17.14, 76.82],
-            [76.801, -57.62, 84.43],
-            [77.10, -18.97, 115.48],
-        ],
-        "probability": 0.92,
-    },
-    "M3AN": {
-        "version": {"major": 1, "minor": 0},
-        "name": "Some annotations",
-        "type": "Multiple three-point angles",
-        "angles": [
-            {
-                "name": "Annotation 1",
-                "type": "Three-point angle",
-                "angle": [
-                    [78.29, -17.14, 76.82],
-                    [76.801, -57.62, 84.43],
-                    [77.10, -18.97, 115.48],
-                ],
-                "probability": 0.92,
-            },
-            {
-                "name": "Annotation 2",
-                "type": "Three-point angle",
-                "angle": [
-                    [78.29, -17.14, 76.82],
-                    [76.801, -57.62, 84.43],
-                    [77.10, -18.97, 115.48],
-                ],
-                "probability": 0.92,
-            },
-        ],
-    },
-}
+TEST_DATA = MappingProxyType(
+    {
+        "STR": "test",
+        "INT": 12345,
+        "BOOL": True,
+        "FLT": 1.2,
+        "2DBB": {
+            "version": {"major": 1, "minor": 0},
+            "type": "2D bounding box",
+            "name": "test_name",
+            "corners": [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]],
+            "probability": 0.2,
+        },
+        "M2DB": {
+            "type": "Multiple 2D bounding boxes",
+            "boxes": [
+                {
+                    "name": "foo",
+                    "corners": [
+                        [0, 0, 0],
+                        [10, 0, 0],
+                        [10, 10, 0],
+                        [0, 10, 0],
+                    ],
+                },
+                {
+                    "corners": [
+                        [0, 0, 0],
+                        [10, 0, 0],
+                        [10, 20, 0],
+                        [0, 20, 0],
+                    ],
+                    "probability": 0.2,
+                },
+            ],
+            "version": {"major": 1, "minor": 0},
+        },
+        "DIST": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Distance measurement",
+            "name": "test_name",
+            "start": [0, 0, 0],
+            "end": [10, 0, 0],
+            "probability": 1.0,
+        },
+        "MDIS": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Multiple distance measurements",
+            "name": "test_name",
+            "lines": [
+                {"name": "segment1", "start": [0, 0, 0], "end": [10, 0, 0]},
+                {"start": [0, 0, 0], "end": [10, 0, 0], "probability": 0.5},
+            ],
+        },
+        "POIN": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Point",
+            "name": "test_name",
+            "point": [0, 0, 0],
+            "probability": 0.41,
+        },
+        "MPOI": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Multiple points",
+            "name": "test_name",
+            "points": [
+                {"point": [0, 0, 0]},
+                {"point": [0, 0, 0], "probability": 0.2},
+            ],
+        },
+        "POLY": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Polygon",
+            "name": "test_name",
+            "seed_point": [0, 0, 0],
+            "path_points": [[0, 0, 0], [0, 0, 0]],
+            "sub_type": "poly",
+            "groups": ["a", "b"],
+            "probability": 0.3,
+        },
+        "MPOL": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Multiple polygons",
+            "name": "test_name",
+            "polygons": [
+                {
+                    "name": "test_name",
+                    "seed_point": [0, 0, 0],
+                    "path_points": [[0, 0, 0], [0, 0, 0]],
+                    "sub_type": "poly",
+                    "groups": ["a", "b"],
+                },
+                {
+                    "name": "test_name",
+                    "seed_point": [0, 0, 0],
+                    "path_points": [[0, 0, 0], [0, 0, 0]],
+                    "sub_type": "poly",
+                    "groups": ["a", "b"],
+                    "probability": 0.54,
+                },
+            ],
+        },
+        "LINE": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Line",
+            "name": "test_name",
+            "seed_points": [[0, 0, 0], [0, 0, 0]],
+            "path_point_lists": [
+                [[0, 0, 0], [0, 0, 0]],
+                [[1, 1, 1], [1, 1, 1]],
+            ],
+            "probability": 0.3,
+        },
+        "MLIN": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Multiple lines",
+            "name": "test_name",
+            "lines": [
+                {
+                    "name": "test_name",
+                    "seed_points": [[0, 0, 0], [0, 0, 0]],
+                    "path_point_lists": [
+                        [[0, 0, 0], [0, 0, 0]],
+                        [[1, 1, 1], [1, 1, 1]],
+                    ],
+                    "probability": 0.54,
+                },
+                {
+                    "name": "test_name",
+                    "seed_points": [[0, 0, 0], [0, 0, 0]],
+                    "path_point_lists": [
+                        [[0, 0, 0], [0, 0, 0]],
+                        [[1, 1, 1], [1, 1, 1]],
+                    ],
+                    "probability": 0.54,
+                },
+            ],
+        },
+        "ANGL": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Angle",
+            "name": "test_name",
+            "lines": [
+                [[0, 0, 0], [0, 0, 0]],
+                [[1, 1, 1], [1, 1, 1]],
+            ],
+            "probability": 0.3,
+        },
+        "MANG": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Multiple angles",
+            "name": "test_name",
+            "angles": [
+                {
+                    "name": "test_name",
+                    "lines": [
+                        [[0, 0, 0], [0, 0, 0]],
+                        [[1, 1, 1], [1, 1, 1]],
+                    ],
+                    "probability": 0.54,
+                },
+                {
+                    "name": "test_name",
+                    "lines": [
+                        [[0, 0, 0], [0, 0, 0]],
+                        [[1, 1, 1], [1, 1, 1]],
+                    ],
+                    "probability": 0.54,
+                },
+            ],
+        },
+        "ELLI": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Ellipse",
+            "name": "test_name",
+            "major_axis": [[0, 0, 0], [0, 0, 0]],
+            "minor_axis": [[1, 1, 1], [1, 1, 1]],
+            "probability": 0.3,
+        },
+        "MELL": {
+            "version": {"major": 1, "minor": 0},
+            "type": "Multiple ellipses",
+            "name": "test_name",
+            "ellipses": [
+                {
+                    "name": "test_name",
+                    "major_axis": [[0, 0, 0], [0, 0, 0]],
+                    "minor_axis": [[1, 1, 1], [1, 1, 1]],
+                    "probability": 0.54,
+                },
+                {
+                    "name": "test_name",
+                    "major_axis": [[0, 0, 0], [0, 0, 0]],
+                    "minor_axis": [[1, 1, 1], [1, 1, 1]],
+                    "probability": 0.54,
+                },
+            ],
+        },
+        "3ANG": {
+            "version": {"major": 1, "minor": 0},
+            "name": "Some annotation",
+            "type": "Three-point angle",
+            "angle": [
+                [78.29, -17.14, 76.82],
+                [76.801, -57.62, 84.43],
+                [77.10, -18.97, 115.48],
+            ],
+            "probability": 0.92,
+        },
+        "M3AN": {
+            "version": {"major": 1, "minor": 0},
+            "name": "Some annotations",
+            "type": "Multiple three-point angles",
+            "angles": [
+                {
+                    "name": "Annotation 1",
+                    "type": "Three-point angle",
+                    "angle": [
+                        [78.29, -17.14, 76.82],
+                        [76.801, -57.62, 84.43],
+                        [77.10, -18.97, 115.48],
+                    ],
+                    "probability": 0.92,
+                },
+                {
+                    "name": "Annotation 2",
+                    "type": "Three-point angle",
+                    "angle": [
+                        [78.29, -17.14, 76.82],
+                        [76.801, -57.62, 84.43],
+                        [77.10, -18.97, 115.48],
+                    ],
+                    "probability": 0.92,
+                },
+            ],
+        },
+    }
+)
 
 
 def test_civ_post_validate_provided_fields():
