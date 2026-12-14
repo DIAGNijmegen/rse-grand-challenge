@@ -45,7 +45,7 @@ def parquet_path(tmp_path: Path) -> Path:
     )
 
 
-VALID_PARQUET_SCHEMA = {
+VALID_PARQUET_SCHEMA = {  # noqa: B916
     "columns": [
         {"name": "id", "type": "int64"},
         {"name": "label", "type": "string"},

@@ -47,7 +47,7 @@ class Orientation(models.TextChoices):
     sagittal = "sagittal"
 
 
-HANGING_PROTOCOL_SCHEMA = {
+HANGING_PROTOCOL_SCHEMA = {  # noqa: B916
     "definitions": {},
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "The Hanging Protocol Schema",
@@ -207,7 +207,7 @@ HANGING_PROTOCOL_SCHEMA = {
 }
 
 
-VIEW_CONTENT_SCHEMA = {
+VIEW_CONTENT_SCHEMA = {  # noqa: B916
     "definitions": {},
     "$schema": "http://json-schema.org/draft-06/schema#",
     "title": "The Display Port Mapping Schema",

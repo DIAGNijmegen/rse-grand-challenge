@@ -51,7 +51,7 @@ CLEAN_ALLOWED_TAGS = frozenset(
         "video",
     }
 )
-CLEAN_ALLOWED_ATTRIBUTES = {
+CLEAN_ALLOWED_ATTRIBUTES = {  # noqa: B916
     "*": ["class", "data-bs-toggle", "id", "style", "role"],
     "a": ["href", "title", "target", "rel", "data-bs-target"],
     "abbr": ["title"],
@@ -63,7 +63,7 @@ CLEAN_ALLOWED_ATTRIBUTES = {
     "video": ["src", "loop", "controls", "poster"],
 }
 CLEAN_ALLOWED_CSS_PROPERTIES = frozenset({"height", "width"})
-CLEAN_ALLOW_RULES = {
+CLEAN_ALLOW_RULES = {  # noqa: B916
     key: UrlRule(allowed_schemes=frozenset({"http", "https", "mailto"}))
     for key in {
         ("a", "href"),

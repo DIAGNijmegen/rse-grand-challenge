@@ -66,7 +66,7 @@ from grandchallenge.workstations.models import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_USERS = [
+DEFAULT_USERS = (
     "demo",
     "demop",
     "user",
@@ -76,7 +76,7 @@ DEFAULT_USERS = [
     "algorithm",
     "algorithmuser",
     "archive",
-]
+)
 
 
 @transaction.atomic

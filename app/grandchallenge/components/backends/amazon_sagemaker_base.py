@@ -22,7 +22,7 @@ class InstanceType(NamedTuple):
     nvme_volume_size: int | None = None
 
 
-INSTANCE_OPTIONS = [
+INSTANCE_OPTIONS = (
     # Instance types and pricing from eu-west-1, retrieved 17-JAN-2024
     # https://aws.amazon.com/sagemaker/pricing/
     InstanceType(
@@ -286,7 +286,7 @@ INSTANCE_OPTIONS = [
         gpu_type=GPUTypeChoices.T4,
         nvme_volume_size=900,
     ),
-]
+)
 
 
 class AmazonSageMakerBaseExecutor(Executor, ABC):

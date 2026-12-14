@@ -1,3 +1,5 @@
+from types import MappingProxyType
+
 import pytest
 
 from grandchallenge.profiles.models import (
@@ -39,21 +41,23 @@ def test_password_can_be_reset_with_banned_domain(client, settings):
     )
 
 
-SIGNUP_DATA = {
-    "first_name": "test",
-    "last_name": "test",
-    "username": "test321455",
-    "email": "test@example.org",
-    "email2": "test@example.org",
-    "password1": "testpassword",
-    "password2": "testpassword",
-    "institution": "test",
-    "department": "test",
-    "country": "NL",
-    "website": "https://www.example.com",
-    "only_account": True,
-    "notification_email_choice": NotificationEmailOptions.DAILY_SUMMARY,
-}
+SIGNUP_DATA = MappingProxyType(
+    {
+        "first_name": "test",
+        "last_name": "test",
+        "username": "test321455",
+        "email": "test@example.org",
+        "email2": "test@example.org",
+        "password1": "testpassword",
+        "password2": "testpassword",
+        "institution": "test",
+        "department": "test",
+        "country": "NL",
+        "website": "https://www.example.com",
+        "only_account": True,
+        "notification_email_choice": NotificationEmailOptions.DAILY_SUMMARY,
+    }
+)
 
 
 @pytest.mark.django_db

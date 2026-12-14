@@ -15,6 +15,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import MappingProxyType
 
 DOCKERFILE = Path(__file__).resolve().parents[2] / "Dockerfile"
 MIN_RELEASE_AGE_DAYS = 7
@@ -41,54 +42,56 @@ class Tool:
     assets: callable
 
 
-TOOLS = {
-    "dart-sass": Tool(
-        repo="sass/dart-sass",
-        version_pattern=r"(?m)^ARG DART_SASS_VERSION=(\S+)$",
-        version_from_tag=lambda tag: tag,
-        assets=lambda v: [
-            Asset(
-                name=f"dart-sass-{v}-linux-x64.tar.gz",
-                sha_pattern=r"amd64\) SASS_ARCH=x64; SASS_SHA256=([0-9a-f]{64})",
-            ),
-            Asset(
-                name=f"dart-sass-{v}-linux-arm64.tar.gz",
-                sha_pattern=r"arm64\) SASS_ARCH=arm64; SASS_SHA256=([0-9a-f]{64})",
-            ),
-        ],
-    ),
-    "crane": Tool(
-        repo="google/go-containerregistry",
-        version_pattern=r"(?m)^ARG CRANE_VERSION=(\S+)$",
-        version_from_tag=lambda tag: tag,
-        assets=lambda v: [
-            Asset(
-                name="go-containerregistry_Linux_x86_64.tar.gz",
-                sha_pattern=r"amd64\) CRANE_ARCH=x86_64; CRANE_SHA256=([0-9a-f]{64})",
-            ),
-            Asset(
-                name="go-containerregistry_Linux_arm64.tar.gz",
-                sha_pattern=r"arm64\) CRANE_ARCH=arm64; CRANE_SHA256=([0-9a-f]{64})",
-            ),
-        ],
-    ),
-    "sagemaker-shim": Tool(
-        repo="DIAGNijmegen/rse-sagemaker-shim",
-        version_pattern=r"(?m)^ARG COMPONENTS_SAGEMAKER_SHIM_VERSION=(\S+)$",
-        # Tags are prefixed with a "v", the Dockerfile version is not
-        version_from_tag=lambda tag: tag.removeprefix("v"),
-        assets=lambda v: [
-            Asset(
-                name=f"sagemaker-shim-{v}-Linux-x86_64.tar.gz",
-                sha_pattern=(
-                    r'echo "([0-9a-f]{64})  /opt/sagemaker-shim/'
-                    r"sagemaker-shim-\$\{COMPONENTS_SAGEMAKER_SHIM_VERSION\}"
-                    r"-Linux-x86_64\.tar\.gz"
+TOOLS = MappingProxyType(
+    {
+        "dart-sass": Tool(
+            repo="sass/dart-sass",
+            version_pattern=r"(?m)^ARG DART_SASS_VERSION=(\S+)$",
+            version_from_tag=lambda tag: tag,
+            assets=lambda v: [
+                Asset(
+                    name=f"dart-sass-{v}-linux-x64.tar.gz",
+                    sha_pattern=r"amd64\) SASS_ARCH=x64; SASS_SHA256=([0-9a-f]{64})",
                 ),
-            ),
-        ],
-    ),
-}
+                Asset(
+                    name=f"dart-sass-{v}-linux-arm64.tar.gz",
+                    sha_pattern=r"arm64\) SASS_ARCH=arm64; SASS_SHA256=([0-9a-f]{64})",
+                ),
+            ],
+        ),
+        "crane": Tool(
+            repo="google/go-containerregistry",
+            version_pattern=r"(?m)^ARG CRANE_VERSION=(\S+)$",
+            version_from_tag=lambda tag: tag,
+            assets=lambda v: [
+                Asset(
+                    name="go-containerregistry_Linux_x86_64.tar.gz",
+                    sha_pattern=r"amd64\) CRANE_ARCH=x86_64; CRANE_SHA256=([0-9a-f]{64})",
+                ),
+                Asset(
+                    name="go-containerregistry_Linux_arm64.tar.gz",
+                    sha_pattern=r"arm64\) CRANE_ARCH=arm64; CRANE_SHA256=([0-9a-f]{64})",
+                ),
+            ],
+        ),
+        "sagemaker-shim": Tool(
+            repo="DIAGNijmegen/rse-sagemaker-shim",
+            version_pattern=r"(?m)^ARG COMPONENTS_SAGEMAKER_SHIM_VERSION=(\S+)$",
+            # Tags are prefixed with a "v", the Dockerfile version is not
+            version_from_tag=lambda tag: tag.removeprefix("v"),
+            assets=lambda v: [
+                Asset(
+                    name=f"sagemaker-shim-{v}-Linux-x86_64.tar.gz",
+                    sha_pattern=(
+                        r'echo "([0-9a-f]{64})  /opt/sagemaker-shim/'
+                        r"sagemaker-shim-\$\{COMPONENTS_SAGEMAKER_SHIM_VERSION\}"
+                        r"-Linux-x86_64\.tar\.gz"
+                    ),
+                ),
+            ],
+        ),
+    }
+)
 
 
 def get_releases(repo):

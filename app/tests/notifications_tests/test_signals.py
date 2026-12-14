@@ -1,4 +1,5 @@
 from datetime import timedelta
+from types import MappingProxyType
 
 import pytest
 from actstream import registry
@@ -203,25 +204,30 @@ def test_notification_created_for_target_followers_on_action_creation(
     assert notification.user != u
 
 
-MODEL_TO_FACTORY = {
-    AlgorithmPermissionRequest: (AlgorithmPermissionRequestFactory, {}),
-    ReaderStudyPermissionRequest: (ReaderStudyPermissionRequestFactory, {}),
-    ArchivePermissionRequest: (ArchivePermissionRequestFactory, {}),
-    Archive: (ArchiveFactory, {}),
-    Algorithm: (AlgorithmFactory, {}),
-    ReaderStudy: (ReaderStudyFactory, {}),
-    Forum: (ForumFactory, {}),
-    ForumTopic: (ForumTopicFactory, {}),
-    ForumPost: (ForumPostFactory, {}),
-    Challenge: (ChallengeFactory, {}),
-    RegistrationRequest: (RegistrationRequestFactory, {}),
-    Evaluation: (EvaluationFactory, {"time_limit": 10}),
-    Phase: (PhaseFactory, {}),
-    Submission: (SubmissionFactory, {}),
-    RawImageUploadSession: (RawImageUploadSessionFactory, {}),
-    DICOMImageSetUpload: (DICOMImageSetUploadFactory, {}),
-    User: (UserFactory, {}),
-}
+MODEL_TO_FACTORY = MappingProxyType(
+    {
+        AlgorithmPermissionRequest: (AlgorithmPermissionRequestFactory, {}),
+        ReaderStudyPermissionRequest: (
+            ReaderStudyPermissionRequestFactory,
+            {},
+        ),
+        ArchivePermissionRequest: (ArchivePermissionRequestFactory, {}),
+        Archive: (ArchiveFactory, {}),
+        Algorithm: (AlgorithmFactory, {}),
+        ReaderStudy: (ReaderStudyFactory, {}),
+        Forum: (ForumFactory, {}),
+        ForumTopic: (ForumTopicFactory, {}),
+        ForumPost: (ForumPostFactory, {}),
+        Challenge: (ChallengeFactory, {}),
+        RegistrationRequest: (RegistrationRequestFactory, {}),
+        Evaluation: (EvaluationFactory, {"time_limit": 10}),
+        Phase: (PhaseFactory, {}),
+        Submission: (SubmissionFactory, {}),
+        RawImageUploadSession: (RawImageUploadSessionFactory, {}),
+        DICOMImageSetUpload: (DICOMImageSetUploadFactory, {}),
+        User: (UserFactory, {}),
+    }
+)
 
 
 def test_all_registered_models_have_factory_coverage():
@@ -282,7 +288,7 @@ def test_notification_for_new_admin_only():
     assert Notification.objects.get().user != admin
 
 
-MODELS_FOR_NOTIFICATIONS_CLEANUP = [
+MODELS_FOR_NOTIFICATIONS_CLEANUP = (
     (
         AlgorithmPermissionRequest,
         "target",
@@ -455,7 +461,7 @@ MODELS_FOR_NOTIFICATIONS_CLEANUP = [
             "actor": {"factory": UserFactory, "kwargs": {}},
         },
     ),
-]
+)
 
 
 def test_all_registered_models_have_coverage_for_notifications_cleanup():
