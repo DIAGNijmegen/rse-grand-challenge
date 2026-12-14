@@ -1,3 +1,5 @@
+from types import MappingProxyType
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -190,7 +192,7 @@ as for each case are displayed in the ``statistics`` view.
 """
 
 
-CASE_TEXT_SCHEMA = {
+CASE_TEXT_SCHEMA = {  # noqa: B916
     "type": "object",
     "properties": {},
     "additionalProperties": {"type": "string"},
@@ -1259,44 +1261,46 @@ class AnswerType(models.TextChoices):
         return [AnswerType.HEADING]
 
 
-ANSWER_TYPE_TO_INTERFACE_KIND_MAP = {
-    AnswerType.TEXT: [InterfaceKindChoices.STRING],
-    AnswerType.BOOL: [InterfaceKindChoices.BOOL],
-    AnswerType.NUMBER: [
-        InterfaceKindChoices.FLOAT,
-        InterfaceKindChoices.INTEGER,
-    ],
-    AnswerType.HEADING: [],
-    AnswerType.BOUNDING_BOX_2D: [InterfaceKindChoices.TWO_D_BOUNDING_BOX],
-    AnswerType.MULTIPLE_2D_BOUNDING_BOXES: [
-        InterfaceKindChoices.MULTIPLE_TWO_D_BOUNDING_BOXES
-    ],
-    AnswerType.DISTANCE_MEASUREMENT: [
-        InterfaceKindChoices.DISTANCE_MEASUREMENT
-    ],
-    AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: [
-        InterfaceKindChoices.MULTIPLE_DISTANCE_MEASUREMENTS
-    ],
-    AnswerType.POINT: [InterfaceKindChoices.POINT],
-    AnswerType.MULTIPLE_POINTS: [InterfaceKindChoices.MULTIPLE_POINTS],
-    AnswerType.POLYGON: [InterfaceKindChoices.POLYGON],
-    AnswerType.MULTIPLE_POLYGONS: [InterfaceKindChoices.MULTIPLE_POLYGONS],
-    AnswerType.LINE: [InterfaceKindChoices.LINE],
-    AnswerType.MULTIPLE_LINES: [InterfaceKindChoices.MULTIPLE_LINES],
-    AnswerType.CHOICE: [InterfaceKindChoices.CHOICE],
-    AnswerType.MULTIPLE_CHOICE: [InterfaceKindChoices.MULTIPLE_CHOICE],
-    AnswerType.MASK: [
-        InterfaceKindChoices.PANIMG_SEGMENTATION,
-    ],
-    AnswerType.ANGLE: [InterfaceKindChoices.ANGLE],
-    AnswerType.MULTIPLE_ANGLES: [InterfaceKindChoices.MULTIPLE_ANGLES],
-    AnswerType.ELLIPSE: [InterfaceKindChoices.ELLIPSE],
-    AnswerType.MULTIPLE_ELLIPSES: [InterfaceKindChoices.MULTIPLE_ELLIPSES],
-    AnswerType.THREE_POINT_ANGLE: [InterfaceKindChoices.THREE_POINT_ANGLE],
-    AnswerType.MULTIPLE_THREE_POINT_ANGLES: [
-        InterfaceKindChoices.MULTIPLE_THREE_POINT_ANGLES
-    ],
-}
+ANSWER_TYPE_TO_INTERFACE_KIND_MAP = MappingProxyType(
+    {
+        AnswerType.TEXT: [InterfaceKindChoices.STRING],
+        AnswerType.BOOL: [InterfaceKindChoices.BOOL],
+        AnswerType.NUMBER: [
+            InterfaceKindChoices.FLOAT,
+            InterfaceKindChoices.INTEGER,
+        ],
+        AnswerType.HEADING: [],
+        AnswerType.BOUNDING_BOX_2D: [InterfaceKindChoices.TWO_D_BOUNDING_BOX],
+        AnswerType.MULTIPLE_2D_BOUNDING_BOXES: [
+            InterfaceKindChoices.MULTIPLE_TWO_D_BOUNDING_BOXES
+        ],
+        AnswerType.DISTANCE_MEASUREMENT: [
+            InterfaceKindChoices.DISTANCE_MEASUREMENT
+        ],
+        AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: [
+            InterfaceKindChoices.MULTIPLE_DISTANCE_MEASUREMENTS
+        ],
+        AnswerType.POINT: [InterfaceKindChoices.POINT],
+        AnswerType.MULTIPLE_POINTS: [InterfaceKindChoices.MULTIPLE_POINTS],
+        AnswerType.POLYGON: [InterfaceKindChoices.POLYGON],
+        AnswerType.MULTIPLE_POLYGONS: [InterfaceKindChoices.MULTIPLE_POLYGONS],
+        AnswerType.LINE: [InterfaceKindChoices.LINE],
+        AnswerType.MULTIPLE_LINES: [InterfaceKindChoices.MULTIPLE_LINES],
+        AnswerType.CHOICE: [InterfaceKindChoices.CHOICE],
+        AnswerType.MULTIPLE_CHOICE: [InterfaceKindChoices.MULTIPLE_CHOICE],
+        AnswerType.MASK: [
+            InterfaceKindChoices.PANIMG_SEGMENTATION,
+        ],
+        AnswerType.ANGLE: [InterfaceKindChoices.ANGLE],
+        AnswerType.MULTIPLE_ANGLES: [InterfaceKindChoices.MULTIPLE_ANGLES],
+        AnswerType.ELLIPSE: [InterfaceKindChoices.ELLIPSE],
+        AnswerType.MULTIPLE_ELLIPSES: [InterfaceKindChoices.MULTIPLE_ELLIPSES],
+        AnswerType.THREE_POINT_ANGLE: [InterfaceKindChoices.THREE_POINT_ANGLE],
+        AnswerType.MULTIPLE_THREE_POINT_ANGLES: [
+            InterfaceKindChoices.MULTIPLE_THREE_POINT_ANGLES
+        ],
+    }
+)
 
 
 class QuestionWidgetKindChoices(models.TextChoices):
@@ -1314,110 +1318,124 @@ class QuestionWidgetKindChoices(models.TextChoices):
     RADIO_SELECT = "RADIO_SELECT", "Radio Select"
 
 
-ANSWER_TYPE_TO_QUESTION_WIDGET = {
-    AnswerType.TEXT: [
-        QuestionWidgetKindChoices.TEXT_INPUT,
-        QuestionWidgetKindChoices.TEXT_AREA,
-    ],
-    AnswerType.BOOL: [],
-    AnswerType.NUMBER: [
-        QuestionWidgetKindChoices.NUMBER_INPUT,
-        QuestionWidgetKindChoices.NUMBER_RANGE,
-    ],
-    AnswerType.HEADING: [],
-    AnswerType.BOUNDING_BOX_2D: [],
-    AnswerType.MULTIPLE_2D_BOUNDING_BOXES: [
-        QuestionWidgetKindChoices.ACCEPT_REJECT
-    ],
-    AnswerType.DISTANCE_MEASUREMENT: [],
-    AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: [
-        QuestionWidgetKindChoices.ACCEPT_REJECT
-    ],
-    AnswerType.POINT: [],
-    AnswerType.MULTIPLE_POINTS: [QuestionWidgetKindChoices.ACCEPT_REJECT],
-    AnswerType.POLYGON: [],
-    AnswerType.MULTIPLE_POLYGONS: [QuestionWidgetKindChoices.ACCEPT_REJECT],
-    AnswerType.CHOICE: [
-        QuestionWidgetKindChoices.RADIO_SELECT,
-        QuestionWidgetKindChoices.SELECT,
-    ],
-    AnswerType.MULTIPLE_CHOICE: [
-        QuestionWidgetKindChoices.CHECKBOX_SELECT_MULTIPLE,
-        QuestionWidgetKindChoices.SELECT_MULTIPLE,
-    ],
-    AnswerType.MASK: [],
-    AnswerType.LINE: [],
-    AnswerType.MULTIPLE_LINES: [QuestionWidgetKindChoices.ACCEPT_REJECT],
-    AnswerType.ANGLE: [],
-    AnswerType.MULTIPLE_ANGLES: [QuestionWidgetKindChoices.ACCEPT_REJECT],
-    AnswerType.ELLIPSE: [],
-    AnswerType.MULTIPLE_ELLIPSES: [QuestionWidgetKindChoices.ACCEPT_REJECT],
-    AnswerType.THREE_POINT_ANGLE: [],
-    AnswerType.MULTIPLE_THREE_POINT_ANGLES: [
-        QuestionWidgetKindChoices.ACCEPT_REJECT
-    ],
-}
+ANSWER_TYPE_TO_QUESTION_WIDGET = MappingProxyType(
+    {
+        AnswerType.TEXT: [
+            QuestionWidgetKindChoices.TEXT_INPUT,
+            QuestionWidgetKindChoices.TEXT_AREA,
+        ],
+        AnswerType.BOOL: [],
+        AnswerType.NUMBER: [
+            QuestionWidgetKindChoices.NUMBER_INPUT,
+            QuestionWidgetKindChoices.NUMBER_RANGE,
+        ],
+        AnswerType.HEADING: [],
+        AnswerType.BOUNDING_BOX_2D: [],
+        AnswerType.MULTIPLE_2D_BOUNDING_BOXES: [
+            QuestionWidgetKindChoices.ACCEPT_REJECT
+        ],
+        AnswerType.DISTANCE_MEASUREMENT: [],
+        AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: [
+            QuestionWidgetKindChoices.ACCEPT_REJECT
+        ],
+        AnswerType.POINT: [],
+        AnswerType.MULTIPLE_POINTS: [QuestionWidgetKindChoices.ACCEPT_REJECT],
+        AnswerType.POLYGON: [],
+        AnswerType.MULTIPLE_POLYGONS: [
+            QuestionWidgetKindChoices.ACCEPT_REJECT
+        ],
+        AnswerType.CHOICE: [
+            QuestionWidgetKindChoices.RADIO_SELECT,
+            QuestionWidgetKindChoices.SELECT,
+        ],
+        AnswerType.MULTIPLE_CHOICE: [
+            QuestionWidgetKindChoices.CHECKBOX_SELECT_MULTIPLE,
+            QuestionWidgetKindChoices.SELECT_MULTIPLE,
+        ],
+        AnswerType.MASK: [],
+        AnswerType.LINE: [],
+        AnswerType.MULTIPLE_LINES: [QuestionWidgetKindChoices.ACCEPT_REJECT],
+        AnswerType.ANGLE: [],
+        AnswerType.MULTIPLE_ANGLES: [QuestionWidgetKindChoices.ACCEPT_REJECT],
+        AnswerType.ELLIPSE: [],
+        AnswerType.MULTIPLE_ELLIPSES: [
+            QuestionWidgetKindChoices.ACCEPT_REJECT
+        ],
+        AnswerType.THREE_POINT_ANGLE: [],
+        AnswerType.MULTIPLE_THREE_POINT_ANGLES: [
+            QuestionWidgetKindChoices.ACCEPT_REJECT
+        ],
+    }
+)
 
-ANSWER_TYPE_TO_QUESTION_WIDGET_CHOICES = {
-    answer_type: [(option.name, option.label) for option in options]
-    for answer_type, options in ANSWER_TYPE_TO_QUESTION_WIDGET.items()
-}
+ANSWER_TYPE_TO_QUESTION_WIDGET_CHOICES = MappingProxyType(
+    {
+        answer_type: [(option.name, option.label) for option in options]
+        for answer_type, options in ANSWER_TYPE_TO_QUESTION_WIDGET.items()
+    }
+)
 
-EMPTY_ANSWER_VALUES = {
-    AnswerType.TEXT: "",
-    AnswerType.NUMBER: None,
-    AnswerType.CHOICE: None,
-    AnswerType.BOOL: None,
-    AnswerType.BOUNDING_BOX_2D: None,
-    AnswerType.MULTIPLE_2D_BOUNDING_BOXES: None,
-    AnswerType.DISTANCE_MEASUREMENT: None,
-    AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: None,
-    AnswerType.POINT: None,
-    AnswerType.MULTIPLE_POINTS: None,
-    AnswerType.POLYGON: None,
-    AnswerType.MULTIPLE_POLYGONS: None,
-    AnswerType.LINE: None,
-    AnswerType.MULTIPLE_LINES: None,
-    AnswerType.MASK: None,
-    AnswerType.ANGLE: None,
-    AnswerType.MULTIPLE_ANGLES: None,
-    AnswerType.ELLIPSE: None,
-    AnswerType.MULTIPLE_ELLIPSES: None,
-    AnswerType.MULTIPLE_CHOICE: [],
-    AnswerType.THREE_POINT_ANGLE: None,
-    AnswerType.MULTIPLE_THREE_POINT_ANGLES: None,
-}
+EMPTY_ANSWER_VALUES = MappingProxyType(
+    {
+        AnswerType.TEXT: "",
+        AnswerType.NUMBER: None,
+        AnswerType.CHOICE: None,
+        AnswerType.BOOL: None,
+        AnswerType.BOUNDING_BOX_2D: None,
+        AnswerType.MULTIPLE_2D_BOUNDING_BOXES: None,
+        AnswerType.DISTANCE_MEASUREMENT: None,
+        AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: None,
+        AnswerType.POINT: None,
+        AnswerType.MULTIPLE_POINTS: None,
+        AnswerType.POLYGON: None,
+        AnswerType.MULTIPLE_POLYGONS: None,
+        AnswerType.LINE: None,
+        AnswerType.MULTIPLE_LINES: None,
+        AnswerType.MASK: None,
+        AnswerType.ANGLE: None,
+        AnswerType.MULTIPLE_ANGLES: None,
+        AnswerType.ELLIPSE: None,
+        AnswerType.MULTIPLE_ELLIPSES: None,
+        AnswerType.MULTIPLE_CHOICE: [],
+        AnswerType.THREE_POINT_ANGLE: None,
+        AnswerType.MULTIPLE_THREE_POINT_ANGLES: None,
+    }
+)
 
-ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM = {
-    AnswerType.HEADING: [],
-    AnswerType.TEXT: [],
-    AnswerType.NUMBER: [],
-    AnswerType.CHOICE: [],
-    AnswerType.BOOL: [],
-    AnswerType.BOUNDING_BOX_2D: [],
-    AnswerType.MULTIPLE_2D_BOUNDING_BOXES: [],
-    AnswerType.DISTANCE_MEASUREMENT: [],
-    AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: [],
-    AnswerType.POINT: [],
-    AnswerType.MULTIPLE_POINTS: [],
-    AnswerType.POLYGON: [],
-    AnswerType.MULTIPLE_POLYGONS: [],
-    AnswerType.LINE: [],
-    AnswerType.MULTIPLE_LINES: [],
-    AnswerType.MASK: [InteractiveAlgorithmLambdaChoices.ULS23_BASELINE],
-    AnswerType.ANGLE: [],
-    AnswerType.MULTIPLE_ANGLES: [],
-    AnswerType.ELLIPSE: [],
-    AnswerType.MULTIPLE_ELLIPSES: [],
-    AnswerType.MULTIPLE_CHOICE: [],
-    AnswerType.THREE_POINT_ANGLE: [],
-    AnswerType.MULTIPLE_THREE_POINT_ANGLES: [],
-}
+ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM = MappingProxyType(
+    {
+        AnswerType.HEADING: [],
+        AnswerType.TEXT: [],
+        AnswerType.NUMBER: [],
+        AnswerType.CHOICE: [],
+        AnswerType.BOOL: [],
+        AnswerType.BOUNDING_BOX_2D: [],
+        AnswerType.MULTIPLE_2D_BOUNDING_BOXES: [],
+        AnswerType.DISTANCE_MEASUREMENT: [],
+        AnswerType.MULTIPLE_DISTANCE_MEASUREMENTS: [],
+        AnswerType.POINT: [],
+        AnswerType.MULTIPLE_POINTS: [],
+        AnswerType.POLYGON: [],
+        AnswerType.MULTIPLE_POLYGONS: [],
+        AnswerType.LINE: [],
+        AnswerType.MULTIPLE_LINES: [],
+        AnswerType.MASK: [InteractiveAlgorithmLambdaChoices.ULS23_BASELINE],
+        AnswerType.ANGLE: [],
+        AnswerType.MULTIPLE_ANGLES: [],
+        AnswerType.ELLIPSE: [],
+        AnswerType.MULTIPLE_ELLIPSES: [],
+        AnswerType.MULTIPLE_CHOICE: [],
+        AnswerType.THREE_POINT_ANGLE: [],
+        AnswerType.MULTIPLE_THREE_POINT_ANGLES: [],
+    }
+)
 
-ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM_CHOICES = {
-    answer_type: [(option.value, option.label) for option in options]
-    for answer_type, options in ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM.items()
-}
+ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM_CHOICES = MappingProxyType(
+    {
+        answer_type: [(option.value, option.label) for option in options]
+        for answer_type, options in ANSWER_TYPE_TO_INTERACTIVE_ALGORITHM.items()
+    }
+)
 
 
 class ImagePort(models.TextChoices):
@@ -1444,28 +1462,30 @@ class ImagePort(models.TextChoices):
 
 
 # This was redefined in the hanging protocol app and not unified
-IMAGE_PORT_TO_VIEWPORT_NAME = {
-    ImagePort.MAIN: ViewportNames.main,
-    ImagePort.SECONDARY: ViewportNames.secondary,
-    ImagePort.TERTIARY: ViewportNames.tertiary,
-    ImagePort.QUATERNARY: ViewportNames.quaternary,
-    ImagePort.QUINARY: ViewportNames.quinary,
-    ImagePort.SENARY: ViewportNames.senary,
-    ImagePort.SEPTENARY: ViewportNames.septenary,
-    ImagePort.OCTONARY: ViewportNames.octonary,
-    ImagePort.NONARY: ViewportNames.nonary,
-    ImagePort.DENARY: ViewportNames.denary,
-    ImagePort.UNDENARY: ViewportNames.undenary,
-    ImagePort.DUODENARY: ViewportNames.duodenary,
-    ImagePort.TREDENARY: ViewportNames.tredenary,
-    ImagePort.QUATTUORDENARY: ViewportNames.quattuordenary,
-    ImagePort.QUINDENARY: ViewportNames.quindenary,
-    ImagePort.SEXDENARY: ViewportNames.sexdenary,
-    ImagePort.SEPTENDENARY: ViewportNames.septendenary,
-    ImagePort.OCTODENARY: ViewportNames.octodenary,
-    ImagePort.NOVEMDENARY: ViewportNames.novemdenary,
-    ImagePort.VIGINTENARY: ViewportNames.vigintenary,
-}
+IMAGE_PORT_TO_VIEWPORT_NAME = MappingProxyType(
+    {
+        ImagePort.MAIN: ViewportNames.main,
+        ImagePort.SECONDARY: ViewportNames.secondary,
+        ImagePort.TERTIARY: ViewportNames.tertiary,
+        ImagePort.QUATERNARY: ViewportNames.quaternary,
+        ImagePort.QUINARY: ViewportNames.quinary,
+        ImagePort.SENARY: ViewportNames.senary,
+        ImagePort.SEPTENARY: ViewportNames.septenary,
+        ImagePort.OCTONARY: ViewportNames.octonary,
+        ImagePort.NONARY: ViewportNames.nonary,
+        ImagePort.DENARY: ViewportNames.denary,
+        ImagePort.UNDENARY: ViewportNames.undenary,
+        ImagePort.DUODENARY: ViewportNames.duodenary,
+        ImagePort.TREDENARY: ViewportNames.tredenary,
+        ImagePort.QUATTUORDENARY: ViewportNames.quattuordenary,
+        ImagePort.QUINDENARY: ViewportNames.quindenary,
+        ImagePort.SEXDENARY: ViewportNames.sexdenary,
+        ImagePort.SEPTENDENARY: ViewportNames.septendenary,
+        ImagePort.OCTODENARY: ViewportNames.octodenary,
+        ImagePort.NOVEMDENARY: ViewportNames.novemdenary,
+        ImagePort.VIGINTENARY: ViewportNames.vigintenary,
+    }
+)
 
 
 class ReaderStudyAlgorithm(UUIDModel, TitleSlugDescriptionModel):

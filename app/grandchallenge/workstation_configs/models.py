@@ -20,7 +20,7 @@ from grandchallenge.core.models import UUIDModel
 from grandchallenge.core.validators import JSONValidator
 from grandchallenge.subdomains.utils import reverse
 
-OVERLAY_SEGMENTS_SCHEMA = {
+OVERLAY_SEGMENTS_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-06/schema",
     "$id": "http://example.com/example.json",
     "type": "array",
@@ -71,7 +71,7 @@ OVERLAY_SEGMENTS_SCHEMA = {
     },
 }
 
-KEY_BINDINGS_SCHEMA = {
+KEY_BINDINGS_SCHEMA = {  # noqa: B916
     "$schema": "http://json-schema.org/draft-06/schema",
     "$id": "http://example.com/example.json",
     "type": "array",

@@ -4,7 +4,7 @@ from grandchallenge.publications.models import Publication
 from grandchallenge.publications.utils.manubot import get_arxiv_csl
 
 TEST_DOI = "10.1002/mrm.25227"
-TEST_CSL = {
+TEST_CSL = {  # noqa: B916
     "DOI": "10.1002/mrm.25227",
     "URL": "http://dx.doi.org/10.1002/mrm.25227",
     "ISSN": ["0740-3194"],
@@ -158,7 +158,7 @@ TEST_CSL = {
     "is-referenced-by-count": 14,
 }
 
-TEST_CONSORTIUM_JSON = {
+TEST_CONSORTIUM_JSON = {  # noqa: B916
     "indexed": {
         "date-parts": [[2020, 9, 18]],
         "date-time": "2020-09-18T05:43:50Z",
@@ -272,7 +272,7 @@ def test_consortium_json():
     )
 
 
-TEST_ARXIV_CSL = {
+TEST_ARXIV_CSL = {  # noqa: B916
     "id": "2006.12449",
     "URL": "https://arxiv.org/abs/2006.12449",
     "number": "2006.12449",
@@ -297,7 +297,7 @@ def test_arxiv_to_citeproc(mocker):
     )
 
 
-TEST_ARXIV_JSON = {
+TEST_ARXIV_JSON = {  # noqa: B916
     "id": "2006.12449",
     "URL": "https://arxiv.org/abs/2006.12449",
     "number": "2006.12449",

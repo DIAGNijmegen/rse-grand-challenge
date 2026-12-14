@@ -107,7 +107,7 @@ from grandchallenge.verifications.models import VerificationUserSet
 
 logger = logging.getLogger(__name__)
 
-EXTRA_RESULT_COLUMNS_SCHEMA = {
+EXTRA_RESULT_COLUMNS_SCHEMA = {  # noqa: B916
     "definitions": {},
     "$schema": "http://json-schema.org/draft-06/schema#",
     "type": "array",
