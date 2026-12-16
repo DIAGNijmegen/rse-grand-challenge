@@ -2,6 +2,7 @@ import datetime
 import json
 import logging
 import math
+from urllib.parse import urlencode
 
 from actstream.actions import follow, unfollow
 from dateutil.relativedelta import relativedelta
@@ -2316,6 +2317,18 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
         return reverse(
             "challenges:budget-estimates-detail", kwargs={"pk": self.pk}
         )
+
+    @property
+    def create_invoice_url(self):
+        url = reverse("admin:invoices_invoice_add")
+        query = urlencode(
+            query={
+                "budget_estimate": self.pk,
+                "support_reservation_euros": self.base_cost_euros,
+                "capacity_reservation_euros": self.capacity_reservation_euros,
+            }
+        )
+        return f"{url}?{query}"
 
     @property
     def budget_data_json(self):

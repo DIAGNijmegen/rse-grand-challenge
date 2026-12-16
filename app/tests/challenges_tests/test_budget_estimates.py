@@ -1,14 +1,15 @@
 from datetime import timedelta
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.core.exceptions import ValidationError
-from guardian.shortcuts import assign_perm
 
 from grandchallenge.challenges.forms import ChallengeRequestBudgetEstimateForm
 from grandchallenge.challenges.models import (
     ChallengeRequest,
     ChallengeRequestBudgetEstimate,
 )
+from grandchallenge.subdomains.utils import reverse
 from tests.factories import (
     ChallengeRequestBudgetEstimateFactory,
     ChallengeRequestFactory,
@@ -207,35 +208,6 @@ def test_budget_estimate_detail_is_public(*, client):
 
 
 @pytest.mark.django_db
-def test_budget_estimate_detail_links_to_prefilled_invoice_admin(
-    *, client, challenge_reviewer
-):
-    estimate = ChallengeRequestBudgetEstimateFactory()
-
-    def get_content(*, user):
-        return get_view_for_user(
-            client=client,
-            viewname="challenges:budget-estimates-detail",
-            reverse_kwargs={"pk": estimate.pk},
-            user=user,
-        ).rendered_content
-
-    assert "invoices/invoice/add" not in get_content(user=None)
-    assert "invoices/invoice/add" not in get_content(user=challenge_reviewer)
-
-    assign_perm("invoices.add_invoice", challenge_reviewer)
-    content = get_content(user=challenge_reviewer)
-
-    assert "invoices/invoice/add" in content
-    assert f"budget_estimate={estimate.pk}" in content
-    assert f"support_reservation_euros={estimate.base_cost_euros}" in content
-    assert (
-        f"capacity_reservation_euros={estimate.capacity_reservation_euros}"
-        in content
-    )
-
-
-@pytest.mark.django_db
 def test_budget_estimate_create_view(*, client, challenge_reviewer):
     challenge_request = ChallengeRequestFactory()
 
@@ -277,3 +249,21 @@ def test_budget_estimate_create_view_permission(*, client, challenge_reviewer):
         user=challenge_reviewer,
     )
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_budget_estimate_create_invoice_url():
+    estimate = ChallengeRequestBudgetEstimateFactory()
+
+    url = urlsplit(estimate.create_invoice_url)
+
+    assert estimate.create_invoice_url.startswith(
+        f"{reverse('admin:invoices_invoice_add')}?"
+    )
+    assert parse_qs(url.query) == {
+        "budget_estimate": [str(estimate.pk)],
+        "support_reservation_euros": [str(estimate.base_cost_euros)],
+        "capacity_reservation_euros": [
+            str(estimate.capacity_reservation_euros)
+        ],
+    }

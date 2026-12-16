@@ -54,7 +54,7 @@
             </div>
 
             {% if perms.invoices.add_invoice %}
-                <a class="btn btn-primary ms-auto" href="{% url 'admin:invoices_invoice_add' %}?budget_estimate={{ object.pk }}&amp;support_reservation_euros={{ object.base_cost_euros }}&amp;capacity_reservation_euros={{ object.capacity_reservation_euros }}">
+                <a class="btn btn-primary ms-auto" href="{{ object.create_invoice_url }}">
                     <i class="fa fa-file-invoice me-1"></i>Create invoice from this estimate
                 </a>
             {% endif %}
