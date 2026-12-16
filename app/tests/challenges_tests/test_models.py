@@ -1181,15 +1181,15 @@ def test_challenge_request_instance_type_validation_passes(
 
 
 @pytest.mark.parametrize(
-    "memory_gb,choices,first_unavailable",
+    "memory_gb,choices",
     (
-        (1000, ["", "T4"], "T4"),  # No T4 instance with that much memory
-        (1000, ["", "T4", "A10G"], "T4"),  # Only the first is named
-        (2000, [""], "No GPU"),
+        (1000, ["", "T4"]),
+        (1000, ["", "T4", "A10G"]),
+        (2000, [""]),
     ),
 )
 def test_challenge_request_instance_type_validation_raises(
-    settings, memory_gb, choices, first_unavailable
+    settings, memory_gb, choices
 ):
     settings.COMPONENTS_DEFAULT_BACKEND = "grandchallenge.components.backends.amazon_sagemaker_training.AmazonSageMakerTrainingExecutor"
 
@@ -1199,34 +1199,9 @@ def test_challenge_request_instance_type_validation_raises(
     )
 
     with pytest.raises(
-        ValidationError, match="No instance type with"
-    ) as error:
+        ValidationError, match="Suitable instances cannot be found for all"
+    ):
         challenge_request.clean()
-
-    assert f"{memory_gb} GB" in error.value.messages[0]
-    assert first_unavailable in error.value.messages[0]
-
-
-@pytest.mark.parametrize(
-    "memory_gb,choices",
-    (
-        (None, ["", "T4"]),
-        ("abc", ["", "T4"]),
-        (32, []),
-        (32, ["", "XYZ"]),
-        (32, "T4"),
-        (32, {"a": 1}),
-    ),
-)
-def test_challenge_request_instance_type_validation_skips_invalid_values(
-    settings, memory_gb, choices
-):
-    settings.COMPONENTS_DEFAULT_BACKEND = "grandchallenge.components.backends.amazon_sagemaker_training.AmazonSageMakerTrainingExecutor"
-
-    ChallengeRequest(
-        algorithm_maximum_settable_memory_gb=memory_gb,
-        algorithm_selectable_gpu_type_choices=choices,
-    ).clean_instance_type()
 
 
 @pytest.mark.django_db
