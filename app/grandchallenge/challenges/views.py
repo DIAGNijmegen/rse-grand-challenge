@@ -364,8 +364,6 @@ class ChallengeRequestBudgetEstimateCreate(
 
 
 class ChallengeRequestBudgetEstimateDetail(DetailView):
-    # Intentionally public: the UUID in the url makes it a private link
-    # that can be shared with anyone.
     model = ChallengeRequestBudgetEstimate
 
 

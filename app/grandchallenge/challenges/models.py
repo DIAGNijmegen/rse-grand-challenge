@@ -2203,13 +2203,6 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
 class ChallengeRequestBudgetEstimate(UUIDModel):
     """
     An immutable snapshot of what was quoted for a challenge request.
-
-    Nothing is calculated from the stored values: every amount that is shown
-    was stored at the time of the estimate, together with the rates and
-    parameters that it was based on for reference.
-
-    The pk is a UUID and the detail page is public, so the url works as a
-    private link that can be shared with anyone.
     """
 
     challenge_request = models.ForeignKey(
