@@ -146,7 +146,6 @@ class ChallengeRequestBudgetEstimateFactory(factory.django.DjangoModelFactory):
         model = ChallengeRequestBudgetEstimate
 
     challenge_request = factory.SubFactory(ChallengeRequestFactory)
-    label = ""
 
 
 class PageFactory(factory.django.DjangoModelFactory):
