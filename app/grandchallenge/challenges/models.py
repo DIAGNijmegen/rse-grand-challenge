@@ -1682,6 +1682,248 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return format_budget_data(self.budget_data)
 
     @cached_property
+    def task_index_for_phases(self):
+        return [
+            self.task_ids.index(task_id) for task_id in self.task_id_for_phases
+        ]
+
+    @cached_property
+    def inference_time_average_seconds_for_phases(self):
+        return [
+            self.inference_time_average_seconds_for_tasks[task_index]
+            for task_index in self.task_index_for_phases
+        ]
+
+    @cached_property
+    def average_size_test_case_mb_for_phases(self):
+        return [
+            self.average_size_test_case_mb_for_tasks[task_index]
+            for task_index in self.task_index_for_phases
+        ]
+
+    @property
+    def average_size_job_output_mb_for_phases(self):
+        return [
+            self.average_size_job_output_mb_for_tasks[task_index]
+            for task_index in self.task_index_for_phases
+        ]
+
+    @cached_property
+    def number_of_submissions_for_phases(self):
+        return [
+            n_submissions * n_teams
+            for n_submissions, n_teams in zip(
+                self.number_of_submissions_per_team_for_phases,
+                self.number_of_teams_for_phases,
+                strict=True,
+            )
+        ]
+
+    @property
+    def consider_batching(self):
+        return any(
+            n_test_cases > 1000 and not use_batch_mode
+            for n_test_cases, use_batch_mode in zip(
+                self.number_of_test_cases_for_phases,
+                self.use_batch_mode_for_phases,
+                strict=True,
+            )
+        )
+
+    @cached_property
+    def batch_mode_without_benefit(self):
+        return any(
+            use_batch_mode and items_per_job <= 1
+            for use_batch_mode, items_per_job in zip(
+                self.use_batch_mode_for_phases,
+                self.archive_items_per_job_for_phases,
+                strict=True,
+            )
+        )
+
+    @property
+    def total_number_of_submissions(self):
+        return sum(self.number_of_submissions_for_phases)
+
+    @cached_property
+    def algorithm_time_limit_seconds_for_phases(self):
+        # The phase is configured with a time limit of twice the average
+        # inference time, and that also determines how many archvive items
+        # can be processed by one BatchJob
+        return [
+            2 * average_seconds
+            for average_seconds in self.inference_time_average_seconds_for_phases
+        ]
+
+    @cached_property
+    def archive_items_per_job_for_phases(self):
+        # For BatchJobs, the number of subtasks depends on the maximum inference
+        # time, not the average inference time
+        maximum_batch_inference_duration = (
+            settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION
+            - settings.COMPONENTS_JOB_SETUP_DURATION
+        )
+        return [
+            (
+                max(maximum_batch_inference_duration // time_limit_seconds, 1)
+                if use_batch_mode
+                else 1
+            )
+            for use_batch_mode, time_limit_seconds in zip(
+                self.use_batch_mode_for_phases,
+                self.algorithm_time_limit_seconds_for_phases,
+                strict=True,
+            )
+        ]
+
+    @cached_property
+    def number_of_algorithm_jobs_for_phases(self):
+        return [
+            n_submissions * math.ceil(n_images / items_per_job)
+            for n_submissions, n_images, items_per_job in zip(
+                self.number_of_submissions_for_phases,
+                self.number_of_test_cases_for_phases,
+                self.archive_items_per_job_for_phases,
+                strict=True,
+            )
+        ]
+
+    @cached_property
+    def compute_seconds_per_job_for_phases(self):
+        # Each job incurs the general set-up time once, plus the average
+        # inference time for every archive item it processes.
+        return [
+            average_seconds * items_per_job
+            + settings.COMPONENTS_JOB_SETUP_DURATION
+            for average_seconds, items_per_job in zip(
+                self.inference_time_average_seconds_for_phases,
+                self.archive_items_per_job_for_phases,
+                strict=True,
+            )
+        ]
+
+    @cached_property
+    def compute_time_hours_for_phases(self):
+        return [
+            round(n_jobs * compute_seconds_per_job / 3600)
+            for n_jobs, compute_seconds_per_job in zip(
+                self.number_of_algorithm_jobs_for_phases,
+                self.compute_seconds_per_job_for_phases,
+                strict=True,
+            )
+        ]
+
+    @property
+    def total_compute_time(self):
+        return timedelta(hours=sum(self.compute_time_hours_for_phases))
+
+    @cached_property
+    def number_of_job_outputs_for_phases(self):
+        # Batch mode packs multiple archive items into a single job, but every
+        # item still produces its own output, so output storage tracks the
+        # number of items processed rather than the number of jobs.
+        return [
+            n_submissions * n_images
+            for n_submissions, n_images in zip(
+                self.number_of_submissions_for_phases,
+                self.number_of_test_cases_for_phases,
+                strict=True,
+            )
+        ]
+
+    @cached_property
+    def data_storage_size_gb_for_phases(self):
+        input_size_mb_for_phases = [
+            n_images * input_mb
+            for n_images, input_mb in zip(
+                self.number_of_test_cases_for_phases,
+                self.average_size_test_case_mb_for_phases,
+                strict=True,
+            )
+        ]
+
+        output_size_mb_for_phases = [
+            n_outputs * output_mb
+            for n_outputs, output_mb in zip(
+                self.number_of_job_outputs_for_phases,
+                self.average_size_job_output_mb_for_phases,
+                strict=True,
+            )
+        ]
+        return [
+            round(
+                (input_size_mb + output_size_mb)
+                * (settings.MEGABYTE / settings.GIGABYTE)
+            )
+            for input_size_mb, output_size_mb in zip(
+                input_size_mb_for_phases,
+                output_size_mb_for_phases,
+                strict=True,
+            )
+        ]
+
+    @property
+    def number_of_docker_images_per_team_for_tasks(self):
+        # A docker image for a later phase should also be submitted to an earlier one.
+        return [
+            self.number_of_submissions_per_team_for_phases[
+                self.task_id_for_phases.index(task_id)
+            ]
+            for task_id in self.task_ids
+        ]
+
+    @property
+    def number_of_teams_for_tasks(self):
+        return [
+            self.number_of_teams_for_phases[
+                self.task_id_for_phases.index(task_id)
+            ]
+            for task_id in self.task_ids
+        ]
+
+    @property
+    def number_of_docker_images_for_tasks(self):
+        # A docker image for a later phase should also be submitted to an earlier one.
+        return [
+            self.number_of_submissions_for_phases[
+                self.task_id_for_phases.index(task_id)
+            ]
+            for task_id in self.task_ids
+        ]
+
+    @property
+    def docker_storage_size_gb_for_tasks(self):
+        return [
+            round(
+                self.average_algorithm_container_size_in_gb
+                * number_of_docker_images
+            )
+            for number_of_docker_images in self.number_of_docker_images_for_tasks
+        ]
+
+    @property
+    def total_number_of_docker_images(self):
+        # A docker for a later phase should also be submitted to an earlier one.
+        return sum(self.number_of_docker_images_for_tasks)
+
+    @property
+    def total_docker_storage_size_gb(self):
+        return (
+            self.average_algorithm_container_size_in_gb
+            * self.total_number_of_docker_images
+        )
+
+    @property
+    def total_data_and_docker_storage_gb(self):
+        return self.total_docker_storage_size_gb + sum(
+            self.data_storage_size_gb_for_phases
+        )
+
+    @property
+    def total_data_and_docker_storage_bytes(self):
+        return self.total_data_and_docker_storage_gb * settings.GIGABYTE
+
+    @cached_property
     def compute_costs_euros_per_hour(self):
         Executor = import_string(  # noqa: N806
             settings.COMPONENTS_DEFAULT_BACKEND
@@ -1958,248 +2200,6 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             )
         except ZeroDivisionError:
             return 0
-
-    @cached_property
-    def task_index_for_phases(self):
-        return [
-            self.task_ids.index(task_id) for task_id in self.task_id_for_phases
-        ]
-
-    @cached_property
-    def inference_time_average_seconds_for_phases(self):
-        return [
-            self.inference_time_average_seconds_for_tasks[task_index]
-            for task_index in self.task_index_for_phases
-        ]
-
-    @cached_property
-    def average_size_test_case_mb_for_phases(self):
-        return [
-            self.average_size_test_case_mb_for_tasks[task_index]
-            for task_index in self.task_index_for_phases
-        ]
-
-    @property
-    def average_size_job_output_mb_for_phases(self):
-        return [
-            self.average_size_job_output_mb_for_tasks[task_index]
-            for task_index in self.task_index_for_phases
-        ]
-
-    @cached_property
-    def number_of_submissions_for_phases(self):
-        return [
-            n_submissions * n_teams
-            for n_submissions, n_teams in zip(
-                self.number_of_submissions_per_team_for_phases,
-                self.number_of_teams_for_phases,
-                strict=True,
-            )
-        ]
-
-    @property
-    def consider_batching(self):
-        return any(
-            n_test_cases > 1000 and not use_batch_mode
-            for n_test_cases, use_batch_mode in zip(
-                self.number_of_test_cases_for_phases,
-                self.use_batch_mode_for_phases,
-                strict=True,
-            )
-        )
-
-    @cached_property
-    def batch_mode_without_benefit(self):
-        return any(
-            use_batch_mode and items_per_job <= 1
-            for use_batch_mode, items_per_job in zip(
-                self.use_batch_mode_for_phases,
-                self.archive_items_per_job_for_phases,
-                strict=True,
-            )
-        )
-
-    @property
-    def total_number_of_submissions(self):
-        return sum(self.number_of_submissions_for_phases)
-
-    @cached_property
-    def algorithm_time_limit_seconds_for_phases(self):
-        # The phase is configured with a time limit of twice the average
-        # inference time, and that also determines how many archvive items
-        # can be processed by one BatchJob
-        return [
-            2 * average_seconds
-            for average_seconds in self.inference_time_average_seconds_for_phases
-        ]
-
-    @cached_property
-    def archive_items_per_job_for_phases(self):
-        # For BatchJobs, the number of subtasks depends on the maximum inference
-        # time, not the average inference time
-        maximum_batch_inference_duration = (
-            settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION
-            - settings.COMPONENTS_JOB_SETUP_DURATION
-        )
-        return [
-            (
-                max(maximum_batch_inference_duration // time_limit_seconds, 1)
-                if use_batch_mode
-                else 1
-            )
-            for use_batch_mode, time_limit_seconds in zip(
-                self.use_batch_mode_for_phases,
-                self.algorithm_time_limit_seconds_for_phases,
-                strict=True,
-            )
-        ]
-
-    @cached_property
-    def number_of_algorithm_jobs_for_phases(self):
-        return [
-            n_submissions * math.ceil(n_images / items_per_job)
-            for n_submissions, n_images, items_per_job in zip(
-                self.number_of_submissions_for_phases,
-                self.number_of_test_cases_for_phases,
-                self.archive_items_per_job_for_phases,
-                strict=True,
-            )
-        ]
-
-    @cached_property
-    def compute_seconds_per_job_for_phases(self):
-        # Each job incurs the general set-up time once, plus the average
-        # inference time for every archive item it processes.
-        return [
-            average_seconds * items_per_job
-            + settings.COMPONENTS_JOB_SETUP_DURATION
-            for average_seconds, items_per_job in zip(
-                self.inference_time_average_seconds_for_phases,
-                self.archive_items_per_job_for_phases,
-                strict=True,
-            )
-        ]
-
-    @cached_property
-    def compute_time_hours_for_phases(self):
-        return [
-            round(n_jobs * compute_seconds_per_job / 3600)
-            for n_jobs, compute_seconds_per_job in zip(
-                self.number_of_algorithm_jobs_for_phases,
-                self.compute_seconds_per_job_for_phases,
-                strict=True,
-            )
-        ]
-
-    @property
-    def total_compute_time(self):
-        return timedelta(hours=sum(self.compute_time_hours_for_phases))
-
-    @cached_property
-    def number_of_job_outputs_for_phases(self):
-        # Batch mode packs multiple archive items into a single job, but every
-        # item still produces its own output, so output storage tracks the
-        # number of items processed rather than the number of jobs.
-        return [
-            n_submissions * n_images
-            for n_submissions, n_images in zip(
-                self.number_of_submissions_for_phases,
-                self.number_of_test_cases_for_phases,
-                strict=True,
-            )
-        ]
-
-    @cached_property
-    def data_storage_size_gb_for_phases(self):
-        input_size_mb_for_phases = [
-            n_images * input_mb
-            for n_images, input_mb in zip(
-                self.number_of_test_cases_for_phases,
-                self.average_size_test_case_mb_for_phases,
-                strict=True,
-            )
-        ]
-
-        output_size_mb_for_phases = [
-            n_outputs * output_mb
-            for n_outputs, output_mb in zip(
-                self.number_of_job_outputs_for_phases,
-                self.average_size_job_output_mb_for_phases,
-                strict=True,
-            )
-        ]
-        return [
-            round(
-                (input_size_mb + output_size_mb)
-                * (settings.MEGABYTE / settings.GIGABYTE)
-            )
-            for input_size_mb, output_size_mb in zip(
-                input_size_mb_for_phases,
-                output_size_mb_for_phases,
-                strict=True,
-            )
-        ]
-
-    @property
-    def number_of_docker_images_per_team_for_tasks(self):
-        # A docker image for a later phase should also be submitted to an earlier one.
-        return [
-            self.number_of_submissions_per_team_for_phases[
-                self.task_id_for_phases.index(task_id)
-            ]
-            for task_id in self.task_ids
-        ]
-
-    @property
-    def number_of_teams_for_tasks(self):
-        return [
-            self.number_of_teams_for_phases[
-                self.task_id_for_phases.index(task_id)
-            ]
-            for task_id in self.task_ids
-        ]
-
-    @property
-    def number_of_docker_images_for_tasks(self):
-        # A docker image for a later phase should also be submitted to an earlier one.
-        return [
-            self.number_of_submissions_for_phases[
-                self.task_id_for_phases.index(task_id)
-            ]
-            for task_id in self.task_ids
-        ]
-
-    @property
-    def docker_storage_size_gb_for_tasks(self):
-        return [
-            round(
-                self.average_algorithm_container_size_in_gb
-                * number_of_docker_images
-            )
-            for number_of_docker_images in self.number_of_docker_images_for_tasks
-        ]
-
-    @property
-    def total_number_of_docker_images(self):
-        # A docker for a later phase should also be submitted to an earlier one.
-        return sum(self.number_of_docker_images_for_tasks)
-
-    @property
-    def total_docker_storage_size_gb(self):
-        return (
-            self.average_algorithm_container_size_in_gb
-            * self.total_number_of_docker_images
-        )
-
-    @property
-    def total_data_and_docker_storage_gb(self):
-        return self.total_docker_storage_size_gb + sum(
-            self.data_storage_size_gb_for_phases
-        )
-
-    @property
-    def total_data_and_docker_storage_bytes(self):
-        return self.total_data_and_docker_storage_gb * settings.GIGABYTE
 
     def build_budget_estimate(self) -> ChallengeRequestBudgetEstimate:
         return ChallengeRequestBudgetEstimate(
