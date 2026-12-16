@@ -162,7 +162,7 @@ class ChallengeRequestAdmin(ModelAdmin):
 class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
     ordering = ("-created",)
     list_display = (
-        "challenge_request",
+        "challenge_request__short_name",
         "label",
         "created",
         "total_challenge_price",
@@ -174,6 +174,8 @@ class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
         "challenge_request__short_name",
         "challenge_request__title",
     )
+    list_filter = ("challenge_request__short_name",)
+    list_select_related = ("challenge",)
 
     def get_queryset(self, request):
         return (

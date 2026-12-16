@@ -354,7 +354,9 @@ class ChallengeRequestBudgetEstimateCreate(
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs.update({"challenge_request": self.challenge_request})
+        kwargs.update(
+            {"instance": self.challenge_request.build_budget_estimate()}
+        )
         return kwargs
 
 

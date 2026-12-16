@@ -415,10 +415,6 @@ class ChallengeRequestBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
         model = ChallengeRequestBudgetEstimate
         fields = ("label",)
 
-    def __init__(self, *args, challenge_request, **kwargs):
-        kwargs["instance"] = challenge_request.build_budget_estimate()
-        super().__init__(*args, **kwargs)
-
 
 def _get_budget_data_schema():
     """Combine the schemas of the model fields into one object schema"""
