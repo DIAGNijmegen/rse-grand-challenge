@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -14,6 +15,7 @@ from grandchallenge.challenges.exceptions import InsufficientBudgetError
 from grandchallenge.challenges.models import (
     Challenge,
     ChallengeRequest,
+    ChallengeRequestBudgetEstimate,
     OnboardingTask,
     budget_field_names,
 )
@@ -24,10 +26,12 @@ from grandchallenge.invoices.models import (
     PaymentTypeChoices,
 )
 from grandchallenge.notifications.models import Notification
+from grandchallenge.subdomains.utils import reverse
 from tests.discussion_forums_tests.factories import ForumTopicFactory
 from tests.evaluation_tests.factories import PhaseFactory
 from tests.factories import (
     ChallengeFactory,
+    ChallengeRequestBudgetEstimateFactory,
     ChallengeRequestFactory,
     OnboardingTaskFactory,
     UserFactory,
@@ -1298,3 +1302,175 @@ def test_challenge_request_budget_data_contains_the_budget_fields():
     assert challenge_request.budget_data[
         "number_of_test_cases_for_phases"
     ] == [3, 100, 3, 100]
+
+
+@pytest.mark.django_db
+def test_budget_estimate_stores_the_quoted_amounts():
+    challenge_request = ChallengeRequestFactory(
+        use_batch_mode_for_phases=[True, False, False, False],
+        number_of_test_cases_for_phases=[3, 5000, 3, 100],
+    )
+
+    estimate = ChallengeRequestBudgetEstimateFactory(
+        challenge_request=challenge_request, label="Option A"
+    )
+    estimate.refresh_from_db()
+
+    assert estimate.challenge_request == challenge_request
+    assert estimate.label == "Option A"
+
+    for field_name in (
+        "base_cost_euros",
+        "capacity_reservation_units",
+        "capacity_reservation_euros",
+        "total_challenge_price",
+        "total_number_of_submissions",
+        "total_data_and_docker_storage_bytes",
+        "total_compute_time",
+        "consider_batching",
+        "batch_mode_without_benefit",
+        "average_algorithm_container_size_in_gb",
+        "total_compute_costs_euros",
+        "total_storage_costs_euros",
+        "costs_for_tasks",
+        "budget_data",
+    ):
+        assert getattr(estimate, field_name) == getattr(
+            challenge_request, field_name
+        ), field_name
+
+    for property_name in (
+        "total_compute_and_storage_costs_euros",
+        "capacity_reservation_compute_euros",
+        "capacity_reservation_storage_euros",
+    ):
+        assert getattr(estimate, property_name) == pytest.approx(
+            getattr(challenge_request, property_name)
+        ), property_name
+
+    assert estimate.storage_costs_euros_per_gb == (
+        challenge_request.storage_costs_euros_per_gb()
+    )
+    assert estimate.consider_batching
+    assert isinstance(estimate.total_compute_time, timedelta)
+
+
+@pytest.mark.django_db
+def test_capacity_reservation_units_follow_from_amount_and_pack_size(
+    *, settings
+):
+    settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO = 250
+    challenge_request = ChallengeRequestFactory()
+
+    estimate = ChallengeRequestBudgetEstimateFactory(
+        challenge_request=challenge_request
+    )
+    estimate.refresh_from_db()
+
+    assert estimate.capacity_reservation_units == (
+        challenge_request.capacity_reservation_units
+    )
+    assert estimate.capacity_reservation_units * 250 == (
+        estimate.capacity_reservation_euros
+    )
+
+
+@pytest.mark.django_db
+def test_budget_estimate_sums_the_compute_and_storage_costs():
+    estimate = ChallengeRequestBudgetEstimateFactory()
+
+    assert estimate.total_compute_and_storage_costs_euros == (
+        estimate.total_compute_costs_euros + estimate.total_storage_costs_euros
+    )
+
+
+@pytest.mark.django_db
+def test_capacity_split_follows_the_compute_and_storage_ratio():
+    estimate = ChallengeRequestBudgetEstimateFactory()
+
+    assert estimate.capacity_reservation_compute_euros > 0
+    assert estimate.capacity_reservation_storage_euros > 0
+    assert (
+        estimate.capacity_reservation_compute_euros
+        + estimate.capacity_reservation_storage_euros
+        == pytest.approx(estimate.capacity_reservation_euros)
+    )
+    assert (
+        estimate.capacity_reservation_compute_euros
+        / estimate.capacity_reservation_euros
+    ) == pytest.approx(
+        estimate.total_compute_costs_euros
+        / estimate.total_compute_and_storage_costs_euros
+    )
+
+
+def test_capacity_split_is_zero_without_costs():
+    estimate = ChallengeRequestBudgetEstimate(
+        total_compute_costs_euros=0.0,
+        total_storage_costs_euros=0.0,
+        capacity_reservation_euros=1000,
+        capacity_reservation_pack_size_euros=500,
+    )
+
+    assert estimate.capacity_reservation_compute_euros == 0
+
+
+@pytest.mark.django_db
+def test_budget_estimate_is_not_affected_by_later_changes(*, settings):
+    challenge_request = ChallengeRequestFactory()
+    estimate = ChallengeRequestBudgetEstimateFactory(
+        challenge_request=challenge_request
+    )
+    stored_before = {
+        field.name: getattr(estimate, field.name)
+        for field in ChallengeRequestBudgetEstimate._meta.concrete_fields
+    }
+
+    settings.COMPONENTS_USD_TO_EUR = settings.COMPONENTS_USD_TO_EUR * 2
+    settings.CHALLENGE_BASE_COST_IN_EURO = 123_456
+    settings.CHALLENGE_NUM_SUPPORT_YEARS = 1
+    settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO = 1
+    settings.CHALLENGE_MINIMAL_COMPUTE_AND_STORAGE_IN_EURO = 1
+    settings.COMPONENTS_JOB_SETUP_DURATION = 1
+    settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION = 1
+    challenge_request = ChallengeRequest.objects.get(pk=challenge_request.pk)
+    challenge_request.number_of_test_cases_for_phases = [1, 1, 1, 1]
+    challenge_request.save()
+
+    estimate.refresh_from_db()
+
+    assert {
+        field.name: getattr(estimate, field.name)
+        for field in ChallengeRequestBudgetEstimate._meta.concrete_fields
+    } == stored_before
+
+
+@pytest.mark.django_db
+def test_budget_estimate_cannot_be_changed():
+    estimate = ChallengeRequestBudgetEstimateFactory(label="Original")
+
+    estimate.label = "Changed"
+
+    with pytest.raises(ValidationError):
+        estimate.save()
+
+    estimate.refresh_from_db()
+    assert estimate.label == "Original"
+
+
+@pytest.mark.django_db
+def test_budget_estimate_create_invoice_url():
+    estimate = ChallengeRequestBudgetEstimateFactory()
+
+    url = urlsplit(estimate.create_invoice_url)
+
+    assert estimate.create_invoice_url.startswith(
+        f"{reverse('admin:invoices_invoice_add')}?"
+    )
+    assert parse_qs(url.query) == {
+        "budget_estimate": [str(estimate.pk)],
+        "support_reservation_euros": [str(estimate.base_cost_euros)],
+        "capacity_reservation_euros": [
+            str(estimate.capacity_reservation_euros)
+        ],
+    }
