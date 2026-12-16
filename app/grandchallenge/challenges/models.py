@@ -2,7 +2,6 @@ import datetime
 import json
 import logging
 import math
-from decimal import Decimal
 from typing import Any
 
 from actstream.actions import follow, unfollow
@@ -2201,56 +2200,6 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         except ZeroDivisionError:
             return 0
 
-    def build_budget_estimate(self) -> ChallengeRequestBudgetEstimate:
-        return ChallengeRequestBudgetEstimate(
-            challenge_request=self,
-            budget_data=self.budget_data,
-            costs_for_tasks=self.costs_for_tasks,
-            base_cost_euros=self.base_cost_euros,
-            capacity_reservation_euros=self.capacity_reservation_euros,
-            total_challenge_price=self.total_challenge_price,
-            total_compute_costs_euros=euros_to_decimal(
-                euros=self.total_compute_costs_euros
-            ),
-            total_storage_costs_euros=euros_to_decimal(
-                euros=self.total_storage_costs_euros
-            ),
-            total_number_of_submissions=self.total_number_of_submissions,
-            total_data_and_docker_storage_bytes=(
-                self.total_data_and_docker_storage_bytes
-            ),
-            total_compute_time=self.total_compute_time,
-            consider_batching=self.consider_batching,
-            batch_mode_without_benefit=self.batch_mode_without_benefit,
-            usd_to_eur_exchange_rate=Decimal(
-                str(settings.COMPONENTS_USD_TO_EUR)
-            ),
-            compute_costs_euros_per_hour=euros_to_decimal(
-                euros=self.compute_costs_euros_per_hour
-            ),
-            storage_costs_euros_per_gb=euros_to_decimal(
-                euros=self.storage_costs_euros_per_gb()
-            ),
-            average_algorithm_container_size_in_gb=(
-                self.average_algorithm_container_size_in_gb
-            ),
-            storage_retention_years=settings.CHALLENGE_NUM_SUPPORT_YEARS,
-            capacity_reservation_pack_size_euros=(
-                settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO
-            ),
-            minimal_compute_and_storage_euros=(
-                settings.CHALLENGE_MINIMAL_COMPUTE_AND_STORAGE_IN_EURO
-            ),
-            job_setup_duration_seconds=settings.COMPONENTS_JOB_SETUP_DURATION,
-            maximum_batch_job_duration_seconds=(
-                settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION
-            ),
-        )
-
-
-def euros_to_decimal(*, euros: float) -> Decimal:
-    return Decimal(f"{euros:.2f}")
-
 
 class ChallengeRequestBudgetEstimate(UUIDModel):
     """
@@ -2283,12 +2232,8 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
     base_cost_euros = models.PositiveIntegerField()
     capacity_reservation_euros = models.PositiveIntegerField()
     total_challenge_price = models.PositiveIntegerField()
-    total_compute_costs_euros = models.DecimalField(
-        max_digits=12, decimal_places=2
-    )
-    total_storage_costs_euros = models.DecimalField(
-        max_digits=12, decimal_places=2
-    )
+    total_compute_costs_euros = models.FloatField()
+    total_storage_costs_euros = models.FloatField()
     costs_for_tasks = models.JSONField(
         editable=False,
         help_text="The costs for each task and each phase in the task",
@@ -2301,15 +2246,9 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
 
     # The rates and parameters the amounts were based on, for reference
     average_algorithm_container_size_in_gb = models.PositiveIntegerField()
-    usd_to_eur_exchange_rate = models.DecimalField(
-        max_digits=10, decimal_places=8
-    )
-    compute_costs_euros_per_hour = models.DecimalField(
-        max_digits=12, decimal_places=2
-    )
-    storage_costs_euros_per_gb = models.DecimalField(
-        max_digits=12, decimal_places=2
-    )
+    usd_to_eur_exchange_rate = models.FloatField()
+    compute_costs_euros_per_hour = models.FloatField()
+    storage_costs_euros_per_gb = models.FloatField()
     storage_retention_years = models.PositiveSmallIntegerField()
     capacity_reservation_pack_size_euros = models.PositiveIntegerField()
     minimal_compute_and_storage_euros = models.PositiveIntegerField()
@@ -2326,7 +2265,60 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
         if not self._state.adding:
             raise ValidationError("Budget estimates cannot be changed.")
         else:
+            self.take_snapshot_of_challenge_request()
             super().save(*args, **kwargs)
+
+    def take_snapshot_of_challenge_request(self):
+        challenge_request = self.challenge_request
+
+        self.budget_data = challenge_request.budget_data
+        self.costs_for_tasks = challenge_request.costs_for_tasks
+        self.base_cost_euros = challenge_request.base_cost_euros
+        self.capacity_reservation_euros = (
+            challenge_request.capacity_reservation_euros
+        )
+        self.total_challenge_price = challenge_request.total_challenge_price
+        self.total_compute_costs_euros = (
+            challenge_request.total_compute_costs_euros
+        )
+        self.total_storage_costs_euros = (
+            challenge_request.total_storage_costs_euros
+        )
+        self.total_number_of_submissions = (
+            challenge_request.total_number_of_submissions
+        )
+        self.total_data_and_docker_storage_bytes = (
+            challenge_request.total_data_and_docker_storage_bytes
+        )
+        self.total_compute_time = challenge_request.total_compute_time
+        self.consider_batching = challenge_request.consider_batching
+        self.batch_mode_without_benefit = (
+            challenge_request.batch_mode_without_benefit
+        )
+
+        self.average_algorithm_container_size_in_gb = (
+            challenge_request.average_algorithm_container_size_in_gb
+        )
+        self.usd_to_eur_exchange_rate = settings.COMPONENTS_USD_TO_EUR
+        self.compute_costs_euros_per_hour = (
+            challenge_request.compute_costs_euros_per_hour
+        )
+        self.storage_costs_euros_per_gb = (
+            challenge_request.storage_costs_euros_per_gb()
+        )
+        self.storage_retention_years = settings.CHALLENGE_NUM_SUPPORT_YEARS
+        self.capacity_reservation_pack_size_euros = (
+            settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO
+        )
+        self.minimal_compute_and_storage_euros = (
+            settings.CHALLENGE_MINIMAL_COMPUTE_AND_STORAGE_IN_EURO
+        )
+        self.job_setup_duration_seconds = (
+            settings.COMPONENTS_JOB_SETUP_DURATION
+        )
+        self.maximum_batch_job_duration_seconds = (
+            settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION
+        )
 
     def get_absolute_url(self) -> str:
         return reverse(
@@ -2345,26 +2337,26 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
         )
 
     @property
-    def total_compute_and_storage_costs_euros(self) -> Decimal:
+    def total_compute_and_storage_costs_euros(self):
         return self.total_compute_costs_euros + self.total_storage_costs_euros
 
     @property
-    def capacity_reservation_compute_euros(self) -> Decimal:
+    def capacity_reservation_compute_euros(self):
         return self._capacity_reservation_share(
             costs_euros=self.total_compute_costs_euros
         )
 
     @property
-    def capacity_reservation_storage_euros(self) -> Decimal:
+    def capacity_reservation_storage_euros(self):
         return self._capacity_reservation_share(
             costs_euros=self.total_storage_costs_euros
         )
 
-    def _capacity_reservation_share(self, *, costs_euros: Decimal) -> Decimal:
+    def _capacity_reservation_share(self, *, costs_euros):
         total_costs_euros = self.total_compute_and_storage_costs_euros
 
         if total_costs_euros == 0:
-            return Decimal(0)
+            return 0.0
         else:
             return (
                 costs_euros

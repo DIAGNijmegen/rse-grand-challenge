@@ -411,9 +411,21 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
 class ChallengeRequestBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
     save_button_text = "Save budget estimate"
 
+    challenge_request = forms.ModelChoiceField(
+        widget=forms.HiddenInput(), queryset=None
+    )
+
+    def __init__(self, *args, challenge_request, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["challenge_request"].queryset = (
+            ChallengeRequest.objects.filter(pk=challenge_request.pk)
+        )
+        self.fields["challenge_request"].initial = challenge_request
+
     class Meta:
         model = ChallengeRequestBudgetEstimate
-        fields = ("label",)
+        fields = ("challenge_request", "label")
 
 
 def _get_budget_data_schema():

@@ -51,11 +51,11 @@ class Migration(migrations.Migration):
                 ("total_challenge_price", models.PositiveIntegerField()),
                 (
                     "total_compute_costs_euros",
-                    models.DecimalField(decimal_places=2, max_digits=12),
+                    models.FloatField(),
                 ),
                 (
                     "total_storage_costs_euros",
-                    models.DecimalField(decimal_places=2, max_digits=12),
+                    models.FloatField(),
                 ),
                 (
                     "costs_for_tasks",
@@ -81,15 +81,15 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "usd_to_eur_exchange_rate",
-                    models.DecimalField(decimal_places=8, max_digits=10),
+                    models.FloatField(),
                 ),
                 (
                     "compute_costs_euros_per_hour",
-                    models.DecimalField(decimal_places=2, max_digits=12),
+                    models.FloatField(),
                 ),
                 (
                     "storage_costs_euros_per_gb",
-                    models.DecimalField(decimal_places=2, max_digits=12),
+                    models.FloatField(),
                 ),
                 (
                     "storage_retention_years",

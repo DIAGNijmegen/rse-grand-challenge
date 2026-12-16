@@ -148,13 +148,6 @@ class ChallengeRequestBudgetEstimateFactory(factory.django.DjangoModelFactory):
     challenge_request = factory.SubFactory(ChallengeRequestFactory)
     label = ""
 
-    @classmethod
-    def _create(cls, model_class, *args, **kwargs):
-        estimate = kwargs["challenge_request"].build_budget_estimate()
-        estimate.label = kwargs["label"]
-        estimate.save()
-        return estimate
-
 
 class PageFactory(factory.django.DjangoModelFactory):
     class Meta:

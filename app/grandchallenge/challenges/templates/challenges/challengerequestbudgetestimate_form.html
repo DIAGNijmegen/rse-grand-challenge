@@ -3,20 +3,20 @@
 {% load crispy_forms_tags %}
 
 {% block title %}
-    Save budget estimate - {{ view.challenge_request.title }} - {{ block.super }}
+    Save budget estimate - {{ challenge_request.title }} - {{ block.super }}
 {% endblock %}
 
 {% block breadcrumbs %}
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="{% url 'challenges:list' %}">Challenges</a></li>
         <li class="breadcrumb-item"><a href="{% url 'challenges:requests-list' %}">Challenge Requests</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'challenges:requests-detail' pk=view.challenge_request.pk %}">{{ view.challenge_request.title }}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'challenges:requests-detail' pk=challenge_request.pk %}">{{ challenge_request.title }}</a></li>
         <li class="breadcrumb-item active" aria-current="page">Save budget estimate</li>
     </ol>
 {% endblock %}
 
 {% block content %}
-    <h2>Save budget estimate - {{ view.challenge_request.short_name }}</h2>
+    <h2>Save budget estimate - {{ challenge_request.short_name }}</h2>
 
     <p>
         This saves a snapshot of the current budget estimate of the challenge request.

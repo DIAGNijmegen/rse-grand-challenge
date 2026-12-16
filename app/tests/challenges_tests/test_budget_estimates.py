@@ -1,5 +1,4 @@
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 from django.contrib import admin
@@ -10,6 +9,7 @@ from guardian.shortcuts import assign_perm
 from grandchallenge.challenges.admin import (
     ChallengeRequestBudgetEstimateAdmin,
 )
+from grandchallenge.challenges.forms import ChallengeRequestBudgetEstimateForm
 from grandchallenge.challenges.models import (
     ChallengeRequest,
     ChallengeRequestBudgetEstimate,
@@ -26,17 +26,40 @@ from tests.utils import get_view_for_user
 
 
 @pytest.mark.django_db
-def test_build_budget_estimate_does_not_save() -> None:
+def test_saving_a_new_estimate_takes_a_snapshot_of_the_request() -> None:
     challenge_request = ChallengeRequestFactory()
+    estimate = ChallengeRequestBudgetEstimate(
+        challenge_request=challenge_request, label="Option A"
+    )
 
-    estimate = challenge_request.build_budget_estimate()
+    estimate.save()
+    estimate.refresh_from_db()
 
-    assert estimate._state.adding
-    assert not ChallengeRequestBudgetEstimate.objects.exists()
+    assert estimate.label == "Option A"
+    assert estimate.budget_data == challenge_request.budget_data
+    assert estimate.base_cost_euros == challenge_request.base_cost_euros
+    assert estimate.costs_for_tasks == challenge_request.costs_for_tasks
 
 
-def as_euros(value: float) -> Decimal:
-    return Decimal(f"{value:.2f}")
+@pytest.mark.django_db
+def test_budget_estimate_form_rejects_other_challenge_requests() -> None:
+    challenge_request = ChallengeRequestFactory()
+    other_challenge_request = ChallengeRequestFactory()
+
+    def get_form(
+        *, challenge_request_pk: str
+    ) -> ChallengeRequestBudgetEstimateForm:
+        return ChallengeRequestBudgetEstimateForm(
+            challenge_request=challenge_request,
+            data={"challenge_request": challenge_request_pk, "label": ""},
+        )
+
+    assert get_form(challenge_request_pk=str(challenge_request.pk)).is_valid()
+
+    form = get_form(challenge_request_pk=str(other_challenge_request.pk))
+
+    assert not form.is_valid()
+    assert "challenge_request" in form.errors
 
 
 @pytest.mark.django_db
@@ -65,17 +88,11 @@ def test_budget_estimate_stores_the_quoted_amounts() -> None:
         "consider_batching",
         "batch_mode_without_benefit",
         "average_algorithm_container_size_in_gb",
-    ):
-        assert getattr(estimate, field_name) == getattr(
-            challenge_request, field_name
-        ), field_name
-
-    for field_name in (
         "total_compute_costs_euros",
         "total_storage_costs_euros",
     ):
-        assert getattr(estimate, field_name) == as_euros(
-            getattr(challenge_request, field_name)
+        assert getattr(estimate, field_name) == getattr(
+            challenge_request, field_name
         ), field_name
 
     for property_name in (
@@ -83,12 +100,11 @@ def test_budget_estimate_stores_the_quoted_amounts() -> None:
         "capacity_reservation_compute_euros",
         "capacity_reservation_storage_euros",
     ):
-        assert abs(
-            getattr(estimate, property_name)
-            - as_euros(getattr(challenge_request, property_name))
-        ) <= Decimal("0.01"), property_name
+        assert getattr(estimate, property_name) == pytest.approx(
+            getattr(challenge_request, property_name)
+        ), property_name
 
-    assert estimate.storage_costs_euros_per_gb == as_euros(
+    assert estimate.storage_costs_euros_per_gb == (
         challenge_request.storage_costs_euros_per_gb()
     )
     assert estimate.consider_batching
@@ -112,8 +128,8 @@ def test_budget_estimate_stores_the_components_of_the_rates(
     )
     estimate.refresh_from_db()
 
-    assert estimate.usd_to_eur_exchange_rate == Decimal("0.5")
-    assert estimate.compute_costs_euros_per_hour == as_euros(
+    assert estimate.usd_to_eur_exchange_rate == 0.5
+    assert estimate.compute_costs_euros_per_hour == (
         challenge_request.compute_costs_euros_per_hour
     )
     assert estimate.storage_retention_years == 7
@@ -238,10 +254,11 @@ def test_capacity_split_follows_the_compute_and_storage_ratio() -> None:
     assert (
         estimate.capacity_reservation_compute_euros
         + estimate.capacity_reservation_storage_euros
-        == pytest.approx(Decimal(estimate.capacity_reservation_euros))
+        == pytest.approx(estimate.capacity_reservation_euros)
     )
-    assert estimate.capacity_reservation_compute_euros / Decimal(
-        estimate.capacity_reservation_euros
+    assert (
+        estimate.capacity_reservation_compute_euros
+        / estimate.capacity_reservation_euros
     ) == pytest.approx(
         estimate.total_compute_costs_euros
         / estimate.total_compute_and_storage_costs_euros
@@ -250,8 +267,8 @@ def test_capacity_split_follows_the_compute_and_storage_ratio() -> None:
 
 def test_capacity_split_is_zero_without_costs() -> None:
     estimate = ChallengeRequestBudgetEstimate(
-        total_compute_costs_euros=Decimal("0"),
-        total_storage_costs_euros=Decimal("0"),
+        total_compute_costs_euros=0.0,
+        total_storage_costs_euros=0.0,
         capacity_reservation_euros=1000,
         capacity_reservation_pack_size_euros=500,
     )
@@ -393,22 +410,6 @@ def test_budget_estimate_detail_links_to_prefilled_invoice_admin(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_create_view_shows_form_to_reviewers(
-    *, client, challenge_reviewer
-) -> None:
-    challenge_request = ChallengeRequestFactory()
-
-    response = get_view_for_user(
-        client=client,
-        viewname="challenges:requests-budget-estimate-create",
-        reverse_kwargs={"pk": challenge_request.pk},
-        user=challenge_reviewer,
-    )
-
-    assert response.status_code == 200
-
-
-@pytest.mark.django_db
 def test_budget_estimate_create_view_creates_estimate(
     *, client, challenge_reviewer
 ) -> None:
@@ -420,7 +421,7 @@ def test_budget_estimate_create_view_creates_estimate(
         viewname="challenges:requests-budget-estimate-create",
         reverse_kwargs={"pk": challenge_request.pk},
         user=challenge_reviewer,
-        data={"label": "Option B"},
+        data={"challenge_request": challenge_request.pk, "label": "Option B"},
     )
 
     estimate = challenge_request.budget_estimates.get()
@@ -444,11 +445,31 @@ def test_budget_estimate_create_view_rejects_too_long_label(
         viewname="challenges:requests-budget-estimate-create",
         reverse_kwargs={"pk": challenge_request.pk},
         user=challenge_reviewer,
-        data={"label": "x" * 100},
+        data={"challenge_request": challenge_request.pk, "label": "x" * 100},
     )
 
     assert response.status_code == 200
     assert not challenge_request.budget_estimates.exists()
+
+
+@pytest.mark.django_db
+def test_budget_estimate_create_view_rejects_another_challenge_request(
+    *, client, challenge_reviewer
+) -> None:
+    challenge_request = ChallengeRequestFactory()
+    other_challenge_request = ChallengeRequestFactory()
+
+    response = get_view_for_user(
+        client=client,
+        method=client.post,
+        viewname="challenges:requests-budget-estimate-create",
+        reverse_kwargs={"pk": challenge_request.pk},
+        user=challenge_reviewer,
+        data={"challenge_request": other_challenge_request.pk, "label": ""},
+    )
+
+    assert response.status_code == 200
+    assert not ChallengeRequestBudgetEstimate.objects.exists()
 
 
 @pytest.mark.django_db

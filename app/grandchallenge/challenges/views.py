@@ -354,10 +354,13 @@ class ChallengeRequestBudgetEstimateCreate(
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs.update(
-            {"instance": self.challenge_request.build_budget_estimate()}
-        )
+        kwargs.update({"challenge_request": self.challenge_request})
         return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({"challenge_request": self.challenge_request})
+        return context
 
 
 class ChallengeRequestBudgetEstimateDetail(DetailView):
