@@ -13,6 +13,7 @@ Only the footer metadata of the file is used, the data are never read.
 
 from collections import Counter
 from pathlib import Path
+from types import MappingProxyType
 
 import pyarrow
 from django.core.exceptions import ValidationError
@@ -21,34 +22,38 @@ from pyarrow import parquet
 # The column types that can be used in an expected schema. This is an explicit
 # allowlist so that user input is never evaluated, the keys are also used
 # as the enum in PARQUET_SCHEMA_SCHEMA. Extend this to support more types.
-PARQUET_COLUMN_TYPES = {
-    "bool": pyarrow.bool_(),
-    "int8": pyarrow.int8(),
-    "int16": pyarrow.int16(),
-    "int32": pyarrow.int32(),
-    "int64": pyarrow.int64(),
-    "uint8": pyarrow.uint8(),
-    "uint16": pyarrow.uint16(),
-    "uint32": pyarrow.uint32(),
-    "uint64": pyarrow.uint64(),
-    "float32": pyarrow.float32(),
-    "float64": pyarrow.float64(),
-    "string": pyarrow.string(),
-    "large_string": pyarrow.large_string(),
-    "binary": pyarrow.binary(),
-    "large_binary": pyarrow.large_binary(),
-    "date32": pyarrow.date32(),
-    "date64": pyarrow.date64(),
-    **{
-        f"timestamp[{unit}]": pyarrow.timestamp(unit)
-        for unit in ("s", "ms", "us", "ns")
-    },
-}
+PARQUET_COLUMN_TYPES = MappingProxyType(
+    {
+        "bool": pyarrow.bool_(),
+        "int8": pyarrow.int8(),
+        "int16": pyarrow.int16(),
+        "int32": pyarrow.int32(),
+        "int64": pyarrow.int64(),
+        "uint8": pyarrow.uint8(),
+        "uint16": pyarrow.uint16(),
+        "uint32": pyarrow.uint32(),
+        "uint64": pyarrow.uint64(),
+        "float32": pyarrow.float32(),
+        "float64": pyarrow.float64(),
+        "string": pyarrow.string(),
+        "large_string": pyarrow.large_string(),
+        "binary": pyarrow.binary(),
+        "large_binary": pyarrow.large_binary(),
+        "date32": pyarrow.date32(),
+        "date64": pyarrow.date64(),
+        **{
+            f"timestamp[{unit}]": pyarrow.timestamp(unit)
+            for unit in ("s", "ms", "us", "ns")
+        },
+    }
+)
 
-_TYPE_NAMES = {
-    arrow_type: type_name
-    for type_name, arrow_type in PARQUET_COLUMN_TYPES.items()
-}
+_TYPE_NAMES = MappingProxyType(
+    {
+        arrow_type: type_name
+        for type_name, arrow_type in PARQUET_COLUMN_TYPES.items()
+    }
+)
 
 
 def validate_parquet_file(*, file: Path | str, parquet_schema: dict) -> None:

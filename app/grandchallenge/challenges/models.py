@@ -1,4 +1,5 @@
 import datetime
+import json
 import logging
 import math
 from decimal import Decimal
@@ -1039,6 +1040,16 @@ def default_selectable_gpu_types():
     return [GPUTypeChoices.NO_GPU, GPUTypeChoices.T4]
 
 
+def format_budget_data(budget_data):
+    """Format budget data as a JSON object with one key per line"""
+    lines = [
+        f"  {json.dumps(name)}: {json.dumps(budget_data[name])}"
+        for name in budget_field_names
+        if name in budget_data
+    ]
+    return "{\n" + ",\n".join(lines) + "\n}"
+
+
 class BudgetInputsMixin(models.Model):
     """The fields that the budget calculation is based on."""
 
@@ -1239,6 +1250,15 @@ class BudgetInputsMixin(models.Model):
             field = self._meta.get_field(field_name)
             budget_fields[field.verbose_name] = field.value_to_string(self)
         return budget_fields
+
+    @property
+    def budget_data_json(self):
+        return format_budget_data(
+            {
+                field_name: getattr(self, field_name)
+                for field_name in budget_field_names
+            }
+        )
 
     class Meta:
         abstract = True

@@ -42,9 +42,9 @@ ADMINS = (
 # Who gets the 404 notifications?
 manager_email = os.environ.get("MANAGER_EMAIL", None)
 if manager_email:
-    MANAGERS = [("Manager", manager_email)]
+    MANAGERS = (("Manager", manager_email),)
 
-IGNORABLE_404_URLS = []
+IGNORABLE_404_URLS = ()
 
 # Used as starting points for various other paths. realpath(__file__) starts in
 # the config dir. We need to  go one dir higher so path.join("..")
@@ -57,7 +57,7 @@ if strtobool(os.environ.get("POSTGRES_USE_RDS_PROXY", "false")):
 else:
     ssl_root_cert = "global-bundle.pem"
 
-DATABASES = {
+DATABASES = {  # noqa: B916
     "default": {
         "ENGINE": "grandchallenge.core.db.postgres_iam",
         "NAME": os.environ.get("POSTGRES_DB", "grandchallenge"),
@@ -153,7 +153,7 @@ GCAPI_LOWEST_SUPPORTED_VERSION = os.environ.get(
 # Storage
 #
 ##############################################################################
-STORAGES = {
+STORAGES = {  # noqa: B916
     "default": {
         "BACKEND": "grandchallenge.core.storage.PublicS3Storage",
     },
@@ -177,13 +177,13 @@ AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME")
 AWS_S3_URL_PROTOCOL = os.environ.get("AWS_S3_URL_PROTOCOL", "https:")
 
 # This is for storing files that should not be served to the public
-PRIVATE_S3_STORAGE_KWARGS = {
+PRIVATE_S3_STORAGE_KWARGS = {  # noqa: B916
     "bucket_name": os.environ.get(
         "PRIVATE_S3_STORAGE_BUCKET_NAME", "grand-challenge-private"
     )
 }
 
-PROTECTED_S3_STORAGE_KWARGS = {
+PROTECTED_S3_STORAGE_KWARGS = {  # noqa: B916
     "bucket_name": os.environ.get(
         "PROTECTED_S3_STORAGE_BUCKET_NAME", "grand-challenge-protected"
     ),
@@ -203,7 +203,7 @@ PROTECTED_S3_STORAGE_CLOUDFRONT_DOMAIN = os.environ.get(
 
 PUBLIC_FILE_CACHE_CONTROL = "max-age=315360000, public, immutable"
 
-PUBLIC_S3_STORAGE_KWARGS = {
+PUBLIC_S3_STORAGE_KWARGS = {  # noqa: B916
     "bucket_name": os.environ.get(
         "PUBLIC_S3_STORAGE_BUCKET_NAME", "grand-challenge-public"
     ),
@@ -271,13 +271,13 @@ AWS_HEALTH_IMAGING_IMPORT_ROLE_ARN = os.environ.get(
 REDIS_ENDPOINT = os.environ.get("REDIS_ENDPOINT", "redis://redis:6379")
 
 if strtobool(os.environ.get("GRAND_CHALLENGE_USE_LOC_MEM_CACHE", "false")):
-    CACHES = {
+    CACHES = {  # noqa: B916
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         }
     }
 else:
-    CACHES = {
+    CACHES = {  # noqa: B916
         "default": {
             "BACKEND": "django_redis.cache.RedisCache",
             "LOCATION": f"{REDIS_ENDPOINT}/0",
@@ -308,9 +308,9 @@ CSRF_COOKIE_SECURE = strtobool(os.environ.get("CSRF_COOKIE_SECURE", "True"))
 # of the CSRF token as existing ones are already in use.
 CSRF_COOKIE_DOMAIN = SESSION_COOKIE_DOMAIN
 CSRF_COOKIE_NAME = "_csrftoken"
-CSRF_TRUSTED_ORIGINS = [
-    f"{DEFAULT_SCHEME}://*{SESSION_COOKIE_DOMAIN}{f':{SITE_SERVER_PORT}' if SITE_SERVER_PORT else ''}"
-]
+CSRF_TRUSTED_ORIGINS = (
+    f"{DEFAULT_SCHEME}://*{SESSION_COOKIE_DOMAIN}{f':{SITE_SERVER_PORT}' if SITE_SERVER_PORT else ''}",
+)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = strtobool(os.environ.get("SECURE_SSL_REDIRECT", "True"))
 
@@ -325,7 +325,7 @@ def get_private_ip():
 
 # Set the allowed hosts to the cookie domain
 # Adding the private ip allows the health check to work
-ALLOWED_HOSTS = [SESSION_COOKIE_DOMAIN, get_private_ip()]
+ALLOWED_HOSTS = (SESSION_COOKIE_DOMAIN, get_private_ip())
 
 # Security options
 SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0"))
@@ -345,7 +345,7 @@ SECURE_REFERRER_POLICY = os.environ.get(
     "SECURE_REFERRER_POLICY", "strict-origin-when-cross-origin"
 )
 
-PERMISSIONS_POLICY = {
+PERMISSIONS_POLICY = {  # noqa: B916
     "accelerometer": [],
     "ambient-light-sensor": [],
     "autoplay": [],
@@ -389,9 +389,7 @@ STATICFILES_FINDERS = (
 VENDORED_STATIC_ROOT = os.environ.get(
     "VENDORED_STATIC_ROOT", "/opt/vendored/static"
 )
-STATICFILES_DIRS = [
-    ("vendored", VENDORED_STATIC_ROOT),
-]
+STATICFILES_DIRS = (("vendored", VENDORED_STATIC_ROOT),)
 
 # CSS Compression settings
 # base.scss imports the vendored bootstrap/bootswatch scss. Those live in
@@ -418,7 +416,7 @@ default_loaders = [
 
 cached_loaders = [("django.template.loaders.cached.Loader", default_loaders)]
 
-TEMPLATES = [
+TEMPLATES = (
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
@@ -441,8 +439,8 @@ TEMPLATES = [
             ],
             "loaders": default_loaders if DEBUG else cached_loaders,
         },
-    }
-]
+    },
+)
 
 MIDDLEWARE = (
     "django.middleware.security.SecurityMiddleware",  # Keep security at top
@@ -475,7 +473,7 @@ MIDDLEWARE = (
 # Python dotted path to the WSGI application used by Django's runserver.
 WSGI_APPLICATION = "config.wsgi.application"
 
-DJANGO_APPS = [
+DJANGO_APPS = (
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sites",
@@ -489,9 +487,9 @@ DJANGO_APPS = [
     "django.contrib.sitemaps",
     "django.contrib.redirects",
     "django.forms",
-]
+)
 
-THIRD_PARTY_APPS = [
+THIRD_PARTY_APPS = (
     "guardian",  # per object permissions
     "rest_framework",  # provides REST API
     "knox",  # token auth for REST API
@@ -515,9 +513,9 @@ THIRD_PARTY_APPS = [
     "actstream",
     "grandchallenge.notifications",
     "lambda_tasks",
-]
+)
 
-LOCAL_APPS = [
+LOCAL_APPS = (
     "grandchallenge.admins",
     "grandchallenge.anatomy",
     "grandchallenge.api",
@@ -566,21 +564,21 @@ LOCAL_APPS = [
     "grandchallenge.discussion_forums",
     "grandchallenge.forge",
     "grandchallenge.contact",
-]
+)
 
-LEGACY_APPS = [
+LEGACY_APPS = (
     # Applications that can be removed when all instances are up-to-date
-]
+)
 
 INSTALLED_APPS = DJANGO_APPS + LOCAL_APPS + THIRD_PARTY_APPS + LEGACY_APPS
 
 ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "django-admin")
 
-AUTHENTICATION_BACKENDS = [
+AUTHENTICATION_BACKENDS = (
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
     "guardian.backends.ObjectPermissionBackend",
-]
+)
 
 ##############################################################################
 #
@@ -595,14 +593,14 @@ AUTHENTICATION_BACKENDS = [
 ACCOUNT_ADAPTER = "grandchallenge.profiles.adapters.AccountAdapter"
 ACCOUNT_SIGNUP_FORM_CLASS = "grandchallenge.profiles.forms.SignupForm"
 
-ACCOUNT_LOGIN_METHODS = {"email", "username"}
-ACCOUNT_SIGNUP_FIELDS = [
+ACCOUNT_LOGIN_METHODS = frozenset({"email", "username"})
+ACCOUNT_SIGNUP_FIELDS = (
     "username*",
     "email*",
     "email2*",
     "password1*",
     "password2*",
-]
+)
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
@@ -635,7 +633,7 @@ LOGIN_REDIRECT_URL = "/users/profile/"
 #
 ##############################################################################
 
-PICTURES = {
+PICTURES = {  # noqa: B916
     "BREAKPOINTS": {
         # should be identical to the ones used in your CSS library.
         "xs": 576,
@@ -659,7 +657,7 @@ PICTURES = {
 ##############################################################################
 
 ACTSTREAM_ENABLE = strtobool(os.environ.get("ACTSTREAM_ENABLE", "True"))
-ACTSTREAM_SETTINGS = {
+ACTSTREAM_SETTINGS = {  # noqa: B916
     "MANAGER": "actstream.managers.ActionManager",
     "FETCH_RELATIONS": True,
     "USE_JSONFIELD": True,
@@ -670,14 +668,14 @@ MARKDOWNX_MEDIA_PATH = now().strftime("i/%Y/%m/%d/")
 MARKDOWNX_MARKDOWNIFY_FUNCTION = (
     "grandchallenge.core.templatetags.bleach.md2html"
 )
-MARKDOWNX_IMAGE_MAX_SIZE = {"size": (2000, 0), "quality": 90}
+MARKDOWNX_IMAGE_MAX_SIZE = {"size": (2000, 0), "quality": 90}  # noqa: B916
 MARKDOWNX_EDITOR_RESIZABLE = "False"
 
 FORUMS_MIN_ACCOUNT_AGE_DAYS = int(
     os.environ.get("FORUMS_MIN_ACCOUNT_AGE_DAYS", "2")
 )
 
-AUTH_PASSWORD_VALIDATORS = [
+AUTH_PASSWORD_VALIDATORS = (
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
     },
@@ -688,11 +686,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"
     },
-]
+)
 
 # A sample logging configuration. More info in configuration can be found at
 # https://docs.djangoproject.com/en/dev/topics/logging/ .
-LOGGING = {
+LOGGING = {  # noqa: B916
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
@@ -741,7 +739,7 @@ if SENTRY_DSN:
 #
 ###############################################################################
 
-REST_FRAMEWORK = {
+REST_FRAMEWORK = {  # noqa: B916
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAdminUser",),
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "knox.auth.TokenAuthentication",
@@ -755,7 +753,7 @@ REST_FRAMEWORK = {
     "DURATION_FORMAT": "iso-8601",
 }
 
-SPECTACULAR_SETTINGS = {
+SPECTACULAR_SETTINGS = {  # noqa: B916
     "SCHEMA_PATH_PREFIX": r"/api/v[0-9]",
     "TITLE": f"{SESSION_COOKIE_DOMAIN.lstrip('.')} API",
     "DESCRIPTION": f"The API for {SESSION_COOKIE_DOMAIN.lstrip('.')}.",
@@ -775,9 +773,9 @@ SPECTACULAR_SETTINGS = {
 ###############################################################################
 
 VALID_SUBDOMAIN_REGEX = r"[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?"
-CORS_ALLOWED_ORIGIN_REGEXES = [
+CORS_ALLOWED_ORIGIN_REGEXES = (
     rf"^{DEFAULT_SCHEME}:\/\/{VALID_SUBDOMAIN_REGEX}{re.escape(SESSION_COOKIE_DOMAIN)}{f':{SITE_SERVER_PORT}' if SITE_SERVER_PORT else ''}$",
-]
+)
 # SESSION_COOKIE_SAMESITE should be set to "lax" so won't send credentials
 # across domains, but this will allow workstations to access the api
 CORS_ALLOW_CREDENTIALS = True
@@ -796,7 +794,7 @@ CORS_ALLOW_HEADERS = (
 #
 ###############################################################################
 
-LAMBDA_TASKS_QUEUES = {
+LAMBDA_TASKS_QUEUES = {  # noqa: B916
     LambdaTaskQueueChoices.DEFAULT: {
         "queue_url": os.environ.get("LAMBDA_TASKS_DEFAULT_QUEUE_URL", "")
     },
@@ -910,7 +908,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 SELECT2_THEME = "bootstrap-5"
 
 # When using bootstrap error messages need to be renamed to danger
-MESSAGE_TAGS = {messages.ERROR: "danger"}
+MESSAGE_TAGS = {messages.ERROR: "danger"}  # noqa: B916
 
 ###############################################################################
 #
@@ -994,35 +992,37 @@ WORKSTATIONS_SESSION_DURATION_LIMIT = int(
 WORKSTATIONS_ACTIVE_REGIONS = os.environ.get(
     "WORKSTATIONS_ACTIVE_REGIONS", AWS_DEFAULT_REGION
 ).split(",")
-WORKSTATIONS_RENDERING_SUBDOMAINS = {
-    # Possible AWS regions
-    *[
-        "-".join(z)
-        for z in product(
-            ["us", "af", "ap", "ca", "cn", "eu", "me", "sa"],
-            [
-                "east",
-                "west",
-                "south",
-                "north",
-                "central",
-                "northeast",
-                "southeast",
-                "northwest",
-                "southwest",
-            ],
-            ["1", "2", "3"],
-        )
-    ],
-    # User defined regions
-    "eu-nl-1",
-    "eu-nl-2",
-}
+WORKSTATIONS_RENDERING_SUBDOMAINS = frozenset(
+    {
+        # Possible AWS regions
+        *[
+            "-".join(z)
+            for z in product(
+                ["us", "af", "ap", "ca", "cn", "eu", "me", "sa"],
+                [
+                    "east",
+                    "west",
+                    "south",
+                    "north",
+                    "central",
+                    "northeast",
+                    "southeast",
+                    "northwest",
+                    "southwest",
+                ],
+                ["1", "2", "3"],
+            )
+        ],
+        # User defined regions
+        "eu-nl-1",
+        "eu-nl-2",
+    }
+)
 # Number of minutes grace period before the container is stopped
 WORKSTATIONS_GRACE_MINUTES = 5
 
 # Extra domains to broadcast workstation control messages to. Used in tests.
-WORKSTATIONS_EXTRA_BROADCAST_DOMAINS = []
+WORKSTATIONS_EXTRA_BROADCAST_DOMAINS = ()
 
 # The limit on concurrent API requests for each workstation session
 WORKSTATIONS_MAX_CONCURRENT_API_REQUESTS = int(
@@ -1112,55 +1112,59 @@ ALGORITHM_IMAGES_COMPLIMENTARY_EDITOR_JOBS = int(
 )
 
 # Disallow some challenge names due to subdomain or media folder clashes
-DISALLOWED_CHALLENGE_NAMES = {
-    "m",
-    IMAGE_FILES_SUBDIRECTORY,
-    "logos",
-    "banners",
-    "mugshots",
-    "docker",
-    EVALUATION_FILES_SUBDIRECTORY,
-    EVALUATION_SUPPLEMENTARY_FILES_SUBDIRECTORY,
-    "favicon",
-    "i",
-    "cache",
-    "challenge",
-    "challenges",
-    "static",
-    *USERNAME_DENYLIST,
-    *WORKSTATIONS_RENDERING_SUBDOMAINS,
-}
+DISALLOWED_CHALLENGE_NAMES = frozenset(
+    {
+        "m",
+        IMAGE_FILES_SUBDIRECTORY,
+        "logos",
+        "banners",
+        "mugshots",
+        "docker",
+        EVALUATION_FILES_SUBDIRECTORY,
+        EVALUATION_SUPPLEMENTARY_FILES_SUBDIRECTORY,
+        "favicon",
+        "i",
+        "cache",
+        "challenge",
+        "challenges",
+        "static",
+        *USERNAME_DENYLIST,
+        *WORKSTATIONS_RENDERING_SUBDOMAINS,
+    }
+)
 
 # Disallow registration from certain domains
-DISALLOWED_EMAIL_DOMAINS = {
-    "qq.com",
-    "aol.com",
-    "usa.com",
-    "yahoo.com",
-    "yahoo.co.uk",
-    "yahoo.it",
-    "seznam.cz",
-    "web.de",
-    "gmx.de",
-    "mail.com",
-    "mail.ru",
-    "verizon.net",
-    "comcast.net",
-    "inbox.ru",
-    "hotmail.com",
-    "outlook.com",
-    "temporam.com",
-    "mona.edu.kg",
-    "mona.edu.pl",
-    "zl.edu.kg",
-    "lw.edu.kg",
-    "edumail.edu.pl",
-    "zorrag.com",
-    "sis.hust.edu.vn",
-    "st.neu.edu.vn",
-    "longkongai.cn",
-    *blocklist,
-}
+DISALLOWED_EMAIL_DOMAINS = frozenset(
+    {
+        "qq.com",
+        "aol.com",
+        "usa.com",
+        "yahoo.com",
+        "yahoo.co.uk",
+        "yahoo.it",
+        "seznam.cz",
+        "web.de",
+        "gmx.de",
+        "mail.com",
+        "mail.ru",
+        "verizon.net",
+        "comcast.net",
+        "inbox.ru",
+        "hotmail.com",
+        "outlook.com",
+        "temporam.com",
+        "mona.edu.kg",
+        "mona.edu.pl",
+        "zl.edu.kg",
+        "lw.edu.kg",
+        "edumail.edu.pl",
+        "zorrag.com",
+        "sis.hust.edu.vn",
+        "st.neu.edu.vn",
+        "longkongai.cn",
+        *blocklist,
+    }
+)
 
 # GitHub App
 GITHUB_APP_INSTALL_URL = os.environ.get("GITHUB_APP_INSTALL_URL", "")
@@ -1231,7 +1235,7 @@ else:
         f"https://{PUBLIC_S3_STORAGE_KWARGS['bucket_name']}.s3.{AWS_DEFAULT_REGION}.amazonaws.com",
     )
 
-CONTENT_SECURITY_POLICY = {
+CONTENT_SECURITY_POLICY = {  # noqa: B916
     "DIRECTIVES": {
         "default-src": csp_constants.NONE,
         "script-src": (
@@ -1316,7 +1320,7 @@ ENABLE_DEBUG_TOOLBAR = False
 
 if DEBUG:
     # Allow localhost in development
-    CORS_ALLOWED_ORIGIN_REGEXES += [r"^http://localhost:8888$"]
+    CORS_ALLOWED_ORIGIN_REGEXES += (r"^http://localhost:8888$",)
 
     if ENABLE_DEBUG_TOOLBAR:
         INSTALLED_APPS += ("debug_toolbar",)
@@ -1326,7 +1330,7 @@ if DEBUG:
             *MIDDLEWARE,
         )
 
-        DEBUG_TOOLBAR_CONFIG = {
+        DEBUG_TOOLBAR_CONFIG = {  # noqa: B916
             "SHOW_TOOLBAR_CALLBACK": "config.toolbar_callback",
             "RESULTS_CACHE_SIZE": 100,
         }

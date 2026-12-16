@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 TEST_RESOURCES = Path(__file__).parent / "resources"
 
-DEFAULT_PHASE_CONTEXT_STUB = {
+DEFAULT_PHASE_CONTEXT_STUB = {  # noqa: B916
     "challenge": {
         "slug": "challenge-slug",
         "url": "https://challenge-slug.grand-challenge.org/",
@@ -193,7 +193,7 @@ DEFAULT_PHASE_CONTEXT_STUB = {
 }
 
 
-DEFAULT_ALGORITHM_CONTEXT_STUB = {
+DEFAULT_ALGORITHM_CONTEXT_STUB = {  # noqa: B916
     "title": "An algorithm",
     "slug": "an-algorithm",
     "url": "https://grand-challenge.org/algorithms/an-algorithm/",

@@ -3,6 +3,7 @@ import json
 import uuid
 from contextlib import nullcontext
 from pathlib import Path
+from types import MappingProxyType
 from unittest.mock import MagicMock, call
 
 import pyarrow
@@ -290,7 +291,7 @@ def test_parquet_file_passes_civ_file_validators():
     civ.full_clean()
 
 
-VALID_PARQUET_SCHEMA = {
+VALID_PARQUET_SCHEMA = {  # noqa: B916
     "columns": [
         {"name": "id", "type": "int64", "nullable": False},
         {"name": "label", "type": "string"},
@@ -2389,11 +2390,13 @@ def test_reserved_socket_slugs():
         )
 
 
-FILE_CONTENT_VALIDATORS = {
-    InterfaceKindChoices.NEWICK: "validate_newick_tree_format",
-    InterfaceKindChoices.BIOM: "validate_biom_format",
-    InterfaceKindChoices.PARQUET: "validate_parquet_file",
-}
+FILE_CONTENT_VALIDATORS = MappingProxyType(
+    {
+        InterfaceKindChoices.NEWICK: "validate_newick_tree_format",
+        InterfaceKindChoices.BIOM: "validate_biom_format",
+        InterfaceKindChoices.PARQUET: "validate_parquet_file",
+    }
+)
 
 
 @pytest.mark.parametrize("kind", sorted(InterfaceKinds.file))

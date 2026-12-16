@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from pathlib import Path
+from types import MappingProxyType
 
 import aioboto3
 from asgiref.sync import async_to_sync
@@ -14,27 +15,29 @@ from grandchallenge.components.backends.base import (
 
 logger = logging.getLogger(__name__)
 
-CONTENT_TYPES = {
-    "": "application/octet-stream",
-    ".css": "text/css",
-    ".eot": "application/vnd.ms-fontobject",
-    ".gif": "image/gif",
-    ".ico": "image/x-icon",
-    ".jpg": "image/jpeg",
-    ".js": "application/javascript",
-    ".json": "application/json",
-    ".map": "application/json",
-    ".md": "text/markdown",
-    ".mjs": "application/javascript",
-    ".png": "image/png",
-    ".rst": "text/x-rst",
-    ".scss": "text/x-scss",
-    ".svg": "image/svg+xml",
-    ".ttf": "font/ttf",
-    ".txt": "text/plain",
-    ".woff": "font/woff",
-    ".woff2": "font/woff2",
-}
+CONTENT_TYPES = MappingProxyType(
+    {
+        "": "application/octet-stream",
+        ".css": "text/css",
+        ".eot": "application/vnd.ms-fontobject",
+        ".gif": "image/gif",
+        ".ico": "image/x-icon",
+        ".jpg": "image/jpeg",
+        ".js": "application/javascript",
+        ".json": "application/json",
+        ".map": "application/json",
+        ".md": "text/markdown",
+        ".mjs": "application/javascript",
+        ".png": "image/png",
+        ".rst": "text/x-rst",
+        ".scss": "text/x-scss",
+        ".svg": "image/svg+xml",
+        ".ttf": "font/ttf",
+        ".txt": "text/plain",
+        ".woff": "font/woff",
+        ".woff2": "font/woff2",
+    }
+)
 
 
 async def s3_upload_file(
