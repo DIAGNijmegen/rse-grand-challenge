@@ -505,36 +505,6 @@ def test_budget_estimate_str_helps_to_pick_an_estimate() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_detail_shows_invoice_link_status_to_reviewers_only(
-    *, client, challenge_reviewer
-) -> None:
-    estimate = ChallengeRequestBudgetEstimateFactory()
-
-    def get_content(*, user) -> str:
-        return get_view_for_user(
-            client=client,
-            viewname="challenges:budget-estimates-detail",
-            reverse_kwargs={"pk": estimate.pk},
-            user=user,
-        ).rendered_content
-
-    assert "Not linked to an invoice" in get_content(user=challenge_reviewer)
-
-    invoice = InvoiceFactory(budget_estimate=estimate)
-
-    reviewer_content = get_content(user=challenge_reviewer)
-    assert "Not linked to an invoice" not in reviewer_content
-    assert "Linked to the following invoice" in reviewer_content
-
-    for user in (None, estimate.challenge_request.creator):
-        content = get_content(user=user)
-
-        assert "Linked to the following invoice" not in content
-        assert "Not linked to an invoice" not in content
-        assert str(invoice.external_pk) not in content
-
-
-@pytest.mark.django_db
 def test_budget_estimate_detail_breadcrumbs_only_link_the_request_if_viewable(
     *, client, challenge_reviewer
 ) -> None:

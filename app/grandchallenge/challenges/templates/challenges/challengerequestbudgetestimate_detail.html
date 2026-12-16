@@ -31,33 +31,27 @@
     </div>
 
     {% get_obj_perms request.user for object.challenge_request as "user_perms" %}
-    {% if 'review_challengerequest' in user_perms or perms.invoices.add_invoice %}
+    {% if 'review_challengerequest' in user_perms %}
         <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-            {% if 'review_challengerequest' in user_perms %}
-                <div class="flex-grow-1 bg-light rounded p-3">
-                    {% with invoices=object.invoices.all %}
-                        {% if invoices %}
-                            <p class="fw-bold">Linked to the following invoice(s):</p>
-                            <ul class="mb-0">
-                                {% for invoice in invoices %}
-                                    <li>
-                                        {% get_obj_perms request.user for invoice as "invoice_perms" %}
-                                        {% if 'view_invoice' in invoice_perms %}
-                                            <a href="{% url 'invoices:detail' challenge_short_name=invoice.challenge.short_name external_pk=invoice.external_pk %}">{{ invoice.pk }}</a>
-                                        {% else %}
-                                            {{ invoice.pk }}
-                                        {% endif %}
-                                        for {{ invoice.challenge.short_name }}
-                                        {{ invoice.get_status_badge }}
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        {% else %}
-                            Not linked to an invoice.
-                        {% endif %}
-                    {% endwith %}
-                </div>
-            {% endif %}
+            <div class="flex-grow-1 bg-light rounded p-3">
+                <p class="fw-bold">Invoices:</p>
+                <ul class="mb-0">
+                    {% for invoice in object.invoices.all %}
+                        <li>
+                            {% get_obj_perms request.user for invoice as "invoice_perms" %}
+                            {% if 'view_invoice' in invoice_perms %}
+                                <a href="{% url 'invoices:detail' challenge_short_name=invoice.challenge.short_name external_pk=invoice.external_pk %}">{{ invoice.pk }}</a>
+                            {% else %}
+                                {{ invoice.pk }}
+                            {% endif %}
+                            for {{ invoice.challenge.short_name }}
+                            {{ invoice.get_status_badge }}
+                        </li>
+                      {% empty %}
+                        <li>Not linked to an invoice.</li>
+                      {% endfor %}
+                </ul>
+            </div>
 
             {% if perms.invoices.add_invoice %}
                 <a class="btn btn-primary ms-auto" href="{% url 'admin:invoices_invoice_add' %}?budget_estimate={{ object.pk }}&amp;support_reservation_euros={{ object.base_cost_euros }}&amp;capacity_reservation_euros={{ object.capacity_reservation_euros }}">
