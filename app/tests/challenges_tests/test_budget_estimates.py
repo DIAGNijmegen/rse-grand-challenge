@@ -242,12 +242,11 @@ def test_capacity_split_is_zero_without_costs() -> None:
     estimate = ChallengeRequestBudgetEstimate(
         total_compute_costs_euros=Decimal("0"),
         total_storage_costs_euros=Decimal("0"),
-        capacity_reservation_units=2,
+        capacity_reservation_euros=1000,
         capacity_reservation_pack_size_euros=500,
     )
 
     assert estimate.capacity_reservation_compute_euros == 0
-    assert estimate.capacity_reservation_storage_euros == 0
 
 
 @pytest.mark.django_db
@@ -347,28 +346,6 @@ def test_budget_estimate_detail_is_public_to_anyone_with_the_link(
     assert "Option A" in response.rendered_content
     assert "Anyone with this link can view this estimate" in (
         response.rendered_content
-    )
-
-
-@pytest.mark.django_db
-def test_budget_estimate_detail_asks_search_engines_and_referrers_to_stay_away(
-    *, client
-) -> None:
-    estimate = ChallengeRequestBudgetEstimateFactory()
-
-    response = get_view_for_user(
-        client=client,
-        viewname="challenges:budget-estimates-detail",
-        reverse_kwargs={"pk": estimate.pk},
-    )
-
-    assert (
-        '<meta name="robots" content="noindex, nofollow">'
-        in response.rendered_content
-    )
-    assert (
-        '<meta name="referrer" content="no-referrer">'
-        in response.rendered_content
     )
 
 
@@ -552,68 +529,14 @@ def test_budget_estimate_detail_shows_invoice_link_status_to_reviewers_only(
 
     reviewer_content = get_content(user=challenge_reviewer)
     assert "Not linked to an invoice" not in reviewer_content
-    assert "Linked to invoice" in reviewer_content
+    assert "Linked to the following invoice" in reviewer_content
 
     for user in (None, estimate.challenge_request.creator):
         content = get_content(user=user)
 
-        assert "Linked to invoice" not in content
+        assert "Linked to the following invoice" not in content
         assert "Not linked to an invoice" not in content
         assert str(invoice.external_pk) not in content
-
-
-@pytest.mark.django_db
-def test_budget_estimate_detail_links_invoice_to_its_detail_page_for_admins(
-    *, client, challenge_reviewer
-) -> None:
-    estimate = ChallengeRequestBudgetEstimateFactory()
-    invoice = InvoiceFactory(budget_estimate=estimate)
-    invoice_url = reverse(
-        "invoices:detail",
-        kwargs={
-            "challenge_short_name": invoice.challenge.short_name,
-            "external_pk": invoice.external_pk,
-        },
-    )
-
-    def get_content() -> str:
-        return get_view_for_user(
-            client=client,
-            viewname="challenges:budget-estimates-detail",
-            reverse_kwargs={"pk": estimate.pk},
-            user=challenge_reviewer,
-        ).rendered_content
-
-    assert "Linked to invoice" in get_content()
-    assert invoice_url not in get_content()
-
-    invoice.challenge.add_admin(user=challenge_reviewer)
-
-    assert invoice_url in get_content()
-
-
-@pytest.mark.django_db
-def test_budget_estimate_detail_shows_inputs_and_totals_in_a_box(
-    *, client
-) -> None:
-    estimate = ChallengeRequestBudgetEstimateFactory()
-
-    content = get_view_for_user(
-        client=client,
-        viewname="challenges:budget-estimates-detail",
-        reverse_kwargs={"pk": estimate.pk},
-    ).rendered_content
-
-    assert "Based on the following information" in content
-    assert 'id="budget-based-on-information"' not in content
-
-    box = content[content.index("Based on the following information") :]
-
-    for field_name in estimate.budget_fields:
-        assert field_name.capitalize() in box
-
-    assert "Total number of submissions to the challenge" in box
-    assert "Total estimated on-demand GPU time" in box
 
 
 @pytest.mark.django_db

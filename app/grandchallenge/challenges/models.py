@@ -1251,15 +1251,6 @@ class BudgetInputsMixin(models.Model):
             budget_fields[field.verbose_name] = field.value_to_string(self)
         return budget_fields
 
-    @property
-    def budget_data_json(self):
-        return format_budget_data(
-            {
-                field_name: getattr(self, field_name)
-                for field_name in budget_field_names
-            }
-        )
-
     class Meta:
         abstract = True
 
@@ -1686,6 +1677,15 @@ class ChallengeRequest(UUIDModel, ChallengeBase, BudgetInputsMixin):
         challenge.save()
 
         return challenge
+
+    @property
+    def budget_data_json(self):
+        return format_budget_data(
+            {
+                field_name: getattr(self, field_name)
+                for field_name in budget_field_names
+            }
+        )
 
     @cached_property
     def compute_costs_euros_per_hour(self):
