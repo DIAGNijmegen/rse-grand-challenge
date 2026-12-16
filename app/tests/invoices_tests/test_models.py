@@ -14,9 +14,7 @@ from grandchallenge.invoices.models import (
     PaymentStatusChoices,
     PaymentTypeChoices,
 )
-from tests.factories import (
-    ChallengeFactory,
-)
+from tests.factories import ChallengeFactory
 from tests.invoices_tests.factories import InvoiceFactory
 
 EURO = 1000 * 100
