@@ -1439,6 +1439,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         super().clean()
 
         self.clean_algorithm_selectable_gpu_type_choices()
+        self.clean_instance_type()
 
         if self.status == self.ChallengeRequestStatusChoices.PENDING:
             self.clean_for_submission()
@@ -1575,6 +1576,18 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             raise ValidationError(
                 {"algorithm_selectable_gpu_type_choices": errors}
             )
+
+    def clean_instance_type(self):
+        try:
+            _ = self.compute_costs_euros_per_hour
+        except ValueError as error:
+            if "No suitable instance types for job" in str(error):
+                raise ValidationError(
+                    "Suitable instances cannot be found for all GPU types and "
+                    "the maximum settable amount of memory."
+                ) from error
+            else:
+                raise
 
     def clean_for_acceptance(self):
         missing_fields = []

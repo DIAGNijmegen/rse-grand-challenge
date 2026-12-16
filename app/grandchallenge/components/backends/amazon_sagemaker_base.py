@@ -343,11 +343,10 @@ class AmazonSageMakerBaseExecutor(Executor, ABC):
         if not compatible_instances:
             raise ValueError("No suitable instance types for job")
 
-        # Get the lowest priced instance
-        compatible_instances.sort(
-            key=lambda x: x.usd_cents_per_hour_excluding_tax
+        return min(
+            compatible_instances,
+            key=lambda x: x.usd_cents_per_hour_excluding_tax,
         )
-        return compatible_instances[0]
 
     @property
     def usd_cents_per_hour(self):

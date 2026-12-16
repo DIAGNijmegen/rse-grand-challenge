@@ -1159,6 +1159,51 @@ def test_challenge_request_algorithm_selectable_gpu_type_choices_validation(
         challenge_request.clean()
 
 
+@pytest.mark.parametrize(
+    "memory_gb,choices",
+    (
+        (32, ["", "T4"]),
+        (64, ["", "T4", "A10G"]),
+        (1500, [""]),
+    ),
+)
+def test_challenge_request_instance_type_validation_passes(
+    settings, memory_gb, choices
+):
+    settings.COMPONENTS_DEFAULT_BACKEND = "grandchallenge.components.backends.amazon_sagemaker_training.AmazonSageMakerTrainingExecutor"
+
+    challenge_request = ChallengeRequest(
+        algorithm_maximum_settable_memory_gb=memory_gb,
+        algorithm_selectable_gpu_type_choices=choices,
+    )
+
+    challenge_request.clean()
+
+
+@pytest.mark.parametrize(
+    "memory_gb,choices",
+    (
+        (1000, ["", "T4"]),
+        (1000, ["", "T4", "A10G"]),
+        (2000, [""]),
+    ),
+)
+def test_challenge_request_instance_type_validation_raises(
+    settings, memory_gb, choices
+):
+    settings.COMPONENTS_DEFAULT_BACKEND = "grandchallenge.components.backends.amazon_sagemaker_training.AmazonSageMakerTrainingExecutor"
+
+    challenge_request = ChallengeRequest(
+        algorithm_maximum_settable_memory_gb=memory_gb,
+        algorithm_selectable_gpu_type_choices=choices,
+    )
+
+    with pytest.raises(
+        ValidationError, match="Suitable instances cannot be found for all"
+    ):
+        challenge_request.clean()
+
+
 @pytest.mark.django_db
 def test_challenge_capacity_reservation_properties_without_invoices() -> None:
     challenge = refresh_challenge(challenge=ChallengeFactory())
