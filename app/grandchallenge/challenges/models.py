@@ -2,7 +2,6 @@ import datetime
 import json
 import logging
 import math
-from typing import Any
 
 from actstream.actions import follow, unfollow
 from dateutil.relativedelta import relativedelta
@@ -1670,14 +1669,14 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return budget_fields
 
     @property
-    def budget_data(self) -> dict[str, Any]:
+    def budget_data(self):
         return {
             field_name: getattr(self, field_name)
             for field_name in budget_field_names
         }
 
     @property
-    def budget_data_json(self) -> str:
+    def budget_data_json(self):
         return format_budget_data(self.budget_data)
 
     @cached_property
@@ -2255,13 +2254,13 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
     job_setup_duration_seconds = models.PositiveIntegerField()
     maximum_batch_job_duration_seconds = models.PositiveIntegerField()
 
-    def __str__(self) -> str:
+    def __str__(self):
         return (
             f"{self.challenge_request.short_name} - "
             f"{self.label or 'Unlabelled'} ({self.pk})"
         )
 
-    def save(self, *args: Any, **kwargs: Any) -> None:
+    def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Budget estimates cannot be changed.")
         else:
@@ -2320,17 +2319,17 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
             settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION
         )
 
-    def get_absolute_url(self) -> str:
+    def get_absolute_url(self):
         return reverse(
             "challenges:budget-estimates-detail", kwargs={"pk": self.pk}
         )
 
     @property
-    def budget_data_json(self) -> str:
+    def budget_data_json(self):
         return format_budget_data(self.budget_data)
 
     @property
-    def capacity_reservation_units(self) -> int:
+    def capacity_reservation_units(self):
         return (
             self.capacity_reservation_euros
             // self.capacity_reservation_pack_size_euros

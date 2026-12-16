@@ -26,7 +26,7 @@ from tests.utils import get_view_for_user
 
 
 @pytest.mark.django_db
-def test_saving_a_new_estimate_takes_a_snapshot_of_the_request() -> None:
+def test_saving_a_new_estimate_takes_a_snapshot_of_the_request():
     challenge_request = ChallengeRequestFactory()
     estimate = ChallengeRequestBudgetEstimate(
         challenge_request=challenge_request, label="Option A"
@@ -42,13 +42,11 @@ def test_saving_a_new_estimate_takes_a_snapshot_of_the_request() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_form_rejects_other_challenge_requests() -> None:
+def test_budget_estimate_form_rejects_other_challenge_requests():
     challenge_request = ChallengeRequestFactory()
     other_challenge_request = ChallengeRequestFactory()
 
-    def get_form(
-        *, challenge_request_pk: str
-    ) -> ChallengeRequestBudgetEstimateForm:
+    def get_form(*, challenge_request_pk):
         return ChallengeRequestBudgetEstimateForm(
             challenge_request=challenge_request,
             data={"challenge_request": challenge_request_pk, "label": ""},
@@ -63,7 +61,7 @@ def test_budget_estimate_form_rejects_other_challenge_requests() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_stores_the_quoted_amounts() -> None:
+def test_budget_estimate_stores_the_quoted_amounts():
     challenge_request = ChallengeRequestFactory(
         use_batch_mode_for_phases=[True, False, False, False],
         number_of_test_cases_for_phases=[3, 5000, 3, 100],
@@ -112,9 +110,7 @@ def test_budget_estimate_stores_the_quoted_amounts() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_stores_the_components_of_the_rates(
-    *, settings
-) -> None:
+def test_budget_estimate_stores_the_components_of_the_rates(*, settings):
     settings.COMPONENTS_USD_TO_EUR = 0.5
     settings.CHALLENGE_NUM_SUPPORT_YEARS = 7
     settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO = 250
@@ -140,7 +136,7 @@ def test_budget_estimate_stores_the_components_of_the_rates(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_stores_a_snapshot_of_the_budget_data() -> None:
+def test_budget_estimate_stores_a_snapshot_of_the_budget_data():
     challenge_request = ChallengeRequestFactory()
 
     estimate = ChallengeRequestBudgetEstimateFactory(
@@ -165,7 +161,7 @@ def test_budget_estimate_stores_a_snapshot_of_the_budget_data() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_data_json_is_formatted_like_the_budget_calculator() -> None:
+def test_budget_data_json_is_formatted_like_the_budget_calculator():
     challenge_request = ChallengeRequestFactory()
 
     estimate = ChallengeRequestBudgetEstimateFactory(
@@ -175,7 +171,7 @@ def test_budget_data_json_is_formatted_like_the_budget_calculator() -> None:
     assert estimate.budget_data_json == challenge_request.budget_data_json
 
 
-def test_budget_input_fields_are_not_copied_to_the_estimate() -> None:
+def test_budget_input_fields_are_not_copied_to_the_estimate():
     estimate_field_names = {
         field.name for field in ChallengeRequestBudgetEstimate._meta.fields
     }
@@ -184,7 +180,7 @@ def test_budget_input_fields_are_not_copied_to_the_estimate() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_stores_the_costs_for_tasks_and_phases() -> None:
+def test_budget_estimate_stores_the_costs_for_tasks_and_phases():
     estimate = ChallengeRequestBudgetEstimateFactory()
     estimate.refresh_from_db()
 
@@ -212,14 +208,14 @@ def test_budget_estimate_stores_the_costs_for_tasks_and_phases() -> None:
 )
 def test_every_value_in_the_budget_table_is_stored_not_calculated(
     *, field_name
-) -> None:
+):
     assert ChallengeRequestBudgetEstimate._meta.get_field(field_name)
 
 
 @pytest.mark.django_db
 def test_capacity_reservation_units_follow_from_amount_and_pack_size(
     *, settings
-) -> None:
+):
     settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO = 250
     challenge_request = ChallengeRequestFactory()
 
@@ -237,7 +233,7 @@ def test_capacity_reservation_units_follow_from_amount_and_pack_size(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_sums_the_compute_and_storage_costs() -> None:
+def test_budget_estimate_sums_the_compute_and_storage_costs():
     estimate = ChallengeRequestBudgetEstimateFactory()
 
     assert estimate.total_compute_and_storage_costs_euros == (
@@ -246,7 +242,7 @@ def test_budget_estimate_sums_the_compute_and_storage_costs() -> None:
 
 
 @pytest.mark.django_db
-def test_capacity_split_follows_the_compute_and_storage_ratio() -> None:
+def test_capacity_split_follows_the_compute_and_storage_ratio():
     estimate = ChallengeRequestBudgetEstimateFactory()
 
     assert estimate.capacity_reservation_compute_euros > 0
@@ -265,7 +261,7 @@ def test_capacity_split_follows_the_compute_and_storage_ratio() -> None:
     )
 
 
-def test_capacity_split_is_zero_without_costs() -> None:
+def test_capacity_split_is_zero_without_costs():
     estimate = ChallengeRequestBudgetEstimate(
         total_compute_costs_euros=0.0,
         total_storage_costs_euros=0.0,
@@ -277,7 +273,7 @@ def test_capacity_split_is_zero_without_costs() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_is_not_affected_by_later_changes(*, settings) -> None:
+def test_budget_estimate_is_not_affected_by_later_changes(*, settings):
     challenge_request = ChallengeRequestFactory()
     estimate = ChallengeRequestBudgetEstimateFactory(
         challenge_request=challenge_request
@@ -308,7 +304,7 @@ def test_budget_estimate_is_not_affected_by_later_changes(*, settings) -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_cannot_be_changed() -> None:
+def test_budget_estimate_cannot_be_changed():
     estimate = ChallengeRequestBudgetEstimateFactory(label="Original")
 
     estimate.label = "Changed"
@@ -321,7 +317,7 @@ def test_budget_estimate_cannot_be_changed() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_can_be_deleted_without_invoice() -> None:
+def test_budget_estimate_can_be_deleted_without_invoice():
     estimate = ChallengeRequestBudgetEstimateFactory()
 
     estimate.delete()
@@ -330,7 +326,7 @@ def test_budget_estimate_can_be_deleted_without_invoice() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_with_invoice_cannot_be_deleted() -> None:
+def test_budget_estimate_with_invoice_cannot_be_deleted():
     estimate = ChallengeRequestBudgetEstimateFactory()
     InvoiceFactory(budget_estimate=estimate)
 
@@ -343,9 +339,7 @@ def test_budget_estimate_with_invoice_cannot_be_deleted() -> None:
 
 
 @pytest.mark.django_db
-def test_budget_estimate_detail_is_public_to_anyone_with_the_link(
-    *, client
-) -> None:
+def test_budget_estimate_detail_is_public_to_anyone_with_the_link(*, client):
     estimate = ChallengeRequestBudgetEstimateFactory(label="Option A")
 
     response = get_view_for_user(
@@ -362,9 +356,7 @@ def test_budget_estimate_detail_is_public_to_anyone_with_the_link(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_detail_shows_frozen_values(
-    *, client, settings
-) -> None:
+def test_budget_estimate_detail_shows_frozen_values(*, client, settings):
     estimate = ChallengeRequestBudgetEstimateFactory()
 
     settings.CHALLENGE_BASE_COST_IN_EURO = 123_456
@@ -383,10 +375,10 @@ def test_budget_estimate_detail_shows_frozen_values(
 @pytest.mark.django_db
 def test_budget_estimate_detail_links_to_prefilled_invoice_admin(
     *, client, challenge_reviewer
-) -> None:
+):
     estimate = ChallengeRequestBudgetEstimateFactory()
 
-    def get_content(*, user) -> str:
+    def get_content(*, user):
         return get_view_for_user(
             client=client,
             viewname="challenges:budget-estimates-detail",
@@ -412,7 +404,7 @@ def test_budget_estimate_detail_links_to_prefilled_invoice_admin(
 @pytest.mark.django_db
 def test_budget_estimate_create_view_creates_estimate(
     *, client, challenge_reviewer
-) -> None:
+):
     challenge_request = ChallengeRequestFactory()
 
     response = get_view_for_user(
@@ -436,7 +428,7 @@ def test_budget_estimate_create_view_creates_estimate(
 @pytest.mark.django_db
 def test_budget_estimate_create_view_rejects_too_long_label(
     *, client, challenge_reviewer
-) -> None:
+):
     challenge_request = ChallengeRequestFactory()
 
     response = get_view_for_user(
@@ -455,7 +447,7 @@ def test_budget_estimate_create_view_rejects_too_long_label(
 @pytest.mark.django_db
 def test_budget_estimate_create_view_rejects_another_challenge_request(
     *, client, challenge_reviewer
-) -> None:
+):
     challenge_request = ChallengeRequestFactory()
     other_challenge_request = ChallengeRequestFactory()
 
@@ -473,9 +465,7 @@ def test_budget_estimate_create_view_rejects_another_challenge_request(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_create_view_requires_review_permission(
-    *, client
-) -> None:
+def test_budget_estimate_create_view_requires_review_permission(*, client):
     challenge_request = ChallengeRequestFactory()
 
     for method in (client.get, client.post):
@@ -495,14 +485,14 @@ def test_budget_estimate_create_view_requires_review_permission(
 @pytest.mark.django_db
 def test_budget_estimate_admin_search_finds_estimates_by_pk_label_and_request(
     *, rf
-) -> None:
+):
     estimate = ChallengeRequestBudgetEstimateFactory(label="Option A")
     other_estimate = ChallengeRequestBudgetEstimateFactory(label="Other")
     model_admin = ChallengeRequestBudgetEstimateAdmin(
         ChallengeRequestBudgetEstimate, admin.site
     )
 
-    def search(*, term: str) -> list[ChallengeRequestBudgetEstimate]:
+    def search(*, term):
         queryset, _ = model_admin.get_search_results(
             rf.get("/"), ChallengeRequestBudgetEstimate.objects.all(), term
         )
@@ -517,7 +507,7 @@ def test_budget_estimate_admin_search_finds_estimates_by_pk_label_and_request(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_str_helps_to_pick_an_estimate() -> None:
+def test_budget_estimate_str_helps_to_pick_an_estimate():
     estimate = ChallengeRequestBudgetEstimateFactory(label="Option A")
 
     assert estimate.challenge_request.short_name in str(estimate)
@@ -528,14 +518,14 @@ def test_budget_estimate_str_helps_to_pick_an_estimate() -> None:
 @pytest.mark.django_db
 def test_budget_estimate_detail_breadcrumbs_only_link_the_request_if_viewable(
     *, client, challenge_reviewer
-) -> None:
+):
     estimate = ChallengeRequestBudgetEstimateFactory()
     request_url = reverse(
         "challenges:requests-detail",
         kwargs={"pk": estimate.challenge_request.pk},
     )
 
-    def get_content(*, user) -> str:
+    def get_content(*, user):
         return get_view_for_user(
             client=client,
             viewname="challenges:budget-estimates-detail",
@@ -563,13 +553,13 @@ def test_budget_estimate_detail_breadcrumbs_only_link_the_request_if_viewable(
 @pytest.mark.django_db
 def test_budget_estimate_detail_shows_the_budget_data_snapshot_to_reviewers(
     *, client, challenge_reviewer
-) -> None:
+):
     estimate = ChallengeRequestBudgetEstimateFactory()
     challenge_request = estimate.challenge_request
     challenge_request.number_of_test_cases_for_phases = [7, 7, 7, 7]
     challenge_request.save()
 
-    def get_content(*, user) -> str:
+    def get_content(*, user):
         return get_view_for_user(
             client=client,
             viewname="challenges:budget-estimates-detail",
