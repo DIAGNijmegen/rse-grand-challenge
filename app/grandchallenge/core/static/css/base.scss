@@ -51,15 +51,19 @@ $carousel-control-color: $dark;
     }
 }
 
-// Show heading permalinks only on hover
-:is(h1, h2, h3, h4, h5, h6) > .headerlink {
-    visibility: hidden;
-    position: absolute;
-    align-self: end;
-}
+:is(h1, h2, h3, h4, h5, h6):has(> .headerlink) {
+    position: relative;
 
-:is(h1, h2, h3, h4, h5, h6):hover > .headerlink {
-    visibility: visible;
+    > .headerlink {
+        position: absolute;
+        align-self: end;
+        // Show heading permalinks only on hover
+        visibility: hidden;
+    }
+
+    &:hover > .headerlink {
+        visibility: visible;
+    }
 }
 
 // Remove underline under heading links
