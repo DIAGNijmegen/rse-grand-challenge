@@ -634,9 +634,6 @@ def test_budget_estimate_detail_is_public(*, client):
 
     assert response.status_code == 200
     assert "Option A" in response.rendered_content
-    assert "Anyone with this link can view this estimate" in (
-        response.rendered_content
-    )
 
 
 @pytest.mark.django_db

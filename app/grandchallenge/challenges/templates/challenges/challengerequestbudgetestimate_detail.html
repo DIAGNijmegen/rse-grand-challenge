@@ -24,12 +24,6 @@
         For [{{ object.challenge_request.short_name }}] {{ object.challenge_request.title }},
         created on {{ object.created|date:'F j, Y' }}.
     </p>
-
-    <div class="alert alert-info">
-        <i class="fas fa-link me-1"></i>
-        Anyone with this link can view this estimate.
-    </div>
-
     {% get_obj_perms request.user for object.challenge_request as "user_perms" %}
     {% if 'review_challengerequest' in user_perms %}
         <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
@@ -59,12 +53,12 @@
                 </a>
             {% endif %}
         </div>
-
-        <p>
-            Based on the following information:
-        </p>
-        <pre><code>{{ object.budget_data_json }}</code></pre>
     {% endif %}
+
+    <p>
+        Based on the following information:
+    </p>
+    <pre><code>{{ object.budget_data_json }}</code></pre>
 
     {% include "challenges/partials/budget_table.html" with object=object num_support_years=object.storage_retention_years capacity_reservation_pack_size_in_euro=object.capacity_reservation_pack_size_euros %}
 {% endblock %}
