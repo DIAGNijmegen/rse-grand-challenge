@@ -7,7 +7,7 @@
 {% if request.user|is_following:object %}
     {% get_follow_object_pk request.user object as follow_object_pk %}
     {% if follow_object_pk %}
-        <form class="d-inline" method="post" action="{% url 'notifications:follow-delete' pk=follow_object_pk %}">
+        <form method="post" action="{% url 'notifications:follow-delete' pk=follow_object_pk %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-bell-slash me-1"></i>Unsubscribe
                 from {{ object|verbose_name }}
@@ -16,7 +16,7 @@
     {% endif %}
 {% else %}
     {% follow_form user=request.user follow_object=object as follow_form %}
-    <form class="d-inline" method="post" action="{{ object.follow_create_url }}">
+    <form method="post" action="{{ object.follow_create_url }}">
         {% csrf_token %}
         {{ follow_form }}
         <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-bell me-1"></i>Subscribe

@@ -39,11 +39,11 @@
         </nav>
         <div class="mt-4">
             {% if currentdocpage.is_faq %}
-                <a class="btn btn-info m-0" href="{% url 'documentation:home' %}">
+                <a class="btn btn-info" href="{% url 'documentation:home' %}">
                     <i class="fa fa-book me-2"></i>Documentation
                 </a>
             {% else %}
-                <a class="btn btn-info m-0" href="{% url 'documentation:detail' slug='faq' %}">
+                <a class="btn btn-info" href="{% url 'documentation:detail' slug='faq' %}">
                     <i class="fa fa-comments me-2"></i>FAQ
                 </a>
             {% endif %}
@@ -53,7 +53,7 @@
 
 {% block content %}
         <div class="row">
-            <div class="col-12 col-sm-8 mt-3 d-inline-block text-start">
+            <div class="col-12 col-sm-8 mt-3 d-flex flex-wrap align-items-start gap-2 text-start">
                 {% if 'documentation.change_docpage' in perms %}
                     <a class="btn btn-md btn-outline-dark" href="{% url 'documentation:list' %}">Page overview</a>
                     <a class="btn btn-md btn-outline-dark" href="{% url 'documentation:create' %}">Add</a>

@@ -17,15 +17,20 @@
 
 {% block content %}
     <h2>{{ base_object.title }} {{ base_object.civ_set_model|verbose_name_plural|title }}</h2>
-    <p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+
         <a class="btn btn-primary"
-           href="{{ base_object.create_civ_set_url }}"
-        ><i class="fas fa-fw fa-plus"></i> Add {{ base_object.civ_set_model|verbose_name|title }} (single)
+           href="{{ base_object.create_civ_set_url }}">
+            <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
+            Add {{ base_object.civ_set_model|verbose_name|title }} (single)
         </a>
+
         <a class="btn btn-outline-primary"
-           href="{{ base_object.create_civ_set_batch_url }}"
-        ><i class="fas fa-fw fa-plus"></i> Add Image-Only {{ base_object.civ_set_model|verbose_name_plural|title }} (batch)
+           href="{{ base_object.create_civ_set_batch_url }}">
+            <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
+            Add Image-Only {{ base_object.civ_set_model|verbose_name_plural|title }} (batch)
         </a>
+
         <button class="btn btn-danger"
                 name="delete"
                 type="button"
@@ -33,8 +38,10 @@
                 hx-get="{{ base_object.bulk_delete_url }}"
                 hx-push-url="{{ base_object.bulk_delete_url }}"
                 hx-include="[id='civ-set-table']"
-                hx-target="body"
-        > Delete selected</button>
+                hx-target="body">
+            Delete selected
+        </button>
+
         <button class="btn btn-danger"
                 name="delete"
                 type="button"
@@ -46,9 +53,10 @@
                 {% if delete_all_disabled_message %}
                     disabled
                     title="{{ delete_all_disabled_message }}"
-                {% endif %}
-        > Delete all {{ base_object.civ_set_model|verbose_name_plural }}</button>
-    </p>
+                {% endif %}>
+            Delete all {{ base_object.civ_set_model|verbose_name_plural }}
+        </button>
+    </div>
 
     <form id="civ-set-table">
         {{ block.super }}

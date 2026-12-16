@@ -6,23 +6,21 @@
 
 {% block extra_content %}
     {% get_obj_perms request.user for forum as "user_perms" %}
-    <div class="row">
-        <div class="col-12 d-flex justify-content-between flex-column flex-md-row">
-            {% if 'create_forum_topic' in user_perms %}
-                <div class="mb-2 mb-md-0">
-                    <a href="{% url 'discussion-forums:topic-create' %}" class="btn btn-primary btn-sm mb-3 mt-2 py-1">
-                        <i class="fas fa-comments me-1"></i>New topic
-                    </a>
-                </div>
-            {% endif %}
-            <div class="btn btn-sm mx-0 p-0 mb-3 align-self-end align-self-md-center">
-                {% include "grandchallenge/partials/pagination.html" %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        {% if 'create_forum_topic' in user_perms %}
+            <div>
+                <a href="{% url 'discussion-forums:topic-create' %}" class="btn btn-primary mb-3">
+                    <i class="fas fa-comments me-1"></i>New topic
+                </a>
             </div>
-        </div>
+        {% endif %}
+
+        {% include "grandchallenge/partials/pagination.html" %}
     </div>
+
     {% if announcements %}
         {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="announcements" topics=announcements %}
     {% endif %}
     {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="topics" topics=object_list show_page_counter_in_card_header=True %}
-    <div class="d-flex justify-content-end"><div class="btn btn-sm m-0 p-0">{% include "grandchallenge/partials/pagination.html" %}</div></div>
+    {% include "grandchallenge/partials/pagination.html" %}
 {% endblock %}

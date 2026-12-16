@@ -18,20 +18,20 @@
 {% endblock %}
 
 {% block content %}
-    <div class="row mb-3 justify-content-end">
-        {% block extra_top_row_buttons %}
-        {% endblock %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-2">
+            {% block extra_top_row_buttons %}
+            {% endblock %}
+        </div>
         {% get_obj_perms request.user for forum as "user_perms" %}
         {% if 'view_forum' in user_perms %}
-            <div class="col-12 col-md-6">
-                <div class="float-end controls-link-wrapper">
-                    {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=forum %}
-                    <a href="{% url 'notifications:follow-list' %}" class="btn btn-primary btn-sm"><i class="fas fa-bookmark me-1"></i>My Subscriptions</a>
-                </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=forum %}
+                <a href="{% url 'notifications:follow-list' %}" class="btn btn-primary btn-sm"><i class="fas fa-bookmark me-1"></i>My Subscriptions</a>
             </div>
         {% endif %}
     </div>
-    <h1>Forum</h1>
+    <h2 class="mb-3">Forum</h2>
 
     {% block extra_content %}
     {% endblock %}
