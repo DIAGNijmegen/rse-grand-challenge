@@ -15,6 +15,7 @@ from grandchallenge.challenges.models import (
     Challenge,
     ChallengeRequest,
     OnboardingTask,
+    budget_field_names,
 )
 from grandchallenge.discussion_forums.models import ForumTopicKindChoices
 from grandchallenge.invoices.models import (
@@ -1284,3 +1285,16 @@ def test_unassigned_storage_gb_ignores_registry_storage():
     )
 
     assert refresh_challenge(challenge=challenge).unassigned_storage_gb == 6
+
+
+def test_challenge_request_budget_data_contains_the_budget_fields() -> None:
+    challenge_request = ChallengeRequest(
+        task_ids=[1, 2],
+        number_of_test_cases_for_phases=[3, 100, 3, 100],
+    )
+
+    assert list(challenge_request.budget_data) == list(budget_field_names)
+    assert challenge_request.budget_data["task_ids"] == [1, 2]
+    assert challenge_request.budget_data[
+        "number_of_test_cases_for_phases"
+    ] == [3, 100, 3, 100]

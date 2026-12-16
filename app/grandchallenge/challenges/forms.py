@@ -497,10 +497,7 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
 
         initial = self.initial.get("budget_data")
         if initial is None:
-            initial = {
-                name: getattr(self.instance, name)
-                for name in budget_field_names
-            }
+            initial = self.instance.budget_data
         self.initial["budget_data"] = initial
 
         self.fields["budget_data"].help_text = format_html(

@@ -11,7 +11,6 @@ from grandchallenge.challenges.admin import (
     ChallengeRequestBudgetEstimateAdmin,
 )
 from grandchallenge.challenges.models import (
-    BudgetInputsMixin,
     ChallengeRequest,
     ChallengeRequestBudgetEstimate,
     budget_field_names,
@@ -125,7 +124,7 @@ def test_budget_estimate_stores_the_components_of_the_rates(
 
 
 @pytest.mark.django_db
-def test_budget_estimate_copies_all_budget_input_fields() -> None:
+def test_budget_estimate_stores_a_snapshot_of_the_budget_data() -> None:
     challenge_request = ChallengeRequestFactory()
 
     estimate = ChallengeRequestBudgetEstimateFactory(
@@ -133,17 +132,39 @@ def test_budget_estimate_copies_all_budget_input_fields() -> None:
     )
     estimate.refresh_from_db()
 
-    for field_name in (
-        *budget_field_names,
-        "average_algorithm_container_size_in_gb",
-    ):
-        assert getattr(estimate, field_name) == getattr(
-            challenge_request, field_name
-        )
+    assert estimate.budget_data == {
+        field_name: getattr(challenge_request, field_name)
+        for field_name in budget_field_names
+    }
+    assert estimate.budget_data["task_ids"] == [1, 2]
+    assert estimate.budget_data["number_of_test_cases_for_phases"] == [
+        3,
+        100,
+        3,
+        100,
+    ]
+    assert estimate.average_algorithm_container_size_in_gb == (
+        challenge_request.average_algorithm_container_size_in_gb
+    )
 
-    assert estimate.task_ids == [1, 2]
-    assert estimate.number_of_test_cases_for_phases == [3, 100, 3, 100]
-    assert estimate.use_batch_mode_for_phases == [False] * 4
+
+@pytest.mark.django_db
+def test_budget_data_json_is_formatted_like_the_budget_calculator() -> None:
+    challenge_request = ChallengeRequestFactory()
+
+    estimate = ChallengeRequestBudgetEstimateFactory(
+        challenge_request=challenge_request
+    )
+
+    assert estimate.budget_data_json == challenge_request.budget_data_json
+
+
+def test_budget_input_fields_are_not_copied_to_the_estimate() -> None:
+    estimate_field_names = {
+        field.name for field in ChallengeRequestBudgetEstimate._meta.fields
+    }
+
+    assert not estimate_field_names & set(budget_field_names)
 
 
 @pytest.mark.django_db
@@ -153,17 +174,6 @@ def test_budget_estimate_stores_the_costs_for_tasks_and_phases() -> None:
 
     assert [task["id"] for task in estimate.costs_for_tasks] == [1, 2]
     assert len(estimate.costs_for_tasks[0]["costs_for_phases_in_task"]) == 2
-
-
-@pytest.mark.django_db
-def test_budget_fields_use_verbose_names_of_the_request_fields() -> None:
-    challenge_request = ChallengeRequestFactory()
-
-    estimate = ChallengeRequestBudgetEstimateFactory(
-        challenge_request=challenge_request
-    )
-
-    assert estimate.budget_fields == challenge_request.budget_fields
 
 
 @pytest.mark.parametrize(
@@ -278,21 +288,6 @@ def test_budget_estimate_is_not_affected_by_later_changes(*, settings) -> None:
         field.name: getattr(estimate, field.name)
         for field in ChallengeRequestBudgetEstimate._meta.concrete_fields
     } == stored_before
-
-
-def test_budget_input_fields_are_shared_between_request_and_estimate() -> None:
-    shared_field_names = {
-        field.name for field in BudgetInputsMixin._meta.local_fields
-    }
-
-    assert set(budget_field_names) <= shared_field_names
-    assert "average_algorithm_container_size_in_gb" in shared_field_names
-
-    for model in (ChallengeRequest, ChallengeRequestBudgetEstimate):
-        assert issubclass(model, BudgetInputsMixin)
-
-        for field_name in shared_field_names:
-            assert model._meta.get_field(field_name).model is model
 
 
 @pytest.mark.django_db
@@ -433,7 +428,7 @@ def test_budget_estimate_create_view_creates_estimate(
     assert response.status_code == 302
     assert response.url == estimate.get_absolute_url()
     assert estimate.label == "Option B"
-    assert estimate.task_ids == challenge_request.task_ids
+    assert estimate.budget_data["task_ids"] == challenge_request.task_ids
     assert estimate.base_cost_euros == challenge_request.base_cost_euros
 
 
@@ -572,3 +567,32 @@ def test_budget_estimate_detail_breadcrumbs_only_link_the_request_if_viewable(
         assert 'class="breadcrumb"' in content
         assert "Budget estimate</li>" in content
         assert request_url not in content
+
+
+@pytest.mark.django_db
+def test_budget_estimate_detail_shows_the_budget_data_snapshot_to_reviewers(
+    *, client, challenge_reviewer
+) -> None:
+    estimate = ChallengeRequestBudgetEstimateFactory()
+    challenge_request = estimate.challenge_request
+    challenge_request.number_of_test_cases_for_phases = [7, 7, 7, 7]
+    challenge_request.save()
+
+    def get_content(*, user) -> str:
+        return get_view_for_user(
+            client=client,
+            viewname="challenges:budget-estimates-detail",
+            reverse_kwargs={"pk": estimate.pk},
+            user=user,
+        ).rendered_content
+
+    reviewer_content = get_content(user=challenge_reviewer)
+
+    assert "Based on the following information" in reviewer_content
+    assert "[3, 100, 3, 100]" in reviewer_content
+    assert "[7, 7, 7, 7]" not in reviewer_content
+
+    for user in (None, challenge_request.creator):
+        assert "Based on the following information" not in get_content(
+            user=user
+        )

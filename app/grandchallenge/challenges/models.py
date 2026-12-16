@@ -1050,9 +1050,111 @@ def format_budget_data(budget_data):
     return "{\n" + ",\n".join(lines) + "\n}"
 
 
-class BudgetInputsMixin(models.Model):
-    """The fields that the budget calculation is based on."""
+class ChallengeRequest(UUIDModel, ChallengeBase):
 
+    ChallengeRequestStatusChoices = ChallengeRequestStatusChoices
+
+    status = models.CharField(
+        max_length=4,
+        choices=ChallengeRequestStatusChoices,
+        default=ChallengeRequestStatusChoices.DRAFT,
+    )
+    submitted_on = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+    abstract = models.TextField(
+        help_text="Provide a summary of the challenge purpose.",
+        blank=True,
+    )
+    contact_email = models.EmailField(
+        help_text=(
+            "The email address that potential participants can use to contact you with questions about the challenge. "
+            "This email address will be visible on the challenge website, so please provide an address that you are comfortable sharing publicly."
+        ),
+    )
+    draft_reminder_count = models.PositiveSmallIntegerField(
+        default=0,
+        editable=False,
+        help_text=(
+            "Number of reminders sent to the challenge organizers to submit this draft for review."
+        ),
+    )
+    start_date = models.DateField(
+        help_text="Estimated start date for this challenge.",
+        null=True,
+        blank=True,
+    )
+    end_date = models.DateField(
+        help_text="Estimated end date for this challenge. Please note that we aim to "
+        "keep challenges open for submission for at least 3 years after "
+        "the official end date if possible.",
+        null=True,
+        blank=True,
+    )
+    organizers = models.TextField(
+        help_text="Provide information about the organizing team (names and affiliations)",
+        blank=True,
+    )
+    affiliated_event = models.CharField(
+        max_length=50,
+        help_text="Is this challenge part of a workshop or conference? If so, which one?",
+        blank=True,
+    )
+    structured_challenge_submission_form = models.FileField(
+        null=True,
+        blank=True,
+        upload_to=submission_pdf_path,
+        storage=protected_s3_storage,
+        validators=[
+            ExtensionValidator(allowed_extensions=(".pdf",)),
+            MimeTypeValidator(allowed_types=("application/pdf",)),
+        ],
+        max_length=255,
+    )
+    challenge_setup = models.TextField(
+        help_text=(
+            "Describe the challenge setup from a technical standpoint. How many tasks "
+            "and <a href='https://www.grand-challenge.org/documentation/"
+            "multiple-phases-multiple-leaderboards/' target='_blank'>phases</a>"
+            " does the challenge have? Which <a href='https://grand-challenge.org/documentation/runtime-environment/' "
+            "target='_blank'>runtime environment</a> do you envision for the challenge?"
+        ),
+        blank=True,
+    )
+    data_set = models.TextField(
+        help_text=(
+            "Please describe the training and test datasets you are planning to "
+            "use. <br>In order to evaluate the submitted algorithms, the test dataset will need to be "
+            "uploaded to Grand Challenge (read more about that <a href='https://grand-challenge.org/documentation/"
+            "data-storage/' target='_blank'>here</a>)."
+        ),
+        blank=True,
+    )
+    submission_assessment = models.TextField(
+        help_text="Define the metrics you will use to assess and rank "
+        "participants’ submissions.",
+        blank=True,
+    )
+    challenge_publication = models.TextField(
+        help_text="Please indicate if you plan to coordinate a publication "
+        "of the challenge results.",
+        blank=True,
+    )
+    code_availability = models.TextField(
+        help_text="Will the participants’ code be accessible after "
+        "the challenge? <br>We strongly encourage open science. Algorithms "
+        "submitted as challenge solutions will therefore be stored on Grand Challenge and "
+        "we encourage organizers to incentivize an open source policy, "
+        "for example by asking participants to publish their Github repo "
+        "under an <a href='https://docs.github.com/en/repositories/managing-"
+        "your-repositorys-settings-and-features/customizing-your-repository/"
+        "licensing-a-repository' target='_blank'> open source license</a> "
+        "(e.g., Apache 2.0, MIT) and <a href='https://grand-challenge.org/"
+        "documentation/linking-a-github-repository-to-your-algorithm/'>"
+        "link it to their algorithm</a> on Grand Challenge.",
+        blank=True,
+    )
     number_of_teams_for_phases = models.JSONField(
         help_text="Number of teams for each phase",
         default=list,
@@ -1093,6 +1195,26 @@ class BudgetInputsMixin(models.Model):
             "Maximum amount of main memory (DRAM) that participants will be allowed to "
             "assign to algorithm inference jobs for submission."
         ),
+    )
+    inference_time_average_minutes_for_tasks = deprecate_field(
+        models.JSONField(
+            help_text="Average run time per algorithm job in minutes, for each task.",
+            default=list,
+            validators=[
+                JSONValidator(
+                    schema={
+                        "$schema": "http://json-schema.org/draft-07/schema",
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 5,
+                            "maximum": 60,
+                        },
+                    }
+                )
+            ],
+        ),
+        raise_on_access=True,
     )
     inference_time_average_seconds_for_tasks = models.JSONField(
         help_text="Average run time per algorithm job in seconds, for each task.",
@@ -1241,144 +1363,6 @@ class BudgetInputsMixin(models.Model):
                 }
             )
         ],
-    )
-
-    @property
-    def budget_fields(self) -> dict[str, Any]:
-        budget_fields = {}
-        for field_name in budget_field_names:
-            field = self._meta.get_field(field_name)
-            budget_fields[field.verbose_name] = field.value_to_string(self)
-        return budget_fields
-
-    class Meta:
-        abstract = True
-
-
-class ChallengeRequest(UUIDModel, ChallengeBase, BudgetInputsMixin):
-
-    ChallengeRequestStatusChoices = ChallengeRequestStatusChoices
-
-    status = models.CharField(
-        max_length=4,
-        choices=ChallengeRequestStatusChoices,
-        default=ChallengeRequestStatusChoices.DRAFT,
-    )
-    submitted_on = models.DateTimeField(
-        null=True,
-        blank=True,
-    )
-    abstract = models.TextField(
-        help_text="Provide a summary of the challenge purpose.",
-        blank=True,
-    )
-    contact_email = models.EmailField(
-        help_text=(
-            "The email address that potential participants can use to contact you with questions about the challenge. "
-            "This email address will be visible on the challenge website, so please provide an address that you are comfortable sharing publicly."
-        ),
-    )
-    draft_reminder_count = models.PositiveSmallIntegerField(
-        default=0,
-        editable=False,
-        help_text=(
-            "Number of reminders sent to the challenge organizers to submit this draft for review."
-        ),
-    )
-    start_date = models.DateField(
-        help_text="Estimated start date for this challenge.",
-        null=True,
-        blank=True,
-    )
-    end_date = models.DateField(
-        help_text="Estimated end date for this challenge. Please note that we aim to "
-        "keep challenges open for submission for at least 3 years after "
-        "the official end date if possible.",
-        null=True,
-        blank=True,
-    )
-    organizers = models.TextField(
-        help_text="Provide information about the organizing team (names and affiliations)",
-        blank=True,
-    )
-    affiliated_event = models.CharField(
-        max_length=50,
-        help_text="Is this challenge part of a workshop or conference? If so, which one?",
-        blank=True,
-    )
-    structured_challenge_submission_form = models.FileField(
-        null=True,
-        blank=True,
-        upload_to=submission_pdf_path,
-        storage=protected_s3_storage,
-        validators=[
-            ExtensionValidator(allowed_extensions=(".pdf",)),
-            MimeTypeValidator(allowed_types=("application/pdf",)),
-        ],
-        max_length=255,
-    )
-    challenge_setup = models.TextField(
-        help_text=(
-            "Describe the challenge setup from a technical standpoint. How many tasks "
-            "and <a href='https://www.grand-challenge.org/documentation/"
-            "multiple-phases-multiple-leaderboards/' target='_blank'>phases</a>"
-            " does the challenge have? Which <a href='https://grand-challenge.org/documentation/runtime-environment/' "
-            "target='_blank'>runtime environment</a> do you envision for the challenge?"
-        ),
-        blank=True,
-    )
-    data_set = models.TextField(
-        help_text=(
-            "Please describe the training and test datasets you are planning to "
-            "use. <br>In order to evaluate the submitted algorithms, the test dataset will need to be "
-            "uploaded to Grand Challenge (read more about that <a href='https://grand-challenge.org/documentation/"
-            "data-storage/' target='_blank'>here</a>)."
-        ),
-        blank=True,
-    )
-    submission_assessment = models.TextField(
-        help_text="Define the metrics you will use to assess and rank "
-        "participants’ submissions.",
-        blank=True,
-    )
-    challenge_publication = models.TextField(
-        help_text="Please indicate if you plan to coordinate a publication "
-        "of the challenge results.",
-        blank=True,
-    )
-    code_availability = models.TextField(
-        help_text="Will the participants’ code be accessible after "
-        "the challenge? <br>We strongly encourage open science. Algorithms "
-        "submitted as challenge solutions will therefore be stored on Grand Challenge and "
-        "we encourage organizers to incentivize an open source policy, "
-        "for example by asking participants to publish their Github repo "
-        "under an <a href='https://docs.github.com/en/repositories/managing-"
-        "your-repositorys-settings-and-features/customizing-your-repository/"
-        "licensing-a-repository' target='_blank'> open source license</a> "
-        "(e.g., Apache 2.0, MIT) and <a href='https://grand-challenge.org/"
-        "documentation/linking-a-github-repository-to-your-algorithm/'>"
-        "link it to their algorithm</a> on Grand Challenge.",
-        blank=True,
-    )
-    inference_time_average_minutes_for_tasks = deprecate_field(
-        models.JSONField(
-            help_text="Average run time per algorithm job in minutes, for each task.",
-            default=list,
-            validators=[
-                JSONValidator(
-                    schema={
-                        "$schema": "http://json-schema.org/draft-07/schema",
-                        "type": "array",
-                        "items": {
-                            "type": "integer",
-                            "minimum": 5,
-                            "maximum": 60,
-                        },
-                    }
-                )
-            ],
-        ),
-        raise_on_access=True,
     )
     data_license = models.BooleanField(
         default=None,
@@ -1679,13 +1663,23 @@ class ChallengeRequest(UUIDModel, ChallengeBase, BudgetInputsMixin):
         return challenge
 
     @property
-    def budget_data_json(self):
-        return format_budget_data(
-            {
-                field_name: getattr(self, field_name)
-                for field_name in budget_field_names
-            }
-        )
+    def budget_fields(self):
+        budget_fields = {}
+        for field_name in budget_field_names:
+            field = self._meta.get_field(field_name)
+            budget_fields[field.verbose_name] = field.value_to_string(self)
+        return budget_fields
+
+    @property
+    def budget_data(self) -> dict[str, Any]:
+        return {
+            field_name: getattr(self, field_name)
+            for field_name in budget_field_names
+        }
+
+    @property
+    def budget_data_json(self) -> str:
+        return format_budget_data(self.budget_data)
 
     @cached_property
     def compute_costs_euros_per_hour(self):
@@ -2210,13 +2204,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase, BudgetInputsMixin):
     def build_budget_estimate(self) -> ChallengeRequestBudgetEstimate:
         return ChallengeRequestBudgetEstimate(
             challenge_request=self,
-            **{
-                field_name: getattr(self, field_name)
-                for field_name in (
-                    *budget_field_names,
-                    "average_algorithm_container_size_in_gb",
-                )
-            },
+            budget_data=self.budget_data,
             costs_for_tasks=self.costs_for_tasks,
             base_cost_euros=self.base_cost_euros,
             capacity_reservation_euros=self.capacity_reservation_euros,
@@ -2243,6 +2231,9 @@ class ChallengeRequest(UUIDModel, ChallengeBase, BudgetInputsMixin):
             storage_costs_euros_per_gb=euros_to_decimal(
                 euros=self.storage_costs_euros_per_gb()
             ),
+            average_algorithm_container_size_in_gb=(
+                self.average_algorithm_container_size_in_gb
+            ),
             storage_retention_years=settings.CHALLENGE_NUM_SUPPORT_YEARS,
             capacity_reservation_pack_size_euros=(
                 settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO
@@ -2261,7 +2252,7 @@ def euros_to_decimal(*, euros: float) -> Decimal:
     return Decimal(f"{euros:.2f}")
 
 
-class ChallengeRequestBudgetEstimate(UUIDModel, BudgetInputsMixin):
+class ChallengeRequestBudgetEstimate(UUIDModel):
     """
     An immutable snapshot of what was quoted for a challenge request.
 
@@ -2282,6 +2273,10 @@ class ChallengeRequestBudgetEstimate(UUIDModel, BudgetInputsMixin):
         max_length=64,
         blank=True,
         help_text="Optional label to tell estimates for the same request apart",
+    )
+    budget_data = models.JSONField(
+        editable=False,
+        help_text="The budget fields of the request the estimate was based on",
     )
 
     # The amounts that were quoted
@@ -2305,6 +2300,7 @@ class ChallengeRequestBudgetEstimate(UUIDModel, BudgetInputsMixin):
     batch_mode_without_benefit = models.BooleanField()
 
     # The rates and parameters the amounts were based on, for reference
+    average_algorithm_container_size_in_gb = models.PositiveIntegerField()
     usd_to_eur_exchange_rate = models.DecimalField(
         max_digits=10, decimal_places=8
     )
@@ -2336,6 +2332,10 @@ class ChallengeRequestBudgetEstimate(UUIDModel, BudgetInputsMixin):
         return reverse(
             "challenges:budget-estimates-detail", kwargs={"pk": self.pk}
         )
+
+    @property
+    def budget_data_json(self) -> str:
+        return format_budget_data(self.budget_data)
 
     @property
     def capacity_reservation_units(self) -> int:
