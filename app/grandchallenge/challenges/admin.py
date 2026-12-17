@@ -176,7 +176,6 @@ class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
         "challenge_request__title",
     )
     list_filter = ("challenge_request__short_name",)
-    list_select_related = ("challenge",)
 
     def get_queryset(self, request):
         return (

@@ -37,7 +37,6 @@ class Migration(migrations.Migration):
                 (
                     "budget_data",
                     models.JSONField(
-                        editable=False,
                         help_text="The budget fields of the request the estimate was based on",
                     ),
                 ),
@@ -58,7 +57,6 @@ class Migration(migrations.Migration):
                 (
                     "costs_for_tasks",
                     models.JSONField(
-                        editable=False,
                         help_text="The costs for each task and each phase in the task",
                     ),
                 ),
