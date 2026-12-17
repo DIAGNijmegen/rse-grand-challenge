@@ -29,11 +29,9 @@ class Migration(migrations.Migration):
                 ("created", models.DateTimeField(auto_now_add=True)),
                 ("modified", models.DateTimeField(auto_now=True)),
                 (
-                    "label",
-                    models.CharField(
-                        blank=True,
-                        help_text="Optional label to tell estimates for the same request apart",
-                        max_length=64,
+                    "description",
+                    models.TextField(
+                        help_text="What this estimate is for, to tell estimates for the same request apart",
                     ),
                 ),
                 (

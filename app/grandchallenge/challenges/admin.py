@@ -4,6 +4,7 @@ from django.contrib import admin, messages
 from django.contrib.admin import ModelAdmin
 from django.core.exceptions import ValidationError
 from django.db.models import F
+from django.template.defaultfilters import truncatechars
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
@@ -163,14 +164,14 @@ class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
     ordering = ("-created",)
     list_display = (
         "challenge_request__short_name",
-        "label",
+        "short_description",
         "created",
         "total_challenge_price",
         "detail_link",
     )
     search_fields = (
         "id__startswith",
-        "label",
+        "description",
         "challenge_request__short_name",
         "challenge_request__title",
     )
@@ -181,6 +182,10 @@ class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
         return (
             super().get_queryset(request).select_related("challenge_request")
         )
+
+    @admin.display(description="Description")
+    def short_description(self, obj):
+        return truncatechars(obj.description, 50)
 
     @admin.display(description="Link to share")
     def detail_link(self, obj):

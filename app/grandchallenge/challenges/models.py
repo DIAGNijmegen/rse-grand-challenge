@@ -23,6 +23,7 @@ from django.db.models import (
 )
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.template.defaultfilters import truncatechars
 from django.template.loader import render_to_string
 from django.utils.functional import cached_property
 from django.utils.html import format_html
@@ -2211,10 +2212,8 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
         on_delete=models.CASCADE,
         related_name="budget_estimates",
     )
-    label = models.CharField(
-        max_length=64,
-        blank=True,
-        help_text="Optional label to tell estimates for the same request apart",
+    description = models.TextField(
+        help_text="What this estimate is for, to tell estimates for the same request apart",
     )
     budget_data = models.JSONField(
         editable=False,
@@ -2251,7 +2250,7 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
     def __str__(self):
         return (
             f"{self.challenge_request.short_name} - "
-            f"{self.label or 'Unlabelled'} ({self.pk})"
+            f"{truncatechars(self.description, 50)} ({self.pk})"
         )
 
     def save(self, *args, **kwargs):

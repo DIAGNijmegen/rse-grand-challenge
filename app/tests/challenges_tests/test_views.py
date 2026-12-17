@@ -624,7 +624,7 @@ def test_challenge_request_zerodivision(client, challenge_reviewer):
 
 @pytest.mark.django_db
 def test_budget_estimate_detail_is_public(*, client):
-    estimate = ChallengeRequestBudgetEstimateFactory(label="Option A")
+    estimate = ChallengeRequestBudgetEstimateFactory(description="Option A")
 
     response = get_view_for_user(
         client=client,
@@ -646,14 +646,17 @@ def test_budget_estimate_create_view(*, client, challenge_reviewer):
         viewname="challenges:requests-budget-estimate-create",
         reverse_kwargs={"pk": challenge_request.pk},
         user=challenge_reviewer,
-        data={"challenge_request": challenge_request.pk, "label": "Option B"},
+        data={
+            "challenge_request": challenge_request.pk,
+            "description": "Option B",
+        },
     )
 
     estimate = ChallengeRequestBudgetEstimate.objects.get()
 
     assert response.status_code == 302
     assert response.url == estimate.get_absolute_url()
-    assert estimate.label == "Option B"
+    assert estimate.description == "Option B"
     assert estimate.budget_data["task_ids"] == challenge_request.task_ids
     assert estimate.base_cost_euros == challenge_request.base_cost_euros
 

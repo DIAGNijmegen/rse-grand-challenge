@@ -1312,12 +1312,12 @@ def test_budget_estimate_stores_the_quoted_amounts():
     )
 
     estimate = ChallengeRequestBudgetEstimateFactory(
-        challenge_request=challenge_request, label="Option A"
+        challenge_request=challenge_request, description="Option A"
     )
     estimate.refresh_from_db()
 
     assert estimate.challenge_request == challenge_request
-    assert estimate.label == "Option A"
+    assert estimate.description == "Option A"
 
     for field_name in (
         "base_cost_euros",
@@ -1447,15 +1447,15 @@ def test_budget_estimate_is_not_affected_by_later_changes(*, settings):
 
 @pytest.mark.django_db
 def test_budget_estimate_cannot_be_changed():
-    estimate = ChallengeRequestBudgetEstimateFactory(label="Original")
+    estimate = ChallengeRequestBudgetEstimateFactory(description="Original")
 
-    estimate.label = "Changed"
+    estimate.description = "Changed"
 
     with pytest.raises(ValidationError):
         estimate.save()
 
     estimate.refresh_from_db()
-    assert estimate.label == "Original"
+    assert estimate.description == "Original"
 
 
 @pytest.mark.django_db

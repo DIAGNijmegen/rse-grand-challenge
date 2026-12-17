@@ -146,6 +146,7 @@ class ChallengeRequestBudgetEstimateFactory(factory.django.DjangoModelFactory):
         model = ChallengeRequestBudgetEstimate
 
     challenge_request = factory.SubFactory(ChallengeRequestFactory)
+    description = factory.fuzzy.FuzzyText()
 
 
 class PageFactory(factory.django.DjangoModelFactory):

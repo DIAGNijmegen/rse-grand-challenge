@@ -425,7 +425,7 @@ class ChallengeRequestBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
 
     class Meta:
         model = ChallengeRequestBudgetEstimate
-        fields = ("challenge_request", "label")
+        fields = ("challenge_request", "description")
 
 
 def _get_budget_data_schema():
