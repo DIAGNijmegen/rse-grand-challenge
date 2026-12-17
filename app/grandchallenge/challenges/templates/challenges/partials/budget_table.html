@@ -14,7 +14,7 @@
             </td>
         </tr>
         <tr>
-            <td class="col-9 fst-italic">Total data stored for {{ num_support_years }} year{{ num_support_years|pluralize }}</td>
+            <td class="col-9 fst-italic">Total data stored for {{ object.storage_retention_years }} year{{ object.storage_retention_years|pluralize }}</td>
             <td class="col-3 text-end">{{ object.total_data_and_docker_storage_bytes|naturalsize }}</td>
         </tr>
         <tr>
@@ -74,7 +74,7 @@
                     Capacity reservation
                 </td>
                 <td><small class="text-dark">Capacity reservation units for compute and storage costs.</small></td>
-                <td class="text-end">{{ capacity_reservation_pack_size_in_euro|euro:0 }}</td>
+                <td class="text-end">{{ object.capacity_reservation_pack_size_euros|euro:0 }}</td>
                 <td>{{ object.capacity_reservation_units }}</td>
                 <td>Units</td>
                 <td class="text-end fw-bold">{{ object.capacity_reservation_euros|euro:0 }}</td>
@@ -145,7 +145,7 @@
                                 {{ phase.number_of_test_cases }} case{{ phase.number_of_test_cases|pluralize }},
                                 {{ task.average_size_job_output_mb }} MB average output per case,
                                 {{ phase.number_of_job_outputs }} output{{ phase.number_of_job_outputs|pluralize }},
-                                for {{ num_support_years }} year{{ num_support_years|pluralize }}</td>
+                                for {{ object.storage_retention_years }} year{{ object.storage_retention_years|pluralize }}</td>
                             <td class="text-end">{{ object.storage_costs_euros_per_gb|euro }}</td>
                             <td>{{ phase.data_storage_size_gb }}</td>
                             <td>GB</td>
@@ -169,7 +169,7 @@
                         <td>{{ object.average_algorithm_container_size_in_gb }} GB per submission,
                             {{ task.number_of_docker_images_per_team }} unique submission{{ task.number_of_docker_images_per_team|pluralize }} per team,
                             {{ task.number_of_teams }} team{{ task.number_of_teams|pluralize }},
-                            for {{ num_support_years }} year{{ num_support_years|pluralize }}</td>
+                            for {{ object.storage_retention_years }} year{{ object.storage_retention_years|pluralize }}</td>
                         <td class="text-end">{{ object.storage_costs_euros_per_gb|euro }}</td>
                         <td>{{ task.docker_storage_size_gb }}</td>
                         <td>GB</td>
@@ -230,7 +230,7 @@
             <tr class="table-info">
                 <td class="fw-bold">Capacity reservation</td>
                 <td>Required capacity reservation units</td>
-                <td class="text-end">{{ capacity_reservation_pack_size_in_euro|euro:0 }}</td>
+                <td class="text-end">{{ object.capacity_reservation_pack_size_euros|euro:0 }}</td>
                 <td>{{ object.capacity_reservation_units }}</td>
                 <td>Units</td>
                 <td class="text-end fw-bold">{{ object.capacity_reservation_euros|euro }}</td>

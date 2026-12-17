@@ -2182,28 +2182,6 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             for phase_index in phase_indices
         ]
 
-    @property
-    def capacity_reservation_compute_euros(self):
-        try:
-            return (
-                self.total_compute_costs_euros
-                / self.total_compute_and_storage_costs_euros
-                * self.capacity_reservation_euros
-            )
-        except ZeroDivisionError:
-            return 0
-
-    @property
-    def capacity_reservation_storage_euros(self):
-        try:
-            return (
-                self.total_storage_costs_euros
-                / self.total_compute_and_storage_costs_euros
-                * self.capacity_reservation_euros
-            )
-        except ZeroDivisionError:
-            return 0
-
 
 class ChallengeRequestBudgetEstimate(UUIDModel):
     """
@@ -2271,6 +2249,12 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
         else:
             self.take_snapshot_of_challenge_request()
             super().save(*args, **kwargs)
+
+    @classmethod
+    def from_challenge_request(cls, *, challenge_request):
+        budget_estimate = cls(challenge_request=challenge_request)
+        budget_estimate.take_snapshot_of_challenge_request()
+        return budget_estimate
 
     def take_snapshot_of_challenge_request(self):
         challenge_request = self.challenge_request

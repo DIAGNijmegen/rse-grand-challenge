@@ -1339,14 +1339,9 @@ def test_budget_estimate_stores_the_quoted_amounts():
             challenge_request, field_name
         ), field_name
 
-    for property_name in (
-        "total_compute_and_storage_costs_euros",
-        "capacity_reservation_compute_euros",
-        "capacity_reservation_storage_euros",
-    ):
-        assert getattr(estimate, property_name) == pytest.approx(
-            getattr(challenge_request, property_name)
-        ), property_name
+    assert estimate.total_compute_and_storage_costs_euros == pytest.approx(
+        challenge_request.total_compute_and_storage_costs_euros
+    )
 
     assert estimate.storage_costs_euros_per_gb == (
         challenge_request.storage_costs_euros_per_gb()
@@ -1474,3 +1469,40 @@ def test_budget_estimate_create_invoice_url():
             str(estimate.capacity_reservation_euros)
         ],
     }
+
+
+@pytest.mark.django_db
+def test_budget_estimate_from_challenge_request_is_not_saved():
+    challenge_request = ChallengeRequestFactory()
+
+    estimate = ChallengeRequestBudgetEstimate.from_challenge_request(
+        challenge_request=challenge_request
+    )
+
+    assert estimate._state.adding
+    assert not ChallengeRequestBudgetEstimate.objects.exists()
+    assert estimate.challenge_request == challenge_request
+
+
+def test_budget_estimate_from_unsaved_challenge_request():
+    challenge_request = ChallengeRequest(
+        task_ids=[1],
+        task_id_for_phases=[1],
+        phase_ids=[1],
+        average_size_test_case_mb_for_tasks=[10],
+        average_size_job_output_mb_for_tasks=[1],
+        inference_time_average_seconds_for_tasks=[300],
+        number_of_teams_for_phases=[10],
+        number_of_submissions_per_team_for_phases=[2],
+        number_of_test_cases_for_phases=[100],
+        use_batch_mode_for_phases=[False],
+    )
+
+    estimate = ChallengeRequestBudgetEstimate.from_challenge_request(
+        challenge_request=challenge_request
+    )
+
+    assert estimate._state.adding
+    assert estimate.total_challenge_price == (
+        challenge_request.total_challenge_price
+    )

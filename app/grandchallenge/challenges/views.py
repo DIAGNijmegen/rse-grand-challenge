@@ -1,6 +1,5 @@
 from functools import cached_property
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import (
     AccessMixin,
@@ -248,14 +247,13 @@ class ChallengeRequestDetail(
             else:
                 fields[label] = field.value_to_string(self.object)
 
-        context.update(
-            {
-                "fields": fields,
-                # Information used by the budget table for the reviewers:
-                "num_support_years": settings.CHALLENGE_NUM_SUPPORT_YEARS,
-                "capacity_reservation_pack_size_in_euro": settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO,
-            }
+        budget_estimate = (
+            ChallengeRequestBudgetEstimate.from_challenge_request(
+                challenge_request=self.object
+            )
         )
+
+        context.update({"fields": fields, "budget_estimate": budget_estimate})
         return context
 
 
@@ -404,14 +402,15 @@ class ChallengeRequestBudgetCalculator(
         challenge_request = ChallengeRequest(
             **form.cleaned_data["budget_data"]
         )  # unsaved instance
+        budget_estimate = (
+            ChallengeRequestBudgetEstimate.from_challenge_request(
+                challenge_request=challenge_request
+            )
+        )
         return render(
             self.request,
             "challenges/partials/budget_table.html",
-            {
-                "object": challenge_request,
-                "num_support_years": settings.CHALLENGE_NUM_SUPPORT_YEARS,
-                "capacity_reservation_pack_size_in_euro": settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO,
-            },
+            {"object": budget_estimate},
         )
 
     def form_invalid(self, form):
