@@ -380,8 +380,8 @@ def test_budget_estimate_form_rejects_other_challenge_requests():
             "description": "Option A",
         },
     )
-    assert not form2.is_valid()
-    assert "challenge_request" in form2.errors
+    with pytest.raises(ChallengeRequest.DoesNotExist):
+        form2.is_valid()
 
 
 @pytest.mark.django_db

@@ -2234,12 +2234,7 @@ class ChallengeBudgetEstimate(UUIDModel):
 
     def clean(self):
         super().clean()
-
-        if self.challenge_request_id is None:
-            # A missing or invalid challenge request is reported by the field
-            return
-        else:
-            self.challenge_request.clean_budget_fields()
+        self.challenge_request.clean_budget_fields()
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
