@@ -1351,26 +1351,6 @@ def test_budget_estimate_stores_the_quoted_amounts():
 
 
 @pytest.mark.django_db
-def test_capacity_reservation_units_follow_from_amount_and_pack_size(
-    *, settings
-):
-    settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO = 250
-    challenge_request = ChallengeRequestFactory()
-
-    estimate = ChallengeBudgetEstimateFactory(
-        challenge_request=challenge_request
-    )
-    estimate.refresh_from_db()
-
-    assert estimate.capacity_reservation_units == (
-        challenge_request.capacity_reservation_units
-    )
-    assert estimate.capacity_reservation_units * 250 == (
-        estimate.capacity_reservation_euros
-    )
-
-
-@pytest.mark.django_db
 def test_budget_estimate_sums_the_compute_and_storage_costs():
     estimate = ChallengeBudgetEstimateFactory()
 
@@ -1403,7 +1383,7 @@ def test_capacity_split_is_zero_without_costs():
     estimate = ChallengeBudgetEstimate(
         total_compute_costs_euros=0.0,
         total_storage_costs_euros=0.0,
-        capacity_reservation_euros=1000,
+        capacity_reservation_units=2,
         capacity_reservation_pack_size_euros=500,
     )
 

@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
                 ),
                 ("base_cost_euros", models.PositiveIntegerField()),
                 (
-                    "capacity_reservation_euros",
+                    "capacity_reservation_units",
                     models.PositiveIntegerField(),
                 ),
                 ("total_challenge_price", models.PositiveIntegerField()),

@@ -2202,7 +2202,7 @@ class ChallengeBudgetEstimate(UUIDModel):
 
     # The amounts that were quoted
     base_cost_euros = models.PositiveIntegerField()
-    capacity_reservation_euros = models.PositiveIntegerField()
+    capacity_reservation_units = models.PositiveIntegerField()
     total_challenge_price = models.PositiveIntegerField()
     total_compute_costs_euros = models.FloatField()
     total_storage_costs_euros = models.FloatField()
@@ -2255,8 +2255,8 @@ class ChallengeBudgetEstimate(UUIDModel):
         self.budget_data = challenge_request.budget_data
         self.costs_for_tasks = challenge_request.costs_for_tasks
         self.base_cost_euros = challenge_request.base_cost_euros
-        self.capacity_reservation_euros = (
-            challenge_request.capacity_reservation_euros
+        self.capacity_reservation_units = (
+            challenge_request.capacity_reservation_units
         )
         self.total_challenge_price = challenge_request.total_challenge_price
         self.total_compute_costs_euros = (
@@ -2323,10 +2323,10 @@ class ChallengeBudgetEstimate(UUIDModel):
         return format_budget_data(self.budget_data)
 
     @property
-    def capacity_reservation_units(self):
+    def capacity_reservation_euros(self):
         return (
-            self.capacity_reservation_euros
-            // self.capacity_reservation_pack_size_euros
+            self.capacity_reservation_units
+            * self.capacity_reservation_pack_size_euros
         )
 
     @property
