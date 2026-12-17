@@ -232,7 +232,7 @@ class Invoice(models.Model, FieldChangeMixin):
     )
 
     budget_estimate = models.ForeignKey(
-        to="challenges.ChallengeRequestBudgetEstimate",
+        to="challenges.ChallengeBudgetEstimate",
         on_delete=models.PROTECT,
         related_name="invoices",
         null=True,

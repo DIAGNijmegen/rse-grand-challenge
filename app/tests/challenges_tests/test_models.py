@@ -14,8 +14,8 @@ from django.utils.timezone import datetime, now, timedelta
 from grandchallenge.challenges.exceptions import InsufficientBudgetError
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeRequest,
-    ChallengeRequestBudgetEstimate,
     OnboardingTask,
     budget_field_names,
 )
@@ -30,8 +30,8 @@ from grandchallenge.subdomains.utils import reverse
 from tests.discussion_forums_tests.factories import ForumTopicFactory
 from tests.evaluation_tests.factories import PhaseFactory
 from tests.factories import (
+    ChallengeBudgetEstimateFactory,
     ChallengeFactory,
-    ChallengeRequestBudgetEstimateFactory,
     ChallengeRequestFactory,
     OnboardingTaskFactory,
     UserFactory,
@@ -1311,7 +1311,7 @@ def test_budget_estimate_stores_the_quoted_amounts():
         number_of_test_cases_for_phases=[3, 5000, 3, 100],
     )
 
-    estimate = ChallengeRequestBudgetEstimateFactory(
+    estimate = ChallengeBudgetEstimateFactory(
         challenge_request=challenge_request, description="Option A"
     )
     estimate.refresh_from_db()
@@ -1357,7 +1357,7 @@ def test_capacity_reservation_units_follow_from_amount_and_pack_size(
     settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO = 250
     challenge_request = ChallengeRequestFactory()
 
-    estimate = ChallengeRequestBudgetEstimateFactory(
+    estimate = ChallengeBudgetEstimateFactory(
         challenge_request=challenge_request
     )
     estimate.refresh_from_db()
@@ -1372,7 +1372,7 @@ def test_capacity_reservation_units_follow_from_amount_and_pack_size(
 
 @pytest.mark.django_db
 def test_budget_estimate_sums_the_compute_and_storage_costs():
-    estimate = ChallengeRequestBudgetEstimateFactory()
+    estimate = ChallengeBudgetEstimateFactory()
 
     assert estimate.total_compute_and_storage_costs_euros == (
         estimate.total_compute_costs_euros + estimate.total_storage_costs_euros
@@ -1381,7 +1381,7 @@ def test_budget_estimate_sums_the_compute_and_storage_costs():
 
 @pytest.mark.django_db
 def test_capacity_split_follows_the_compute_and_storage_ratio():
-    estimate = ChallengeRequestBudgetEstimateFactory()
+    estimate = ChallengeBudgetEstimateFactory()
 
     assert estimate.capacity_reservation_compute_euros > 0
     assert estimate.capacity_reservation_storage_euros > 0
@@ -1400,7 +1400,7 @@ def test_capacity_split_follows_the_compute_and_storage_ratio():
 
 
 def test_capacity_split_is_zero_without_costs():
-    estimate = ChallengeRequestBudgetEstimate(
+    estimate = ChallengeBudgetEstimate(
         total_compute_costs_euros=0.0,
         total_storage_costs_euros=0.0,
         capacity_reservation_euros=1000,
@@ -1413,12 +1413,12 @@ def test_capacity_split_is_zero_without_costs():
 @pytest.mark.django_db
 def test_budget_estimate_is_not_affected_by_later_changes(*, settings):
     challenge_request = ChallengeRequestFactory()
-    estimate = ChallengeRequestBudgetEstimateFactory(
+    estimate = ChallengeBudgetEstimateFactory(
         challenge_request=challenge_request
     )
     stored_before = {
         field.name: getattr(estimate, field.name)
-        for field in ChallengeRequestBudgetEstimate._meta.concrete_fields
+        for field in ChallengeBudgetEstimate._meta.concrete_fields
     }
 
     settings.COMPONENTS_USD_TO_EUR = settings.COMPONENTS_USD_TO_EUR * 2
@@ -1436,13 +1436,13 @@ def test_budget_estimate_is_not_affected_by_later_changes(*, settings):
 
     assert {
         field.name: getattr(estimate, field.name)
-        for field in ChallengeRequestBudgetEstimate._meta.concrete_fields
+        for field in ChallengeBudgetEstimate._meta.concrete_fields
     } == stored_before
 
 
 @pytest.mark.django_db
 def test_budget_estimate_cannot_be_changed():
-    estimate = ChallengeRequestBudgetEstimateFactory(description="Original")
+    estimate = ChallengeBudgetEstimateFactory(description="Original")
 
     estimate.description = "Changed"
 
@@ -1455,7 +1455,7 @@ def test_budget_estimate_cannot_be_changed():
 
 @pytest.mark.django_db
 def test_budget_estimate_create_invoice_url():
-    estimate = ChallengeRequestBudgetEstimateFactory()
+    estimate = ChallengeBudgetEstimateFactory()
 
     url = urlsplit(estimate.create_invoice_url)
 
@@ -1475,12 +1475,12 @@ def test_budget_estimate_create_invoice_url():
 def test_budget_estimate_from_challenge_request_is_not_saved():
     challenge_request = ChallengeRequestFactory()
 
-    estimate = ChallengeRequestBudgetEstimate.from_challenge_request(
+    estimate = ChallengeBudgetEstimate.from_challenge_request(
         challenge_request=challenge_request
     )
 
     assert estimate._state.adding
-    assert not ChallengeRequestBudgetEstimate.objects.exists()
+    assert not ChallengeBudgetEstimate.objects.exists()
     assert estimate.challenge_request == challenge_request
 
 
@@ -1498,7 +1498,7 @@ def test_budget_estimate_from_unsaved_challenge_request():
         use_batch_mode_for_phases=[False],
     )
 
-    estimate = ChallengeRequestBudgetEstimate.from_challenge_request(
+    estimate = ChallengeBudgetEstimate.from_challenge_request(
         challenge_request=challenge_request
     )
 

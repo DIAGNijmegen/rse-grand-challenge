@@ -3,7 +3,7 @@ import json
 import pytest
 
 from grandchallenge.challenges.forms import (
-    ChallengeRequestBudgetEstimateForm,
+    ChallengeBudgetEstimateForm,
     ChallengeRequestBudgetUpdateForm,
     ChallengeRequestStatusUpdateForm,
     ChallengeRequestUpdateForm,
@@ -364,7 +364,7 @@ def test_budget_estimate_form_rejects_other_challenge_requests():
     challenge_request = ChallengeRequestFactory()
     other_challenge_request = ChallengeRequestFactory()
 
-    form = ChallengeRequestBudgetEstimateForm(
+    form = ChallengeBudgetEstimateForm(
         challenge_request=challenge_request,
         data={
             "challenge_request": challenge_request.pk,
@@ -373,7 +373,7 @@ def test_budget_estimate_form_rejects_other_challenge_requests():
     )
     assert form.is_valid()
 
-    form2 = ChallengeRequestBudgetEstimateForm(
+    form2 = ChallengeBudgetEstimateForm(
         challenge_request=challenge_request,
         data={
             "challenge_request": other_challenge_request.pk,
@@ -388,7 +388,7 @@ def test_budget_estimate_form_rejects_other_challenge_requests():
 def test_budget_estimate_form_requires_a_description():
     challenge_request = ChallengeRequestFactory()
 
-    form = ChallengeRequestBudgetEstimateForm(
+    form = ChallengeBudgetEstimateForm(
         challenge_request=challenge_request,
         data={"challenge_request": challenge_request.pk, "description": ""},
     )
@@ -401,7 +401,7 @@ def test_budget_estimate_form_requires_a_description():
 def test_budget_estimate_form_requires_a_complete_budget():
     challenge_request = ChallengeRequestFactory(task_ids=[])
 
-    form = ChallengeRequestBudgetEstimateForm(
+    form = ChallengeBudgetEstimateForm(
         challenge_request=challenge_request,
         data={
             "challenge_request": challenge_request.pk,

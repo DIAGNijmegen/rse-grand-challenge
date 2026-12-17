@@ -2183,7 +2183,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         ]
 
 
-class ChallengeRequestBudgetEstimate(UUIDModel):
+class ChallengeBudgetEstimate(UUIDModel):
     """
     An immutable snapshot of what was quoted for a challenge request.
     """

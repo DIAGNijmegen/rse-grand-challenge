@@ -7,16 +7,16 @@ from django.utils.timezone import now
 from guardian.shortcuts import assign_perm
 
 from grandchallenge.challenges.models import (
+    ChallengeBudgetEstimate,
     ChallengeRequest,
-    ChallengeRequestBudgetEstimate,
     OnboardingTask,
 )
 from grandchallenge.invoices.models import PaymentTypeChoices
 from grandchallenge.verifications.models import Verification
 from tests.evaluation_tests.factories import PhaseFactory
 from tests.factories import (
+    ChallengeBudgetEstimateFactory,
     ChallengeFactory,
-    ChallengeRequestBudgetEstimateFactory,
     ChallengeRequestFactory,
     OnboardingTaskFactory,
     UserFactory,
@@ -624,7 +624,7 @@ def test_challenge_request_zerodivision(client, challenge_reviewer):
 
 @pytest.mark.django_db
 def test_budget_estimate_detail_is_public(*, client):
-    estimate = ChallengeRequestBudgetEstimateFactory(description="Option A")
+    estimate = ChallengeBudgetEstimateFactory(description="Option A")
 
     response = get_view_for_user(
         client=client,
@@ -652,7 +652,7 @@ def test_budget_estimate_create_view(*, client, challenge_reviewer):
         },
     )
 
-    estimate = ChallengeRequestBudgetEstimate.objects.get()
+    estimate = ChallengeBudgetEstimate.objects.get()
 
     assert response.status_code == 302
     assert response.url == estimate.get_absolute_url()

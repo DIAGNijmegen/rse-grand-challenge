@@ -1,11 +1,11 @@
 from django.urls import path
 
 from grandchallenge.challenges.views import (
+    ChallengeBudgetEstimateCreate,
+    ChallengeBudgetEstimateDetail,
     ChallengeCostOverview,
     ChallengeList,
     ChallengeRequestBudgetCalculator,
-    ChallengeRequestBudgetEstimateCreate,
-    ChallengeRequestBudgetEstimateDetail,
     ChallengeRequestBudgetUpdate,
     ChallengeRequestCreate,
     ChallengeRequestDetail,
@@ -54,12 +54,12 @@ urlpatterns = [
     ),
     path(
         "requests/<pk>/estimates/create/",
-        ChallengeRequestBudgetEstimateCreate.as_view(),
+        ChallengeBudgetEstimateCreate.as_view(),
         name="requests-budget-estimate-create",
     ),
     path(
         "requests/estimates/<uuid:pk>/",
-        ChallengeRequestBudgetEstimateDetail.as_view(),
+        ChallengeBudgetEstimateDetail.as_view(),
         name="budget-estimates-detail",
     ),
     path(

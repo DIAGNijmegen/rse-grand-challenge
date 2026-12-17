@@ -13,9 +13,9 @@ from grandchallenge.challenges.emails import (
 )
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeGroupObjectPermission,
     ChallengeRequest,
-    ChallengeRequestBudgetEstimate,
     ChallengeRequestGroupObjectPermission,
     ChallengeRequestUserObjectPermission,
     ChallengeSeries,
@@ -159,8 +159,8 @@ class ChallengeRequestAdmin(ModelAdmin):
             )
 
 
-@admin.register(ChallengeRequestBudgetEstimate)
-class ChallengeRequestBudgetEstimateAdmin(ModelAdmin):
+@admin.register(ChallengeBudgetEstimate)
+class ChallengeBudgetEstimateAdmin(ModelAdmin):
     ordering = ("-created",)
     list_display = (
         "challenge_request__short_name",

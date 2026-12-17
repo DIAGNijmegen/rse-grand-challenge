@@ -19,8 +19,8 @@ from jsonschema import Draft7Validator
 
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeRequest,
-    ChallengeRequestBudgetEstimate,
     budget_field_names,
     format_budget_data,
 )
@@ -408,7 +408,7 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
         return status
 
 
-class ChallengeRequestBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
+class ChallengeBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
     save_button_text = "Save budget estimate"
 
     challenge_request = forms.ModelChoiceField(
@@ -424,7 +424,7 @@ class ChallengeRequestBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
         self.fields["challenge_request"].initial = challenge_request
 
     class Meta:
-        model = ChallengeRequestBudgetEstimate
+        model = ChallengeBudgetEstimate
         fields = ("challenge_request", "description")
 
 

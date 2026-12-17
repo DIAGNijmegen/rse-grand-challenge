@@ -5,7 +5,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("challenges", "0084_challengerequestbudgetestimate"),
+        ("challenges", "0084_challengebudgetestimate"),
         ("invoices", "0024_remove_invoice_support_costs_euros_and_more"),
     ]
 
@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="invoices",
-                to="challenges.challengerequestbudgetestimate",
+                to="challenges.challengebudgetestimate",
             ),
         ),
     ]

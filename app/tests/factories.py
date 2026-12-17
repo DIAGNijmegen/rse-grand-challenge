@@ -11,8 +11,8 @@ from django.utils.timezone import now
 from grandchallenge.cases.models import Image, ImageFile, RawImageUploadSession
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeRequest,
-    ChallengeRequestBudgetEstimate,
     OnboardingTask,
 )
 from grandchallenge.modalities.models import ImagingModality
@@ -141,9 +141,9 @@ class ChallengeRequestFactory(factory.django.DjangoModelFactory):
     number_of_test_cases_for_phases = [3, 100, 3, 100]
 
 
-class ChallengeRequestBudgetEstimateFactory(factory.django.DjangoModelFactory):
+class ChallengeBudgetEstimateFactory(factory.django.DjangoModelFactory):
     class Meta:
-        model = ChallengeRequestBudgetEstimate
+        model = ChallengeBudgetEstimate
 
     challenge_request = factory.SubFactory(ChallengeRequestFactory)
     description = factory.fuzzy.FuzzyText()

@@ -24,8 +24,8 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from grandchallenge.challenges.filters import ChallengeFilter
 from grandchallenge.challenges.forms import (
+    ChallengeBudgetEstimateForm,
     ChallengeRequestBudgetCalculatorForm,
-    ChallengeRequestBudgetEstimateForm,
     ChallengeRequestBudgetUpdateForm,
     ChallengeRequestForm,
     ChallengeRequestStatusUpdateForm,
@@ -34,8 +34,8 @@ from grandchallenge.challenges.forms import (
 )
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeRequest,
-    ChallengeRequestBudgetEstimate,
     OnboardingTask,
 )
 from grandchallenge.challenges.serializers import PublicChallengeSerializer
@@ -247,10 +247,8 @@ class ChallengeRequestDetail(
             else:
                 fields[label] = field.value_to_string(self.object)
 
-        budget_estimate = (
-            ChallengeRequestBudgetEstimate.from_challenge_request(
-                challenge_request=self.object
-            )
+        budget_estimate = ChallengeBudgetEstimate.from_challenge_request(
+            challenge_request=self.object
         )
 
         context.update({"fields": fields, "budget_estimate": budget_estimate})
@@ -332,13 +330,13 @@ class ChallengeRequestBudgetUpdate(
         return response
 
 
-class ChallengeRequestBudgetEstimateCreate(
+class ChallengeBudgetEstimateCreate(
     LoginRequiredMixin,
     ObjectPermissionRequiredMixin,
     CreateView,
 ):
-    model = ChallengeRequestBudgetEstimate
-    form_class = ChallengeRequestBudgetEstimateForm
+    model = ChallengeBudgetEstimate
+    form_class = ChallengeBudgetEstimateForm
     permission_required = "review_challengerequest"
     raise_exception = True
     login_url = reverse_lazy("account_login")
@@ -361,8 +359,8 @@ class ChallengeRequestBudgetEstimateCreate(
         return context
 
 
-class ChallengeRequestBudgetEstimateDetail(DetailView):
-    model = ChallengeRequestBudgetEstimate
+class ChallengeBudgetEstimateDetail(DetailView):
+    model = ChallengeBudgetEstimate
 
 
 class ChallengeRequestBudgetCalculator(
@@ -402,10 +400,8 @@ class ChallengeRequestBudgetCalculator(
         challenge_request = ChallengeRequest(
             **form.cleaned_data["budget_data"]
         )  # unsaved instance
-        budget_estimate = (
-            ChallengeRequestBudgetEstimate.from_challenge_request(
-                challenge_request=challenge_request
-            )
+        budget_estimate = ChallengeBudgetEstimate.from_challenge_request(
+            challenge_request=challenge_request
         )
         return render(
             self.request,
