@@ -1579,6 +1579,9 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             )
 
     def clean_for_acceptance(self):
+        self.clean_budget_fields()
+
+    def clean_budget_fields(self):
         missing_fields = []
 
         for field_name in budget_field_names:
@@ -1587,7 +1590,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
 
         if missing_fields:
             raise ValidationError(
-                "The following fields are required to accept a challenge request: "
+                "The following budget fields are required: "
                 + ", ".join(
                     field.verbose_name.title() for field in missing_fields
                 ),
@@ -2252,6 +2255,15 @@ class ChallengeRequestBudgetEstimate(UUIDModel):
             f"{self.challenge_request.short_name} - "
             f"{truncatechars(self.description, 50)} ({self.pk})"
         )
+
+    def clean(self):
+        super().clean()
+
+        if self.challenge_request_id is None:
+            # A missing or invalid challenge request is reported by the field
+            return
+        else:
+            self.challenge_request.clean_budget_fields()
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

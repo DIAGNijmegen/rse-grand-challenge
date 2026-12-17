@@ -852,7 +852,7 @@ def test_challenge_request_submission_cleaning(data, expected_error):
                 "number_of_test_cases_for_phases": [3, 100, 3, 100],
                 "use_batch_mode_for_phases": [False, False, False, False],
             },
-            "The following fields are required to accept a challenge request: Task Ids",
+            "The following budget fields are required: Task Ids",
         ),
     ),
 )

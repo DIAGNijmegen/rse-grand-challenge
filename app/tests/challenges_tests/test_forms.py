@@ -395,3 +395,21 @@ def test_budget_estimate_form_requires_a_description():
 
     assert not form.is_valid()
     assert "description" in form.errors
+
+
+@pytest.mark.django_db
+def test_budget_estimate_form_requires_a_complete_budget():
+    challenge_request = ChallengeRequestFactory(task_ids=[])
+
+    form = ChallengeRequestBudgetEstimateForm(
+        challenge_request=challenge_request,
+        data={
+            "challenge_request": challenge_request.pk,
+            "description": "Option A",
+        },
+    )
+
+    assert not form.is_valid()
+    assert "The following budget fields are required: Task Ids" in str(
+        form.non_field_errors()
+    )
