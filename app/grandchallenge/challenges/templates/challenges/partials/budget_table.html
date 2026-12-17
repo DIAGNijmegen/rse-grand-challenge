@@ -165,7 +165,7 @@
                     {% endfor %}
 
                     <tr class="table-light">
-                        <td>Container storage task {{ task_id }}</td>
+                        <td>Container storage task {{ task.id }}</td>
                         <td>{{ object.average_algorithm_container_size_in_gb }} GB per submission,
                             {{ task.number_of_docker_images_per_team }} unique submission{{ task.number_of_docker_images_per_team|pluralize }} per team,
                             {{ task.number_of_teams }} team{{ task.number_of_teams|pluralize }},
@@ -180,15 +180,15 @@
                     </tr>
 
                     <tr>
-                        <td class="fw-bold" colspan="5">Compute task {{ task_id }}</td>
+                        <td class="fw-bold" colspan="5">Compute task {{ task.id }}</td>
                         <td class="text-end fw-bold">{{ task.compute_costs_euros|euro }}</td>
                     </tr>
                     <tr>
-                        <td class="fw-bold" colspan="5">Storage task {{ task_id }}</td>
+                        <td class="fw-bold" colspan="5">Storage task {{ task.id }}</td>
                         <td class="text-end fw-bold">{{ task.storage_costs_euros|euro }}</td>
                     </tr>
                     <tr class="table-info">
-                        <td class="fw-bold border-top border-dark" colspan="5">Total task {{ task_id }}</td>
+                        <td class="fw-bold border-top border-dark" colspan="5">Total task {{ task.id }}</td>
                         <td class="text-end fw-bold border-top border-dark">{{ task.compute_and_storage_costs_euros|euro }}</td>
                     </tr>
 
