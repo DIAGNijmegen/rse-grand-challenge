@@ -14,13 +14,13 @@
             <li class="breadcrumb-item"><a href="{% url 'challenges:requests-list' %}">Challenge Requests</a></li>
             <li class="breadcrumb-item"><a href="{% url 'challenges:requests-detail' pk=object.challenge_request.pk %}">{{ object.challenge_request.title }}</a></li>
         {% endif %}
-        <li class="breadcrumb-item active" aria-current="page">Budget estimate</li>
+        <li class="breadcrumb-item active" aria-current="page">Budget Estimate</li>
     </ol>
 {% endblock %}
 
 {% block content %}
     {% get_obj_perms request.user for object.challenge_request as "user_perms" %}
-    <h2>Budget estimate</h2>
+    <h2>Budget Estimate</h2>
     {% if 'view_challengerequest' in user_perms %}
         <p class="text-muted">
             For <a href="{% url 'challenges:requests-list' %}">[{{ object.challenge_request.short_name }}] {{ object.challenge_request.title }}</a>,

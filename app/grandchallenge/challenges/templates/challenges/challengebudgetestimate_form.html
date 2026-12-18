@@ -11,12 +11,12 @@
         <li class="breadcrumb-item"><a href="{% url 'challenges:list' %}">Challenges</a></li>
         <li class="breadcrumb-item"><a href="{% url 'challenges:requests-list' %}">Challenge Requests</a></li>
         <li class="breadcrumb-item"><a href="{% url 'challenges:requests-detail' pk=challenge_request.pk %}">{{ challenge_request.title }}</a></li>
-        <li class="breadcrumb-item active" aria-current="page">Save budget estimate</li>
+        <li class="breadcrumb-item active" aria-current="page">Save Budget Estimate</li>
     </ol>
 {% endblock %}
 
 {% block content %}
-    <h2>Save budget estimate - {{ challenge_request.short_name }}</h2>
+    <h2>Save Budget Estimate - {{ challenge_request.short_name }}</h2>
 
     <p>
         This saves a snapshot of the current budget estimate of the challenge request.
