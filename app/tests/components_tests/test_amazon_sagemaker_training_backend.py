@@ -48,6 +48,7 @@ from tests.evaluation_tests.factories import BatchJobFactory
     (
         (10, GPUTypeChoices.T4, "ml.g4dn.xlarge"),
         (30, GPUTypeChoices.T4, "ml.g4dn.2xlarge"),
+        (192, GPUTypeChoices.T4, "ml.g4dn.16xlarge"),
         (8, GPUTypeChoices.NO_GPU, "ml.m7i.large"),
         (16, GPUTypeChoices.NO_GPU, "ml.r7i.large"),
         (32, GPUTypeChoices.NO_GPU, "ml.r7i.xlarge"),
@@ -60,8 +61,6 @@ from tests.evaluation_tests.factories import BatchJobFactory
         (1536, GPUTypeChoices.NO_GPU, "ml.r7i.48xlarge"),
         (10, GPUTypeChoices.V100, "ml.p3.2xlarge"),
         (30, GPUTypeChoices.V100, "ml.p3.2xlarge"),
-        (10, GPUTypeChoices.A100, "ml.p4d.24xlarge"),
-        (100, GPUTypeChoices.V100, "ml.p3.8xlarge"),
     ),
 )
 def test_instance_type(memory_limit, expected_type, requires_gpu_type):
@@ -83,6 +82,8 @@ def test_instance_type(memory_limit, expected_type, requires_gpu_type):
     (
         (13370, GPUTypeChoices.NO_GPU),
         (13370, GPUTypeChoices.T4),
+        (10, GPUTypeChoices.A100),  # multi-GPU instance
+        (100, GPUTypeChoices.V100),  # multi-GPU instance
     ),
 )
 def test_instance_type_incompatible(memory_limit, requires_gpu_type):
