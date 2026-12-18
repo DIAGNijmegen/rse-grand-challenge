@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load url %}
+{% load guardian_tags %}
+
+{% block title %}
+    Budget estimate - {{ object.challenge_request.title }} - {{ block.super }}
+{% endblock %}
+
+{% block breadcrumbs %}
+    {% get_obj_perms request.user for object.challenge_request as "request_perms" %}
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'challenges:list' %}">Challenges</a></li>
+        {% if 'view_challengerequest' in request_perms %}
+            <li class="breadcrumb-item"><a href="{% url 'challenges:requests-list' %}">Challenge Requests</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'challenges:requests-detail' pk=object.challenge_request.pk %}">{{ object.challenge_request.title }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">Budget Estimate</li>
+    </ol>
+{% endblock %}
+
+{% block content %}
+    {% get_obj_perms request.user for object.challenge_request as "user_perms" %}
+    <h2>Budget Estimate</h2>
+    {% if 'view_challengerequest' in user_perms %}
+        <p class="text-muted">
+            For <a href="{% url 'challenges:requests-list' %}">[{{ object.challenge_request.short_name }}] {{ object.challenge_request.title }}</a>,
+            created on {{ object.created|date:'F j, Y' }}.
+        </p>
+    {% endif %}
+    <div class="alert alert-info mb-3">{{ object.description }}</div>
+    {% if 'review_challengerequest' in user_perms %}
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            <div class="flex-grow-1 bg-light rounded p-3">
+                <p class="fw-bold">Invoices:</p>
+                <ul class="mb-0">
+                    {% for invoice in object.invoices.all %}
+                        <li>
+                            {% get_obj_perms request.user for invoice as "invoice_perms" %}
+                            {% if 'view_invoice' in invoice_perms %}
+                                <a href="{% url 'invoices:detail' challenge_short_name=invoice.challenge.short_name external_pk=invoice.external_pk %}">{{ invoice.pk }}</a>
+                            {% else %}
+                                {{ invoice.pk }}
+                            {% endif %}
+                            for {{ invoice.challenge.short_name }}
+                            {{ invoice.get_status_badge }}
+                        </li>
+                      {% empty %}
+                        <li>Not linked to an invoice.</li>
+                      {% endfor %}
+                </ul>
+            </div>
+
+            {% if perms.invoices.add_invoice %}
+                <a class="btn btn-primary ms-auto" href="{{ object.create_invoice_url }}">
+                    <i class="fa fa-file-invoice me-1"></i>Create invoice from this estimate
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <p>
+        Based on the following information:
+    </p>
+    <pre><code>{{ object.budget_data_json }}</code></pre>
+
+    {% include "challenges/partials/budget_table.html" %}
+{% endblock %}
