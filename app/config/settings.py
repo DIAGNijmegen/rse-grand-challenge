@@ -11,7 +11,6 @@ from pathlib import Path
 import sentry_sdk
 from corsheaders.defaults import default_headers
 from csp import constants as csp_constants
-from disposable_email_domains import blocklist
 from django.contrib.messages import constants as messages
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404
@@ -1130,39 +1129,6 @@ DISALLOWED_CHALLENGE_NAMES = frozenset(
         "static",
         *USERNAME_DENYLIST,
         *WORKSTATIONS_RENDERING_SUBDOMAINS,
-    }
-)
-
-# Disallow registration from certain domains
-DISALLOWED_EMAIL_DOMAINS = frozenset(
-    {
-        "qq.com",
-        "aol.com",
-        "usa.com",
-        "yahoo.com",
-        "yahoo.co.uk",
-        "yahoo.it",
-        "seznam.cz",
-        "web.de",
-        "gmx.de",
-        "mail.com",
-        "mail.ru",
-        "verizon.net",
-        "comcast.net",
-        "inbox.ru",
-        "hotmail.com",
-        "outlook.com",
-        "temporam.com",
-        "mona.edu.kg",
-        "mona.edu.pl",
-        "zl.edu.kg",
-        "lw.edu.kg",
-        "edumail.edu.pl",
-        "zorrag.com",
-        "sis.hust.edu.vn",
-        "st.neu.edu.vn",
-        "longkongai.cn",
-        *blocklist,
     }
 )
 

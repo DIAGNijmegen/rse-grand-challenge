@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from allauth.account.models import EmailAddress
 from allauth.account.signals import email_confirmed
+from disposable_email_domains import blocklist as disposable_email_blocklist
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
@@ -18,6 +19,7 @@ from grandchallenge.core.utils.access_requests import (
 from grandchallenge.emails.emails import send_standard_email_batch
 from grandchallenge.profiles.models import (
     BannedEmailAddress,
+    BannedEmailDomain,
     EmailSubscriptionTypes,
 )
 from grandchallenge.subdomains.utils import reverse
@@ -242,7 +244,15 @@ def clean_email(*, email):
 
     domain = email.split("@")[1].lower()
 
-    if domain in settings.DISALLOWED_EMAIL_DOMAINS or "wecom" in domain:
+    # A banned or disposable domain also bans all of its subdomains
+    labels = domain.split(".")
+    parent_domains = [".".join(labels[index:]) for index in range(len(labels))]
+
+    if (
+        disposable_email_blocklist.intersection(parent_domains)
+        or "wecom" in domain
+        or BannedEmailDomain.objects.filter(domain__in=parent_domains).exists()
+    ):
         raise ValidationError(
             f"Email addresses hosted by {domain} cannot be used."
         )
