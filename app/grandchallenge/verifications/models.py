@@ -250,7 +250,6 @@ def clean_email(*, email):
 
     if (
         disposable_email_blocklist.intersection(parent_domains)
-        or "wecom" in domain
         or BannedEmailDomain.objects.filter(domain__in=parent_domains).exists()
     ):
         raise ValidationError(

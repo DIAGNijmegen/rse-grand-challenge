@@ -27,6 +27,7 @@ DOMAINS = (
     "sis.hust.edu.vn",
     "st.neu.edu.vn",
     "longkongai.cn",
+    "wecom.work",
 )
 
 
