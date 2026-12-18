@@ -9,6 +9,7 @@ from grandchallenge.core.admin import (
 )
 from grandchallenge.profiles.models import (
     BannedEmailAddress,
+    BannedEmailDomain,
     UserProfile,
     UserProfileGroupObjectPermission,
     UserProfileUserObjectPermission,
@@ -81,6 +82,12 @@ class UserProfileAdmin(UserAdmin):
 class BannedEmailAddressAdmin(admin.ModelAdmin):
     list_display = ("pk", "created", "email", "reason")
     search_fields = ("email",)
+
+
+@admin.register(BannedEmailDomain)
+class BannedEmailDomainAdmin(admin.ModelAdmin):
+    list_display = ("pk", "created", "domain", "reason")
+    search_fields = ("domain",)
 
 
 User = get_user_model()

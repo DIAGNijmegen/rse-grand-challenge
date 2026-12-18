@@ -4,6 +4,7 @@ import pytest
 
 from grandchallenge.profiles.models import (
     BannedEmailAddress,
+    BannedEmailDomain,
     NotificationEmailOptions,
 )
 from grandchallenge.subdomains.utils import reverse
@@ -27,9 +28,10 @@ def test_password_can_be_reset_with_verification(client):
 
 
 @pytest.mark.django_db
-def test_password_can_be_reset_with_banned_domain(client, settings):
+def test_password_can_be_reset_with_banned_domain(client):
     # User has legacy account from banned domain
-    user = UserFactory(email=f"test@{[*settings.DISALLOWED_EMAIL_DOMAINS][0]}")
+    BannedEmailDomain.objects.create(domain="banned.example.com")
+    user = UserFactory(email="test@banned.example.com")
 
     response = client.post(
         reverse("account_reset_password"), {"email": user.email}

@@ -1,4 +1,5 @@
 import pytest
+from disposable_email_domains import blocklist
 from django.core import mail
 from django.core.exceptions import ValidationError
 
@@ -6,6 +7,8 @@ from grandchallenge.core.models import RequestBase
 from grandchallenge.core.utils.access_requests import (
     AccessRequestHandlingOptions,
 )
+from grandchallenge.profiles.models import BannedEmailDomain
+from grandchallenge.verifications.models import clean_email
 from tests.algorithms_tests.factories import (
     AlgorithmFactory,
     AlgorithmPermissionRequestFactory,
@@ -148,3 +151,36 @@ def test_verification_disallowed_for_site_subdomain_email(settings):
     verification = Verification(user=user, email=f"test@sub.{site_domain}")
     with pytest.raises(ValidationError, match="site domain"):
         verification.clean()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "email",
+    (
+        "user@banned.example.com",
+        "user@BANNED.example.com",
+        "user@mail.banned.example.com",
+    ),
+)
+def test_clean_email_rejects_banned_domain_and_subdomains(email):
+    BannedEmailDomain.objects.create(domain="banned.example.com")
+
+    with pytest.raises(ValidationError):
+        clean_email(email=email)
+
+
+@pytest.mark.django_db
+def test_clean_email_allows_domain_with_banned_domain_as_suffix_only():
+    BannedEmailDomain.objects.create(domain="banned.example.com")
+
+    assert (
+        clean_email(email="user@notbanned.example.com")
+        == "user@notbanned.example.com"
+    )
+
+
+def test_clean_email_rejects_disposable_domain_subdomains():
+    domain = sorted(blocklist)[0]
+
+    with pytest.raises(ValidationError):
+        clean_email(email=f"user@mail.{domain}")

@@ -324,3 +324,27 @@ class BannedEmailAddress(UUIDModel):
     def clean_fields(self, exclude=None):
         super().clean_fields(exclude=exclude)
         self.email = get_user_model().objects.normalize_email(self.email)
+
+
+class BannedEmailDomain(UUIDModel):
+    domain = models.CharField(
+        max_length=253,
+        unique=True,
+        blank=False,
+        help_text=(
+            "Email domains that are banned from registering, "
+            "for example example.com. "
+            "Domains from the disposable-email-domains blocklist "
+            "are always banned and do not need to be added here."
+        ),
+    )
+    reason = models.TextField(
+        blank=True, help_text="The reason why this domain is banned."
+    )
+
+    def __str__(self):
+        return self.domain
+
+    def clean_fields(self, exclude=None):
+        super().clean_fields(exclude=exclude)
+        self.domain = self.domain.strip().lower()
