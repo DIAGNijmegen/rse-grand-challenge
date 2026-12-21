@@ -8,12 +8,15 @@
 
 {% block breadcrumbs %}
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a
-                href="{% url 'challenges:list' %}">Challenges</a>
+        <li class="breadcrumb-item">
+            <a href="{% url 'challenges:list' %}">Challenges</a>
         </li>
-        <li class="breadcrumb-item"><a
-                href="{{ challenge.get_absolute_url }}">{% firstof challenge.title challenge.short_name %}</a></li>
-        {% block extra_breadcrumbs %}{% endblock %}
+        <li class="breadcrumb-item">
+            <a href="{{ challenge.get_absolute_url }}">{% firstof challenge.title challenge.short_name %}</a>
+        </li>
+        {% block extra_breadcrumbs %}
+            <li class="breadcrumb-item active">Forum</li>
+        {% endblock %}
     </ol>
 {% endblock %}
 
