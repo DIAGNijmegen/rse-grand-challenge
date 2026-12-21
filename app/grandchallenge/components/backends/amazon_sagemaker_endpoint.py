@@ -238,7 +238,7 @@ class AmazonSageMakerEndpointOrchestrator(AmazonSageMakerBaseExecutor):
         prefix_regex = re.escape(settings.COMPONENTS_REGISTRY_PREFIX)
         pattern = rf"^{prefix_regex}\-AE\-(?P<pk>{UUID4_REGEX})$"
 
-        result = re.match(pattern, endpoint_name)
+        result = re.search(pattern, endpoint_name)
 
         if result is None:
             raise ValueError("Invalid endpoint name")
@@ -287,7 +287,7 @@ class AmazonSageMakerEndpointOrchestrator(AmazonSageMakerBaseExecutor):
         prefix_regex = re.escape(settings.COMPONENTS_REGISTRY_PREFIX)
         pattern = rf"^{prefix_regex}\-AEI\-(?P<pk>{UUID4_REGEX})$"
 
-        result = re.match(pattern, inference_id)
+        result = re.search(pattern, inference_id)
 
         if result is None:
             raise ValueError("Invalid inference id")

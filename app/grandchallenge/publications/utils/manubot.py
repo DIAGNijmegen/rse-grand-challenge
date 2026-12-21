@@ -85,13 +85,13 @@ def date_to_date_parts(date):  # noqa: C901
     re_month = r"(?P<month>1[0-2]|0[1-9])"
     re_day = r"(?P<day>[0-3][0-9])"
     patterns = [
-        f"{re_year}-{re_month}-{re_day}",
-        f"{re_year}-{re_month}",
-        f"{re_year}",
+        f"^{re_year}-{re_month}-{re_day}",
+        f"^{re_year}-{re_month}",
+        f"^{re_year}",
         ".*",  # regex to match anything
     ]
     for pattern in patterns:
-        match = re.match(pattern, date)
+        match = re.search(pattern, date)
         if match:
             break
     date_parts = []
