@@ -19,10 +19,6 @@
     {% endif %}
 {% endblock %}
 
-{% block extra_top_row_buttons %}
-    {% include 'discussion_forums/partials/extra_top_row_buttons.html' %}
-{% endblock %}
-
 {% block extra_content %}
     {% if topic %}
         <h3 class="mb-3" {% if topic.is_locked %} title="This topic is locked. You cannot reply to it." {% endif %}>
