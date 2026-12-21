@@ -63,9 +63,8 @@
                 {% endif %}
             </div>
 
-{#        <div class="d-flex justify-content-end mb-3">#}
             {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=topic %}
-{#        </div>#}
+
         </div>
 
         {% if 'create_topic_post' in user_perms %}

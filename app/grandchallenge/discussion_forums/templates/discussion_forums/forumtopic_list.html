@@ -23,5 +23,6 @@
         {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="announcements" topics=announcements %}
     {% endif %}
     {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="topics" topics=object_list show_page_counter_in_card_header=True %}
+
     {% include "grandchallenge/partials/pagination.html" %}
 {% endblock %}
