@@ -6,21 +6,27 @@
 
 {% block extra_content %}
     {% get_obj_perms request.user for forum as "user_perms" %}
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        {% if 'create_forum_topic' in user_perms %}
-            <div>
-                <a href="{% url 'discussion-forums:topic-create' %}" class="btn btn-primary mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div class="d-flex flex-wrap gap-2">
+            {% if 'create_forum_topic' in user_perms %}
+                <a href="{% url 'discussion-forums:topic-create' %}" class="btn btn-primary">
                     <i class="fas fa-comments me-1"></i>New topic
                 </a>
-            </div>
-        {% endif %}
+            {% endif %}
 
-        {% include "grandchallenge/partials/pagination.html" %}
+            <a href="{% url 'discussion-forums:my-posts' %}" class="btn btn-primary"><i
+                    class="fas fa-list me-1"></i>My posts</a>
+        </div>
+
+        <div class="ms-auto">
+            {% include "grandchallenge/partials/pagination.html" %}
+        </div>
     </div>
 
     {% if announcements %}
         {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="announcements" topics=announcements %}
     {% endif %}
     {% include 'discussion_forums/partials/topic_category_list.html' with topic_list_title="topics" topics=object_list show_page_counter_in_card_header=True %}
+
     {% include "grandchallenge/partials/pagination.html" %}
 {% endblock %}

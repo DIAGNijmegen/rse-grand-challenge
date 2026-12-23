@@ -19,10 +19,6 @@
     {% endif %}
 {% endblock %}
 
-{% block extra_top_row_buttons %}
-    {% include 'discussion_forums/partials/extra_top_row_buttons.html' %}
-{% endblock %}
-
 {% block extra_content %}
     {% if topic %}
         <h3 class="mb-3" {% if topic.is_locked %} title="This topic is locked. You cannot reply to it." {% endif %}>
@@ -37,11 +33,6 @@
         {% get_obj_perms request.user for topic as "user_perms" %}
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div class="d-flex flex-wrap gap-2">
-                {% if 'create_topic_post' in user_perms %}
-                    <a href="{% if page_obj.has_next %}?page={{ topic.last_page_num }}{% endif %}#new-post-card" class="btn btn-primary btn-sm">
-                        <i class="fas fa-comment me-1"></i>Reply
-                    </a>
-                {% endif %}
                 {% if 'delete_forumtopic' in  user_perms %}
                     <a href="{% url 'discussion-forums:topic-delete' slug=topic.slug %}" class="btn btn-danger btn-sm">
                         <i class="fas fa-trash me-1"></i>Delete topic
@@ -72,13 +63,25 @@
                 {% endif %}
             </div>
 
-{#        <div class="d-flex justify-content-end mb-3">#}
             {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=topic %}
-{#        </div>#}
-        </div>
-    {% endif %}
 
-    {% include "grandchallenge/partials/pagination.html" %}
+        </div>
+
+        {% if 'create_topic_post' in user_perms %}
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <a href="{% if page_obj.has_next %}?page={{ topic.last_page_num }}{% endif %}#new-post-card" class="btn btn-primary">
+                    <i class="fas fa-comment me-1"></i>Reply
+                </a>
+                <div class="ms-auto">
+                    {% include "grandchallenge/partials/pagination.html" %}
+                </div>
+            </div>
+        {% else %}
+            {% include "grandchallenge/partials/pagination.html" %}
+        {% endif %}
+    {% else %}
+        {% include "grandchallenge/partials/pagination.html" %}
+    {% endif %}
 
     <div class="row">
         <div class="col-12" id="post-list">
@@ -89,7 +92,16 @@
     </div>
 
     {% if topic and 'create_topic_post' in user_perms %}
-        {% if not page_obj.has_next %}
+        {% if page_obj.has_next %}
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <a href="?page={{ topic.last_page_num }}#new-post-card" class="btn btn-primary">
+                    <i class="fas fa-comment me-1"></i>Reply
+                </a>
+                <div class="ms-auto">
+                    {% include "grandchallenge/partials/pagination.html" %}
+                </div>
+            </div>
+        {% else %}
             <div class="card mb-3" id="new-post-card">
                 <div class="card-header bg-light d-flex justify-content-between align-items-center">
                     <h3 class="m-0 p-2 h5 card-title">Reply to topic</h3>
@@ -99,13 +111,6 @@
                 </div>
             </div>
             {% include "grandchallenge/partials/pagination.html" %}
-        {% else %}
-            <div class="d-flex justify-content-between">
-                <div class="d-inline">
-                    <a href="?page={{ topic.last_page_num }}#new-post-card" class="btn btn-primary my-1"><i class="fas fa-comment me-1"></i>Reply</a>
-                </div>
-                {% include "grandchallenge/partials/pagination.html" %}
-            </div>
         {% endif %}
     {% else %}
         {% include "grandchallenge/partials/pagination.html" %}

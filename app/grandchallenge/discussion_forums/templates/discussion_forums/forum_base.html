@@ -8,30 +8,26 @@
 
 {% block breadcrumbs %}
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a
-                href="{% url 'challenges:list' %}">Challenges</a>
+        <li class="breadcrumb-item">
+            <a href="{% url 'challenges:list' %}">Challenges</a>
         </li>
-        <li class="breadcrumb-item"><a
-                href="{{ challenge.get_absolute_url }}">{% firstof challenge.title challenge.short_name %}</a></li>
-        {% block extra_breadcrumbs %}{% endblock %}
+        <li class="breadcrumb-item">
+            <a href="{{ challenge.get_absolute_url }}">{% firstof challenge.title challenge.short_name %}</a>
+        </li>
+        {% block extra_breadcrumbs %}
+            <li class="breadcrumb-item active">Forum</li>
+        {% endblock %}
     </ol>
 {% endblock %}
 
 {% block content %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div class="d-flex flex-wrap gap-2">
-            {% block extra_top_row_buttons %}
-            {% endblock %}
-        </div>
+        <h2>Forum</h2>
         {% get_obj_perms request.user for forum as "user_perms" %}
         {% if 'view_forum' in user_perms %}
-            <div class="d-flex flex-wrap gap-2">
-                {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=forum %}
-                <a href="{% url 'notifications:follow-list' %}" class="btn btn-primary btn-sm"><i class="fas fa-bookmark me-1"></i>My Subscriptions</a>
-            </div>
+            {% include 'discussion_forums/partials/follow_unfollow_links.html' with object=forum %}
         {% endif %}
     </div>
-    <h2 class="mb-3">Forum</h2>
 
     {% block extra_content %}
     {% endblock %}
