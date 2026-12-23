@@ -444,6 +444,48 @@ async def test_s3_stream_response_writes_object_to_s3_endpoint(settings):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "chunk_sizes",
+    (
+        # Short reads mid-stream must not become undersized parts
+        (1, 1, 1, 1, 1, 1, 1),
+        (3, 4, 5, 1),
+        # Empty body
+        (),
+    ),
+)
+async def test_s3_stream_response_handles_short_chunks(settings, chunk_sizes):
+    document = [b"x" * size * settings.MEGABYTE for size in chunk_sizes]
+    resp = _make_resp(document)
+    http_client = Mock()
+    http_client.request = Mock(return_value=_DummyStreamCM(resp))
+
+    semaphore = asyncio.Semaphore(ASYNC_CONCURRENCY)
+    session = aioboto3.Session()
+
+    key = f"test-{uuid4()}"
+    bucket = settings.COMPONENTS_INPUT_BUCKET_NAME
+
+    async with session.client(
+        "s3",
+        endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+        config=ASYNC_BOTO_CONFIG,
+    ) as s3_client:
+        await s3_stream_response(
+            request_kwargs={"url": "http://example.local/resource"},
+            bucket=bucket,
+            key=key,
+            http_client=http_client,
+            s3_client=s3_client,
+            semaphore=semaphore,
+        )
+
+        obj = await s3_client.get_object(Bucket=bucket, Key=key)
+        body = await obj["Body"].read()
+        assert body == b"".join(document)
+
+
+@pytest.mark.asyncio
 async def test_s3_stream_response_aborts_on_stream_error(settings):
     resp = _make_resp([b"part1", RuntimeError("stream-failure")])
     http_client = Mock()

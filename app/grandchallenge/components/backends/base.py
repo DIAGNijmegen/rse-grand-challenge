@@ -65,7 +65,8 @@ MAX_SPOOL_SIZE = settings.GIGABYTE
 # For multipart uploads the minimum chunk size is 5 MB
 # There is a maximum of 10_000 chunks
 # Using a chunk size of 5 MB results in a maximum file size of 50 GB
-# The maximum memory used will be ASYNC_CONCURRENCY * S3_CHUNK_SIZE
+# The maximum memory used will be ASYNC_CONCURRENCY * 2 * S3_CHUNK_SIZE
+# as a part is buffered until it reaches S3_CHUNK_SIZE
 S3_CHUNK_SIZE = 5 * settings.MEGABYTE
 
 ASYNC_CONCURRENCY = 50
@@ -265,28 +266,37 @@ async def s3_stream_response(
 
             upload_id = multipart_upload["UploadId"]
             parts = []
-            part_number = 1
+
+            async def upload_part(*, body):
+                part_number = len(parts) + 1
+                part_response = await s3_client.upload_part(
+                    Bucket=bucket,
+                    Key=key,
+                    PartNumber=part_number,
+                    UploadId=upload_id,
+                    Body=body,
+                )
+                parts.append(
+                    {"ETag": part_response["ETag"], "PartNumber": part_number}
+                )
 
             try:
+                # iter_chunked yields *up to* S3_CHUNK_SIZE bytes, so buffer
+                # as S3 requires all parts except the last to be >= 5 MiB
+                buffer = bytearray()
+
                 async for chunk in resp.content.iter_chunked(S3_CHUNK_SIZE):
-                    if not chunk:
-                        continue
+                    buffer.extend(chunk)
 
-                    part_response = await s3_client.upload_part(
-                        Bucket=bucket,
-                        Key=key,
-                        PartNumber=part_number,
-                        UploadId=upload_id,
-                        Body=chunk,
-                    )
+                    while len(buffer) >= S3_CHUNK_SIZE:
+                        body = bytes(buffer[:S3_CHUNK_SIZE])
+                        del buffer[:S3_CHUNK_SIZE]
+                        await upload_part(body=body)
 
-                    parts.append(
-                        {
-                            "ETag": part_response["ETag"],
-                            "PartNumber": part_number,
-                        }
-                    )
-                    part_number += 1
+                if buffer or not parts:
+                    # The last part may be smaller than the minimum size,
+                    # and at least one part is required
+                    await upload_part(body=bytes(buffer))
 
                 await s3_client.complete_multipart_upload(
                     Bucket=bucket,
