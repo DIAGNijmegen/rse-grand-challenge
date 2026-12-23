@@ -3,6 +3,7 @@ import json
 import pytest
 
 from grandchallenge.challenges.forms import (
+    ChallengeBudgetEstimateForm,
     ChallengeRequestBudgetUpdateForm,
     ChallengeRequestStatusUpdateForm,
     ChallengeRequestUpdateForm,
@@ -356,3 +357,59 @@ def test_challenge_request_update_form_validity_by_status(
     else:
         assert not form.is_valid()
         assert expected_error in str(form.non_field_errors())
+
+
+@pytest.mark.django_db
+def test_budget_estimate_form_rejects_other_challenge_requests():
+    challenge_request = ChallengeRequestFactory()
+    other_challenge_request = ChallengeRequestFactory()
+
+    form = ChallengeBudgetEstimateForm(
+        challenge_request=challenge_request,
+        data={
+            "challenge_request": challenge_request.pk,
+            "description": "Option A",
+        },
+    )
+    assert form.is_valid()
+
+    form2 = ChallengeBudgetEstimateForm(
+        challenge_request=challenge_request,
+        data={
+            "challenge_request": other_challenge_request.pk,
+            "description": "Option A",
+        },
+    )
+    with pytest.raises(ChallengeRequest.DoesNotExist):
+        form2.is_valid()
+
+
+@pytest.mark.django_db
+def test_budget_estimate_form_requires_a_description():
+    challenge_request = ChallengeRequestFactory()
+
+    form = ChallengeBudgetEstimateForm(
+        challenge_request=challenge_request,
+        data={"challenge_request": challenge_request.pk, "description": ""},
+    )
+
+    assert not form.is_valid()
+    assert "description" in form.errors
+
+
+@pytest.mark.django_db
+def test_budget_estimate_form_requires_a_complete_budget():
+    challenge_request = ChallengeRequestFactory(task_ids=[])
+
+    form = ChallengeBudgetEstimateForm(
+        challenge_request=challenge_request,
+        data={
+            "challenge_request": challenge_request.pk,
+            "description": "Option A",
+        },
+    )
+
+    assert not form.is_valid()
+    assert "The following budget fields are required: Task Ids" in str(
+        form.non_field_errors()
+    )

@@ -6,11 +6,16 @@ from dateutil.utils import today
 from django.utils.timezone import now
 from guardian.shortcuts import assign_perm
 
-from grandchallenge.challenges.models import ChallengeRequest, OnboardingTask
+from grandchallenge.challenges.models import (
+    ChallengeBudgetEstimate,
+    ChallengeRequest,
+    OnboardingTask,
+)
 from grandchallenge.invoices.models import PaymentTypeChoices
 from grandchallenge.verifications.models import Verification
 from tests.evaluation_tests.factories import PhaseFactory
 from tests.factories import (
+    ChallengeBudgetEstimateFactory,
     ChallengeFactory,
     ChallengeRequestFactory,
     OnboardingTaskFactory,
@@ -615,3 +620,64 @@ def test_challenge_request_zerodivision(client, challenge_reviewer):
 
     assert response.status_code == 200
     assert "Budget estimate" in str(response.content)
+
+
+@pytest.mark.django_db
+def test_budget_estimate_detail_is_public(*, client):
+    estimate = ChallengeBudgetEstimateFactory(description="Option A")
+
+    response = get_view_for_user(
+        client=client,
+        viewname="challenges:budget-estimates-detail",
+        reverse_kwargs={"pk": estimate.pk},
+    )
+
+    assert response.status_code == 200
+    assert "Option A" in response.rendered_content
+
+
+@pytest.mark.django_db
+def test_budget_estimate_create_view(*, client, challenge_reviewer):
+    challenge_request = ChallengeRequestFactory()
+
+    response = get_view_for_user(
+        client=client,
+        method=client.post,
+        viewname="challenges:requests-budget-estimate-create",
+        reverse_kwargs={"pk": challenge_request.pk},
+        user=challenge_reviewer,
+        data={
+            "challenge_request": challenge_request.pk,
+            "description": "Option B",
+        },
+    )
+
+    estimate = ChallengeBudgetEstimate.objects.get()
+
+    assert response.status_code == 302
+    assert response.url == estimate.get_absolute_url()
+    assert estimate.description == "Option B"
+    assert estimate.budget_data["task_ids"] == challenge_request.task_ids
+    assert estimate.base_cost_euros == challenge_request.base_cost_euros
+
+
+@pytest.mark.django_db
+def test_budget_estimate_create_view_permission(*, client, challenge_reviewer):
+    challenge_request = ChallengeRequestFactory()
+
+    response = get_view_for_user(
+        client=client,
+        viewname="challenges:requests-budget-estimate-create",
+        reverse_kwargs={"pk": challenge_request.pk},
+        user=challenge_request.creator,
+    )
+    assert response.status_code == 403
+    assert not challenge_request.budget_estimates.exists()
+
+    response = get_view_for_user(
+        client=client,
+        viewname="challenges:requests-budget-estimate-create",
+        reverse_kwargs={"pk": challenge_request.pk},
+        user=challenge_reviewer,
+    )
+    assert response.status_code == 200

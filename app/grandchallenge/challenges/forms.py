@@ -19,6 +19,7 @@ from jsonschema import Draft7Validator
 
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeRequest,
     budget_field_names,
     format_budget_data,
@@ -407,6 +408,26 @@ class ChallengeRequestStatusUpdateForm(forms.ModelForm):
         return status
 
 
+class ChallengeBudgetEstimateForm(SaveFormInitMixin, forms.ModelForm):
+    save_button_text = "Save budget estimate"
+
+    challenge_request = forms.ModelChoiceField(
+        widget=forms.HiddenInput(), queryset=None
+    )
+
+    def __init__(self, *args, challenge_request, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["challenge_request"].queryset = (
+            ChallengeRequest.objects.filter(pk=challenge_request.pk)
+        )
+        self.fields["challenge_request"].initial = challenge_request
+
+    class Meta:
+        model = ChallengeBudgetEstimate
+        fields = ("challenge_request", "description")
+
+
 def _get_budget_data_schema():
     """Combine the schemas of the model fields into one object schema"""
     properties = {}
@@ -488,10 +509,7 @@ class ChallengeRequestBudgetUpdateForm(forms.ModelForm):
 
         initial = self.initial.get("budget_data")
         if initial is None:
-            initial = {
-                name: getattr(self.instance, name)
-                for name in budget_field_names
-            }
+            initial = self.instance.budget_data
         self.initial["budget_data"] = initial
 
         self.fields["budget_data"].help_text = format_html(

@@ -2,6 +2,7 @@ import datetime
 import json
 import logging
 import math
+from urllib.parse import urlencode
 
 from actstream.actions import follow, unfollow
 from dateutil.relativedelta import relativedelta
@@ -22,6 +23,7 @@ from django.db.models import (
 )
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.template.defaultfilters import truncatechars
 from django.template.loader import render_to_string
 from django.utils.functional import cached_property
 from django.utils.html import format_html
@@ -1590,6 +1592,9 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
                 raise
 
     def clean_for_acceptance(self):
+        self.clean_budget_fields()
+
+    def clean_budget_fields(self):
         missing_fields = []
 
         for field_name in budget_field_names:
@@ -1598,7 +1603,7 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
 
         if missing_fields:
             raise ValidationError(
-                "The following fields are required to accept a challenge request: "
+                "The following budget fields are required: "
                 + ", ".join(
                     field.verbose_name.title() for field in missing_fields
                 ),
@@ -1682,13 +1687,15 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
         return budget_fields
 
     @property
+    def budget_data(self):
+        return {
+            field_name: getattr(self, field_name)
+            for field_name in budget_field_names
+        }
+
+    @property
     def budget_data_json(self):
-        return format_budget_data(
-            {
-                field_name: getattr(self, field_name)
-                for field_name in budget_field_names
-            }
-        )
+        return format_budget_data(self.budget_data)
 
     @cached_property
     def task_index_for_phases(self):
@@ -2188,27 +2195,180 @@ class ChallengeRequest(UUIDModel, ChallengeBase):
             for phase_index in phase_indices
         ]
 
+
+class ChallengeBudgetEstimate(UUIDModel):
+    """
+    An immutable snapshot of what was quoted for a challenge request.
+    """
+
+    challenge_request = models.ForeignKey(
+        ChallengeRequest,
+        on_delete=models.CASCADE,
+        related_name="budget_estimates",
+    )
+    description = models.TextField(
+        help_text="What this estimate is for, to tell estimates for the same request apart",
+    )
+    budget_data = models.JSONField(
+        help_text="The budget fields of the request the estimate was based on",
+    )
+
+    # The amounts that were quoted
+    base_cost_euros = models.PositiveIntegerField()
+    capacity_reservation_units = models.PositiveIntegerField()
+    total_challenge_price = models.PositiveIntegerField()
+    total_compute_costs_euros = models.FloatField()
+    total_storage_costs_euros = models.FloatField()
+    costs_for_tasks = models.JSONField(
+        help_text="The costs for each task and each phase in the task",
+    )
+    total_number_of_submissions = models.PositiveIntegerField()
+    total_data_and_docker_storage_bytes = models.PositiveBigIntegerField()
+    total_compute_time = models.DurationField()
+    consider_batching = models.BooleanField()
+    batch_mode_without_benefit = models.BooleanField()
+
+    # The rates and parameters the amounts were based on, for reference
+    average_algorithm_container_size_in_gb = models.PositiveIntegerField()
+    usd_to_eur_exchange_rate = models.FloatField()
+    compute_costs_euros_per_hour = models.FloatField()
+    storage_costs_euros_per_gb = models.FloatField()
+    storage_retention_years = models.PositiveSmallIntegerField()
+    capacity_reservation_pack_size_euros = models.PositiveIntegerField()
+    minimal_compute_and_storage_euros = models.PositiveIntegerField()
+    job_setup_duration_seconds = models.PositiveIntegerField()
+    maximum_batch_job_duration_seconds = models.PositiveIntegerField()
+
+    def __str__(self):
+        return (
+            f"{self.challenge_request.short_name} - "
+            f"{truncatechars(self.description, 50)} ({self.pk})"
+        )
+
+    def clean(self):
+        super().clean()
+        self.challenge_request.clean_budget_fields()
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Budget estimates cannot be changed.")
+        else:
+            self.take_snapshot_of_challenge_request()
+            super().save(*args, **kwargs)
+
+    @classmethod
+    def from_challenge_request(cls, *, challenge_request):
+        budget_estimate = cls(challenge_request=challenge_request)
+        budget_estimate.take_snapshot_of_challenge_request()
+        return budget_estimate
+
+    def take_snapshot_of_challenge_request(self):
+        challenge_request = self.challenge_request
+
+        self.budget_data = challenge_request.budget_data
+        self.costs_for_tasks = challenge_request.costs_for_tasks
+        self.base_cost_euros = challenge_request.base_cost_euros
+        self.capacity_reservation_units = (
+            challenge_request.capacity_reservation_units
+        )
+        self.total_challenge_price = challenge_request.total_challenge_price
+        self.total_compute_costs_euros = (
+            challenge_request.total_compute_costs_euros
+        )
+        self.total_storage_costs_euros = (
+            challenge_request.total_storage_costs_euros
+        )
+        self.total_number_of_submissions = (
+            challenge_request.total_number_of_submissions
+        )
+        self.total_data_and_docker_storage_bytes = (
+            challenge_request.total_data_and_docker_storage_bytes
+        )
+        self.total_compute_time = challenge_request.total_compute_time
+        self.consider_batching = challenge_request.consider_batching
+        self.batch_mode_without_benefit = (
+            challenge_request.batch_mode_without_benefit
+        )
+
+        self.average_algorithm_container_size_in_gb = (
+            challenge_request.average_algorithm_container_size_in_gb
+        )
+        self.usd_to_eur_exchange_rate = settings.COMPONENTS_USD_TO_EUR
+        self.compute_costs_euros_per_hour = (
+            challenge_request.compute_costs_euros_per_hour
+        )
+        self.storage_costs_euros_per_gb = (
+            challenge_request.storage_costs_euros_per_gb()
+        )
+        self.storage_retention_years = settings.CHALLENGE_NUM_SUPPORT_YEARS
+        self.capacity_reservation_pack_size_euros = (
+            settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO
+        )
+        self.minimal_compute_and_storage_euros = (
+            settings.CHALLENGE_MINIMAL_COMPUTE_AND_STORAGE_IN_EURO
+        )
+        self.job_setup_duration_seconds = (
+            settings.COMPONENTS_JOB_SETUP_DURATION
+        )
+        self.maximum_batch_job_duration_seconds = (
+            settings.EVALUATION_MAXIMUM_BATCH_JOB_DURATION
+        )
+
+    def get_absolute_url(self):
+        return reverse(
+            "challenges:budget-estimates-detail", kwargs={"pk": self.pk}
+        )
+
+    @property
+    def create_invoice_url(self):
+        url = reverse("admin:invoices_invoice_add")
+        query = urlencode(
+            query={
+                "budget_estimate": self.pk,
+                "support_reservation_euros": self.base_cost_euros,
+                "capacity_reservation_euros": self.capacity_reservation_euros,
+            }
+        )
+        return f"{url}?{query}"
+
+    @property
+    def budget_data_json(self):
+        return format_budget_data(self.budget_data)
+
+    @property
+    def capacity_reservation_euros(self):
+        return (
+            self.capacity_reservation_units
+            * self.capacity_reservation_pack_size_euros
+        )
+
+    @property
+    def total_compute_and_storage_costs_euros(self):
+        return self.total_compute_costs_euros + self.total_storage_costs_euros
+
     @property
     def capacity_reservation_compute_euros(self):
-        try:
-            return (
-                self.total_compute_costs_euros
-                / self.total_compute_and_storage_costs_euros
-                * self.capacity_reservation_euros
-            )
-        except ZeroDivisionError:
-            return 0
+        return self._capacity_reservation_share(
+            costs_euros=self.total_compute_costs_euros
+        )
 
     @property
     def capacity_reservation_storage_euros(self):
-        try:
+        return self._capacity_reservation_share(
+            costs_euros=self.total_storage_costs_euros
+        )
+
+    def _capacity_reservation_share(self, *, costs_euros):
+        total_costs_euros = self.total_compute_and_storage_costs_euros
+
+        if total_costs_euros == 0:
+            return 0.0
+        else:
             return (
-                self.total_storage_costs_euros
-                / self.total_compute_and_storage_costs_euros
+                costs_euros
+                / total_costs_euros
                 * self.capacity_reservation_euros
             )
-        except ZeroDivisionError:
-            return 0
 
 
 class ChallengeRequestUserObjectPermission(UserObjectPermissionBase):

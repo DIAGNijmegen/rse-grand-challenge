@@ -4,6 +4,7 @@ from django.contrib import admin, messages
 from django.contrib.admin import ModelAdmin
 from django.core.exceptions import ValidationError
 from django.db.models import F
+from django.template.defaultfilters import truncatechars
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
@@ -12,6 +13,7 @@ from grandchallenge.challenges.emails import (
 )
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeGroupObjectPermission,
     ChallengeRequest,
     ChallengeRequestGroupObjectPermission,
@@ -155,6 +157,46 @@ class ChallengeRequestAdmin(ModelAdmin):
             send_challenge_request_processed_update_email(
                 challengerequest=challengerequest, challenge=challenge
             )
+
+
+@admin.register(ChallengeBudgetEstimate)
+class ChallengeBudgetEstimateAdmin(ModelAdmin):
+    ordering = ("-created",)
+    list_display = (
+        "challenge_request__short_name",
+        "short_description",
+        "created",
+        "total_challenge_price",
+        "detail_link",
+    )
+    search_fields = (
+        "id__startswith",
+        "description",
+        "challenge_request__short_name",
+        "challenge_request__title",
+    )
+    list_filter = ("challenge_request__short_name",)
+
+    def get_queryset(self, request):
+        return (
+            super().get_queryset(request).select_related("challenge_request")
+        )
+
+    @admin.display(description="Description")
+    def short_description(self, obj):
+        return truncatechars(obj.description, 50)
+
+    @admin.display(description="Link to share")
+    def detail_link(self, obj):
+        return format_html(
+            '<a href="{url}">{url}</a>', url=obj.get_absolute_url()
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 class OnTimeFilter(admin.SimpleListFilter):

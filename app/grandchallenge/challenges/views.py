@@ -1,6 +1,5 @@
 from functools import cached_property
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import (
     AccessMixin,
@@ -10,7 +9,7 @@ from django.contrib.auth.mixins import (
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import F, Prefetch
 from django.http import Http404, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils.html import format_html
 from django.views.generic import (
     CreateView,
@@ -25,6 +24,7 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from grandchallenge.challenges.filters import ChallengeFilter
 from grandchallenge.challenges.forms import (
+    ChallengeBudgetEstimateForm,
     ChallengeRequestBudgetCalculatorForm,
     ChallengeRequestBudgetUpdateForm,
     ChallengeRequestForm,
@@ -34,6 +34,7 @@ from grandchallenge.challenges.forms import (
 )
 from grandchallenge.challenges.models import (
     Challenge,
+    ChallengeBudgetEstimate,
     ChallengeRequest,
     OnboardingTask,
 )
@@ -246,14 +247,11 @@ class ChallengeRequestDetail(
             else:
                 fields[label] = field.value_to_string(self.object)
 
-        context.update(
-            {
-                "fields": fields,
-                # Information used by the budget table for the reviewers:
-                "num_support_years": settings.CHALLENGE_NUM_SUPPORT_YEARS,
-                "capacity_reservation_pack_size_in_euro": settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO,
-            }
+        budget_estimate = ChallengeBudgetEstimate.from_challenge_request(
+            challenge_request=self.object
         )
+
+        context.update({"fields": fields, "budget_estimate": budget_estimate})
         return context
 
 
@@ -332,6 +330,39 @@ class ChallengeRequestBudgetUpdate(
         return response
 
 
+class ChallengeBudgetEstimateCreate(
+    LoginRequiredMixin,
+    ObjectPermissionRequiredMixin,
+    CreateView,
+):
+    model = ChallengeBudgetEstimate
+    form_class = ChallengeBudgetEstimateForm
+    permission_required = "review_challengerequest"
+    raise_exception = True
+    login_url = reverse_lazy("account_login")
+
+    @cached_property
+    def challenge_request(self):
+        return get_object_or_404(ChallengeRequest, pk=self.kwargs["pk"])
+
+    def get_permission_object(self):
+        return self.challenge_request
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs.update({"challenge_request": self.challenge_request})
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({"challenge_request": self.challenge_request})
+        return context
+
+
+class ChallengeBudgetEstimateDetail(DetailView):
+    model = ChallengeBudgetEstimate
+
+
 class ChallengeRequestBudgetCalculator(
     LoginRequiredMixin,
     UserPassesTestMixin,
@@ -369,14 +400,13 @@ class ChallengeRequestBudgetCalculator(
         challenge_request = ChallengeRequest(
             **form.cleaned_data["budget_data"]
         )  # unsaved instance
+        budget_estimate = ChallengeBudgetEstimate.from_challenge_request(
+            challenge_request=challenge_request
+        )
         return render(
             self.request,
             "challenges/partials/budget_table.html",
-            {
-                "object": challenge_request,
-                "num_support_years": settings.CHALLENGE_NUM_SUPPORT_YEARS,
-                "capacity_reservation_pack_size_in_euro": settings.CHALLENGE_CAPACITY_RESERVATION_PACK_SIZE_IN_EURO,
-            },
+            {"object": budget_estimate},
         )
 
     def form_invalid(self, form):
