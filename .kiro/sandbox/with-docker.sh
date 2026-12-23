@@ -8,6 +8,17 @@
 # Images and volumes persist in $GC_SANDBOX_STATE between commands.
 set -u
 
+# dockerd needs CAP_SYS_ADMIN (bit 21 of CapEff) for the mounts below and for
+# runc to create the container namespaces. Without it dockerd starts, but no
+# image can be built and no container can run, so fail early and clearly.
+CAP_EFF="$(awk '/^CapEff:/ {print $2}' /proc/self/status)"
+if ((((0x$CAP_EFF >> 21) & 1) == 0)); then
+    echo "with-docker.sh: this sandbox does not grant CAP_SYS_ADMIN" \
+        "(CapEff=$CAP_EFF), so docker cannot run here." \
+        "See 'Check that docker can run' in .kiro/sandbox/README.md." >&2
+    exit 3
+fi
+
 STATE="${GC_SANDBOX_STATE:-/projects/sandbox/.docker-state}"
 export DOCKER_HOST="unix://$STATE/docker.sock"
 # /usr/local/bin/docker is a broken podman shim, use the real docker CLI
