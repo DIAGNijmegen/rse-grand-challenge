@@ -355,7 +355,6 @@ PERMISSIONS_POLICY = {  # noqa: B916
     "fullscreen": ["self"],
     "geolocation": [],
     "gyroscope": [],
-    "interest-cohort": [],
     "magnetometer": [],
     "microphone": [],
     "midi": [],
