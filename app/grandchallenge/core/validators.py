@@ -183,7 +183,7 @@ class JSONSchemaRetrieve:
 
     def __call__(self, uri):
         for regex in self.allowed_regexes:
-            if re.match(regex, uri):
+            if re.fullmatch(regex, uri):
                 return self._retrieve_via_requests(uri)
         raise referencing.exceptions.NoSuchResource(uri)
 

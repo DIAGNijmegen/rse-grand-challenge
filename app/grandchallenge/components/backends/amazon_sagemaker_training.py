@@ -476,7 +476,7 @@ class AmazonSageMakerTrainingExecutor(AmazonSageMakerBaseExecutor):
         model_regex = r"|".join(ModelChoices.values)
         pattern = rf"^{prefix_regex}\-(?P<job_model>{model_regex})\-(?P<job_pk>{UUID4_REGEX})\-(?P<attempt>\d{{2}})$"
 
-        result = re.match(pattern, job_name)
+        result = re.search(pattern, job_name)
 
         if result is None:
             raise ValueError("Invalid job name")

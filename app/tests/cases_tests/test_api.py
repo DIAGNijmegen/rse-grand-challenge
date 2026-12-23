@@ -818,10 +818,10 @@ def test_dicom_files_signed_urls(client, settings, monkeypatch):
             "X-Amz-Date",
         }
         assert frame_request["headers"]["Accept"] == "image/jph"
-        assert re.match(
+        assert re.search(
             x_amz_date_pattern, frame_request["headers"]["X-Amz-Date"]
         )
-        assert re.match(
+        assert re.search(
             auth_pattern, frame_request["headers"]["Authorization"]
         )
         assert frame_request["data"] == json.dumps(
@@ -843,10 +843,12 @@ def test_dicom_files_signed_urls(client, settings, monkeypatch):
     }
     assert metadata_request["headers"]["Accept-Encoding"] == "gzip"
     assert metadata_request["headers"]["Accept"] == "application/json"
-    assert re.match(
+    assert re.search(
         x_amz_date_pattern, metadata_request["headers"]["X-Amz-Date"]
     )
-    assert re.match(auth_pattern, metadata_request["headers"]["Authorization"])
+    assert re.search(
+        auth_pattern, metadata_request["headers"]["Authorization"]
+    )
     assert metadata_request["data"] == '{"versionId": "1"}'
     assert metadata_request["method"] == "POST"
     assert (
@@ -924,10 +926,10 @@ def test_dicom_instances_signed_urls(client, settings, monkeypatch):
             frame_request["headers"]["Accept"]
             == "application/dicom; transfer-syntax=1.2.840.10008.1.2.4.202"
         )
-        assert re.match(
+        assert re.search(
             x_amz_date_pattern, frame_request["headers"]["X-Amz-Date"]
         )
-        assert re.match(
+        assert re.search(
             auth_pattern, frame_request["headers"]["Authorization"]
         )
         assert frame_request["data"] is None

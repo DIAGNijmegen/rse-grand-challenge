@@ -675,7 +675,7 @@ def handle_health_imaging_import_job_event(*, event: dict):
     job_name = event["jobName"]
     prefix_regex = re.escape(settings.COMPONENTS_REGISTRY_PREFIX)
     pattern = rf"^{prefix_regex}\-(?P<pk>{UUID4_REGEX})$"
-    result = re.match(pattern, job_name)
+    result = re.search(pattern, job_name)
     pk = result.group("pk")
 
     with check_lock_acquired():

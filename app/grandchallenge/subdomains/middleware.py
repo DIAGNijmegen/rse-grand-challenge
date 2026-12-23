@@ -17,7 +17,7 @@ def subdomain_middleware(get_response):
         domain = request.site.domain.lower()
 
         pattern = rf"^(?:(?P<subdomain>.*?)[.])?{domain}$"
-        matches = re.match(pattern, host)
+        matches = re.search(pattern, host)
 
         try:
             request.subdomain = matches.group("subdomain")

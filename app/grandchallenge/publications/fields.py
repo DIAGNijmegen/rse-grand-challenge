@@ -32,9 +32,9 @@ class PublicationIdentifier:
 
     @property
     def kind(self):
-        if re.match(DOI_REGEX, self._identifier):
+        if re.search(DOI_REGEX, self._identifier):
             return PublicationType.DOI
-        elif re.match(ARXIV_REGEX, self._identifier):
+        elif re.search(ARXIV_REGEX, self._identifier):
             return PublicationType.ARXIV
         else:
             raise ValueError(

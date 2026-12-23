@@ -363,9 +363,9 @@ class SessionCreate(
             f"{settings.WORKSTATIONS_DISPLAY_SET_PATH_PARAM}/<uuid:pk>"
         )
 
-        if match := re.match(reader_study_pattern.regex, workstation_path):
+        if match := re.search(reader_study_pattern.regex, workstation_path):
             lookup = Q(pk=match.groupdict()["pk"])
-        elif match := re.match(display_set_pattern.regex, workstation_path):
+        elif match := re.search(display_set_pattern.regex, workstation_path):
             lookup = Q(display_sets__pk=match.groupdict()["pk"])
         else:
             # Not a reader study path
