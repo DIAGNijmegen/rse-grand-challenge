@@ -23,7 +23,7 @@ repos:
             language: python
             args: [--py314-plus]
     - repo: https://github.com/ambv/black
-      rev: 26.10.1
+      rev: 26.12.0
       hooks:
           - id: black
             language: python
@@ -42,7 +42,7 @@ repos:
       hooks:
           - id: curlylint
     - repo: https://github.com/biomejs/pre-commit
-      rev: v2.6.9
+      rev: v2.6.12
       hooks:
           - id: biome-check
             language_version: lts
